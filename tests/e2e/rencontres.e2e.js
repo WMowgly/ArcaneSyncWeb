@@ -63,13 +63,13 @@ module.exports = {
 
     // Sous-liste nommée comme la rencontre, dans MOB (carte MJ puis tableau blanc).
     const sousListe = conteneur => `(() => {
-      const groupes = [...document.querySelectorAll('${conteneur} details[data-groupe="MOB"] details.sous-groupe')];
+      const groupes = [...document.querySelectorAll('${conteneur} details[data-groupe="MOB"] details.sous-groupe:not(.mortes)')];
       return groupes.map(g => g.querySelector('summary .groupe-nom').textContent + ' ' + g.querySelector('summary .badge').textContent
         + '=' + g.querySelectorAll('.entity-item').length).join('|');
     })()`;
     verifier(await page.attendre(`${sousListe('#entity-list')} === '⚔️ Embuscade du pont 3=3'`, 20),
       `carte MJ : créatures de la rencontre dans la sous-liste « Embuscade du pont » (${await page.evaluer(sousListe('#entity-list'))})`);
-    verifier(await page.evaluer(`[...document.querySelectorAll('#entity-list details.sous-groupe .entity-item')].map(f => f.dataset.id).sort().join() === '${nouveaux.map(m => `mob:${m.id}`).sort().join()}'`),
+    verifier(await page.evaluer(`[...document.querySelectorAll('#entity-list details.sous-groupe:not(.mortes) .entity-item')].map(f => f.dataset.id).sort().join() === '${nouveaux.map(m => `mob:${m.id}`).sort().join()}'`),
       'carte MJ : la sous-liste contient exactement les créatures déployées');
     await page.capture('rencontres-carte.png');
 
@@ -80,34 +80,34 @@ module.exports = {
     verifier(await page.attendre(`${sousListe('#entity-list')} === '⚔️ Embuscade du pont 3=3|⚔️ Embuscade du pont #2 3=3'`, 20),
       `carte MJ : second déploiement dans sa propre sous-liste « #2 » (${await page.evaluer(sousListe('#entity-list'))})`);
     await page.cliquer('.onglet[data-onglet="carte"]');
-    await page.capture('rencontres-sous-listes-carte.png', '#entity-list details.sous-groupe');
+    await page.capture('rencontres-sous-listes-carte.png', '#entity-list details.sous-groupe:not(.mortes)');
 
     // Boutons de la sous-liste « #2 » : tout cacher, puis tout montrer (carte).
     const secondes = (await api('GET', '/api/mobs', null, mj)).donnees.filter(m => m.rencontre && !nouveaux.some(n => n.id === m.id));
     const visibilitesCarte = () => secondes.map(m => window_tokens(lireJson('maps.json'), carteId)[`mob:${m.id}`]?.visibleToPlayers).join();
-    const boutonGroupe = (conteneur, rang, act) => `[...document.querySelectorAll('${conteneur} details.sous-groupe')][${rang}].querySelector('[data-groupe-act="${act}"]')`;
+    const boutonGroupe = (conteneur, rang, act) => `[...document.querySelectorAll('${conteneur} details.sous-groupe:not(.mortes)')][${rang}].querySelector('[data-groupe-act="${act}"]')`;
     await page.evaluer(`${boutonGroupe('#entity-list', 1, 'visibilite')}.click()`);
     verifier(await page.attendre(`${boutonGroupe('#entity-list', 1, 'visibilite')}?.textContent.trim() === 'Montrer'`, 20)
       && visibilitesCarte() === 'false,false,false',
     `carte MJ : « Cacher » cache d'un coup les 3 créatures de la sous-liste (${visibilitesCarte()})`);
-    verifier(await page.evaluer("[...document.querySelectorAll('#entity-list details.sous-groupe')][1].open === true"),
+    verifier(await page.evaluer("[...document.querySelectorAll('#entity-list details.sous-groupe:not(.mortes)')][1].open === true"),
       'carte MJ : un bouton de l\'en-tête ne replie pas la sous-liste');
     await page.evaluer(`${boutonGroupe('#entity-list', 1, 'visibilite')}.click()`);
     verifier(await page.attendre(`${boutonGroupe('#entity-list', 1, 'visibilite')}?.textContent.trim() === 'Cacher'`, 20)
       && visibilitesCarte() === 'true,true,true', `carte MJ : « Montrer » les montre de nouveau (${visibilitesCarte()})`);
 
     // Repliée, la sous-liste le reste après un rafraîchissement.
-    await page.evaluer("document.querySelector('#entity-list details.sous-groupe summary').click()");
+    await page.evaluer("document.querySelector('#entity-list details.sous-groupe:not(.mortes) summary').click()");
     await page.ouvrir('map.html');
     await page.attendre('!!window.ArcaneRendu?.state.map', 30);
-    verifier(await page.attendre("document.querySelectorAll('#entity-list details.sous-groupe').length === 2", 20)
-      && await page.evaluer("[...document.querySelectorAll('#entity-list details.sous-groupe')].map(g => g.open).join() === 'false,true'"),
+    verifier(await page.attendre("document.querySelectorAll('#entity-list details.sous-groupe:not(.mortes)').length === 2", 20)
+      && await page.evaluer("[...document.querySelectorAll('#entity-list details.sous-groupe:not(.mortes)')].map(g => g.open).join() === 'false,true'"),
     'carte MJ : sous-liste repliée mémorisée');
 
     await page.ouvrir('tableau.html?role=mj');
     verifier(await page.attendre(`${sousListe('#scene-token-list')} === '⚔️ Embuscade du pont 3=3|⚔️ Embuscade du pont #2 3=3'`, 30),
       `tableau blanc : mêmes sous-listes de rencontre (${await page.evaluer(sousListe('#scene-token-list'))})`);
-    await page.capture('rencontres-tableau.png', '#scene-token-list details.sous-groupe');
+    await page.capture('rencontres-tableau.png', '#scene-token-list details.sous-groupe:not(.mortes)');
 
     // Tableau blanc : tout cacher puis tout montrer (pions cachés de nouveau montrables).
     const visibilitesTableau = () => secondes.map(m => lireJson('session.json').scene.tokens[`mob:${m.id}`]?.visibleToPlayers).join();
@@ -146,7 +146,7 @@ module.exports = {
     verifier(await page.evaluer(`document.querySelector('${ligne(chefDeploye.id)}')?.value === ''`), 'page MJ : sans valeur prévue, le champ reste à saisir');
 
     // Mobs de la partie active : ceux de la rencontre sont regroupés dans un bloc nommé.
-    const blocsMobs = `[...document.querySelectorAll('#active-mobs-list details.mobs-rencontre')].map(b =>
+    const blocsMobs = `[...document.querySelectorAll('#active-mobs-list details.mobs-rencontre:not(.mobs-mortes)')].map(b =>
       b.querySelector('.mobs-rencontre-nom').textContent.trim() + '=' + [...b.querySelectorAll('.active-mob-card')].map(c => c.dataset.id).sort().join(',')).join('|')`;
     verifier(await page.attendre(`${blocsMobs} === '⚔️ Embuscade du pont=${nouveaux.map(m => m.id).sort().join(',')}'`, 20),
       `page MJ : mobs de la rencontre regroupés dans « ⚔️ Embuscade du pont » (${await page.evaluer(blocsMobs)})`);
@@ -190,10 +190,10 @@ module.exports = {
 
     // --- Carte MJ : retirer toute une sous-liste de la partie (✖ de l'en-tête) --------------------
     await page.ouvrir('map.html');
-    await page.attendre("document.querySelectorAll('#entity-list details.sous-groupe').length === 1", 30);
+    await page.attendre("document.querySelectorAll('#entity-list details.sous-groupe:not(.mortes)').length === 1", 30);
     const nbAvant = page.dialogues.length;
     await page.evaluer(`setTimeout(() => ${boutonGroupe('#entity-list', 0, 'supprimer')}.click(), 0)`);
-    verifier(await page.attendre("document.querySelectorAll('#entity-list details.sous-groupe').length === 0", 20)
+    verifier(await page.attendre("document.querySelectorAll('#entity-list details.sous-groupe:not(.mortes)').length === 0", 20)
       && !(await api('GET', '/api/mobs', null, mj)).donnees.some(m => nouveaux.some(n => n.id === m.id)),
     'carte MJ : ✖ de la sous-liste retire ses créatures de la partie');
     verifier(String(page.dialogues[nbAvant] || '').includes('les 3 créature(s) de « Embuscade du pont »'),

@@ -1,6 +1,6 @@
 ArcaneSync
-Version: V2.1
-Name: Repos, Jeu sur Téléphone et Rejoindre la Partie
+Version: V2.6
+Name: Créatures Mortes à Part, Combat depuis la Carte et « À vous de jouer »
 
 Objectif :
 Organiser l'application autour de trois interfaces choisies depuis
@@ -16,12 +16,19 @@ viennent de la référence database/sorts.json, modifiable par le MJ.
 Le serveur reste autoritaire : chaque client reçoit la projection de son
 rôle, et une information réservée au MJ n'est jamais envoyée à un joueur.
 
-V2.1 ajoute les repos court et long (règles choisies par le MJ), une
-Interface de Jeu pensée pour le téléphone (grands boutons PV et mana,
-sorts d'un coup d'œil), une notification au joueur quand le MJ modifie
-son personnage, l'adresse du serveur avec un QR code sur l'accueil,
-l'ordre d'initiative modifiable à la main, et des pages joueur (choix du
-personnage, jeu, fiche, création) adaptées au téléphone.
+V2.6 range les créatures mortes à part (sous-liste « 💀 Mortes », repliée,
+avec « Retirer toutes ») sur la carte MJ, le tableau blanc et la page MJ ;
+finit les rencontres (boutons Cacher / Supprimer sur la page MJ, onglet
+« En jeu » regroupé) ; laisse le MJ choisir le message du rideau de
+l'Écran ; ajoute « Suivant » / « Précédent » sur la carte MJ pendant un
+combat, et le bandeau « À vous de jouer » (avec vibration) sur
+l'Interface de Jeu du joueur dont c'est le tour.
+
+Versions depuis la V2.1 (détail dans ARCANESYNC_MODIFICATION_LOG.txt) :
+V2.2 — Sécurité, Intoxication, Interface de Jeu sur PC
+V2.3 — Fiabilité des Données, Bestiaire Unique, Nettoyage
+V2.4 — Écran Enrichi, Tableau Blanc au Style de la Carte
+V2.5 — Rideau, Ping, Rencontres Préparées, Annuler
 
 Version précédente :
-V2.0 — Initiative, Image de Fond, Fiche Allégée et Carte MJ
+V2.5 — Rideau, Ping, Rencontres Préparées, Annuler

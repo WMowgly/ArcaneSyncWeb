@@ -1,6 +1,6 @@
 {
   "id": "session_active",
-  "lastSaved": "2026-11-02T13:40:59.557Z",
+  "lastSaved": "2026-11-11T16:54:33.692Z",
   "players": {
     "char_d2721b53731f417da61f2709b44f684b": {
       "id": "char_d2721b53731f417da61f2709b44f684b",
@@ -1080,12 +1080,13 @@
     }
   },
   "activeMapId": "map_97a4b44fe820c8b5",
-  "ecranVue": "carte",
+  "ecranVue": "tableau",
   "ecranMasquerMorts": true,
   "ecranGroupe": true,
   "ecranCadrage": null,
   "ecranSuivreActif": false,
   "ecranRideau": false,
+  "ecranRideauMessage": "🎲 Le MJ prépare la suite…",
   "initiative": {
     "actif": false,
     "round": 1,

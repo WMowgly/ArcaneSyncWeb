@@ -80,7 +80,7 @@
     }
     #rideau[hidden] { display: none; }
     #rideau img { width: min(140px, 22vw); opacity: .9; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .5)); }
-    #rideau p { margin: 0; font-family: 'Uncial Antiqua', cursive; font-size: clamp(22px, 3.4vw, 46px); text-align: center; }
+    #rideau p { margin: 0; max-width: 85vw; padding: 0 16px; font-family: 'Uncial Antiqua', cursive; font-size: clamp(22px, 3.4vw, 46px); text-align: center; overflow-wrap: anywhere; }
 
     /* V2.4 — PV du groupe : colonne à droite de la carte, lisible de loin. */
     :root { --largeur-groupe: 250px; }
@@ -146,7 +146,7 @@
   <!-- V2.4 : rideau baissé par le MJ (préparation). -->
   <div id="rideau" hidden aria-live="polite">
     <img src="img/icon.png" alt="">
-    <p>La partie reprend dans un instant…</p>
+    <p id="rideau-message">La partie reprend dans un instant…</p>
   </div>
 
   <!-- V2.4 : PV du groupe, à droite de la carte comme du tableau blanc. -->
@@ -281,9 +281,12 @@
     socket.on('connect', chargerGroupe);
 
     // --- V2.4 : réglages du MJ (bandeau, cadrage, suivi du combattant) -------
+    const MESSAGE_RIDEAU_PAR_DEFAUT = 'La partie reprend dans un instant…';
     socket.on('ecranReglages', (nouveaux = {}) => {
       reglages = { ...reglages, ...nouveaux };
       document.getElementById('rideau').hidden = reglages.rideau !== true;
+      // V2.6 : message choisi par le MJ (texte seul), sinon celui par défaut.
+      document.getElementById('rideau-message').textContent = reglages.rideauMessage || MESSAGE_RIDEAU_PAR_DEFAUT;
       renderer.setOption('suivreActif', reglages.suivreActif === true);
       renderer.setOption('cadrage', reglages.cadrage || null);
       renderGroupe();

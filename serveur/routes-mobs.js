@@ -11,6 +11,7 @@ const {
   getSessionMobById,
   sauvegarderMobSession,
   supprimerMobSession,
+  supprimerMobsSession,
   getStatutsJoueurDisponibles,
   ajouterStatutMob,
   retirerStatutMob
@@ -125,6 +126,29 @@ app.put('/api/mobs/:id', (req, res) => {
   } catch (error) {
     console.error('Erreur modification mob:', error);
     res.status(500).json({ message: 'Impossible de modifier le mob.' });
+  }
+});
+
+/**
+ * V2.6 — Retire de la partie toutes les créatures mortes, en une écriture
+ * (bouton « Retirer toutes les mortes » des listes MOB). Rien à retirer :
+ * succès, nombre 0.
+ */
+app.post('/api/mobs/retirer-mortes', (req, res) => {
+  if (refuserSiPasMj(req, res)) return;
+  try {
+    const mortes = Object.values(getSessionMobs()).filter(mob => mob.statut === 'mort').map(mob => mob.id);
+    if (!mortes.length) return res.json({ message: 'Aucune créature morte dans la partie.', nombre: 0 });
+    const resultat = supprimerMobsSession(mortes);
+    if (!resultat.success) return res.status(500).json({ message: 'Impossible de retirer les créatures mortes.' });
+    io.emit('mobUpdated', { type: 'deleted', mobIds: mortes });
+    io.emit('sceneUpdated');
+    io.emit('initiativeUpdated');
+    emitMapState();
+    res.json({ message: `${resultat.nombre} créature(s) morte(s) retirée(s) de la partie.`, nombre: resultat.nombre });
+  } catch (error) {
+    console.error('Erreur retrait des créatures mortes:', error);
+    res.status(500).json({ message: 'Impossible de retirer les créatures mortes.' });
   }
 });
 

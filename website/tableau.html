@@ -76,6 +76,10 @@
     /* V2.4 — Sous-liste d'une rencontre déployée, dans MOB. */
     .entity-groupe.sous-groupe{min-width:0;padding-left:7px;border-left:2px solid #c9a96e}
     .sous-groupe > .entity-groupe-titre{margin:2px 0 0;font-size:11.5px;color:#7d3f3f}
+    /* V2.6 — Créatures mortes, rangées à part (repliées par défaut). */
+    .entity-groupe.sous-groupe.mortes{border-left-color:#a99b88}
+    .sous-groupe.mortes > .entity-groupe-titre{color:#6b5a45}
+    .badge.etat-rencontre{background:#f3e6cf;color:#7d3f3f}
     /* Boutons sur une seconde ligne : le nom de la rencontre reste lisible. */
     .sous-groupe > .entity-groupe-titre{flex-wrap:wrap;row-gap:3px}
     .groupe-actions{display:flex;gap:4px;flex:1 0 100%;padding-left:16px}
@@ -529,14 +533,17 @@
         tokenList.innerHTML='<p class="hint">Aucun participant visible dans la scène.</p>';
         return;
       }
+      let titresRencontres=new Map();   // rempli par contenuMob, lu par fiche
 
       const fiche = token => {
         const entity=entityForToken(token);
         const isMob=token.type==='mob';
         const mort=isMob && entity?.statut==='mort';
-        const cache=isMob && token.visibleToPlayers===false;
+        // Dans « Mortes », une créature rappelle la rencontre d'où elle vient.
+        const origine=mort && entity?.rencontre ? titresRencontres.get(entity.rencontre.deploiement) : null;
         const etats=[
           ...(mort ? ['<span class="badge etat-grave">💀 Mort</span>'] : []),
+          ...(origine ? [`<span class="badge etat-rencontre">⚔️ ${escapeHtml(origine)}</span>`] : []),
           ...(entity?.statuts||[]).map(s=>`<span class="badge ${s.id==='agonie'?'etat-grave':'etat-statut'}">${escapeHtml(s.nom||s.id)}</span>`),
           ...(token.visibleToPlayers===false ? ['<span class="badge hidden-badge">🙈 Caché aux joueurs</span>'] : [])
         ];
@@ -569,8 +576,10 @@
       ].filter(([,liste])=>liste.length);
       // Chaque groupe se replie ; l'état survit aux rafraîchissements et aux
       // rechargements (mémorisé dans le navigateur), comme sur la carte MJ.
-      const blocGroupe=(cle,titre,nombre,contenu,classe='',actions='')=>`
-        <details class="entity-groupe ${classe}" data-groupe="${escapeHtml(cle)}" ${groupesReplies.has(cle) ? '' : 'open'}>
+      // Un groupe fermé par défaut (« Mortes ») est mémorisé quand on l'ouvre.
+      const estOuvert=(cle,parDefaut)=>parDefaut ? !groupesReplies.has(cle) : groupesReplies.has(`${cle}:ouvert`);
+      const blocGroupe=(cle,titre,nombre,contenu,classe='',actions='',ouvertParDefaut=true)=>`
+        <details class="entity-groupe ${classe}" data-groupe="${escapeHtml(cle)}" data-defaut="${ouvertParDefaut ? 'ouvert' : 'ferme'}" ${estOuvert(cle,ouvertParDefaut) ? 'open' : ''}>
           <summary class="entity-groupe-titre"><span class="groupe-nom" title="${escapeHtml(titre)}">${escapeHtml(titre)}</span> <span class="badge">${nombre}</span>${actions}</summary>
           <div class="entity-groupe-corps">${contenu}</div>
         </details>`;
@@ -578,28 +587,49 @@
       // sous-liste nommée comme la rencontre (MJ seulement : les joueurs ne
       // reçoivent pas cette information), avec ses boutons : tout cacher /
       // montrer, tout retirer de la partie.
-      const actionsRencontre=r=>{
+      const actionsRencontre=(r,nombreTotal)=>{
         if(role!=='mj') return '';
         const toutesCachees=r.liste.every(t=>t.visibleToPlayers===false);
         const cle=escapeHtml(r.cle);
         return `<span class="groupe-actions">
             <button type="button" data-groupe-act="visibilite" data-deploiement="${cle}" data-visible="${toutesCachees}"
               title="${toutesCachees ? 'Montrer' : 'Cacher'} toutes les créatures de cette rencontre aux joueurs et à l'Écran">${toutesCachees ? 'Montrer' : 'Cacher'}</button>
-            <button type="button" data-groupe-act="supprimer" data-deploiement="${cle}" data-titre="${escapeHtml(r.titre)}" data-nombre="${r.liste.length}"
+            <button type="button" data-groupe-act="supprimer" data-deploiement="${cle}" data-titre="${escapeHtml(r.titre)}" data-nombre="${nombreTotal}"
               class="danger" title="Retirer de la partie toutes les créatures de cette rencontre">✖ Supprimer</button>
           </span>`;
       };
+      // V2.6 : les créatures mortes sont rangées à part, dans « 💀 Mortes »
+      // (repliée par défaut), même celles d'une rencontre.
+      const actionsMortes=()=>role!=='mj' ? '' : `<span class="groupe-actions">
+          <button type="button" data-groupe-act="retirer-mortes" class="danger" title="Retirer de la partie toutes les créatures mortes">✖ Retirer toutes</button>
+        </span>`;
       const contenuMob=liste=>{
-        const {libres,groupes:rencontres}=ArcaneOutils.regrouperParRencontre(liste,t=>entityForToken(t)?.rencontre);
-        return libres.map(fiche).join('')+rencontres.map(r=>
-          blocGroupe(`rencontre:${r.cle}`,`⚔️ ${r.titre}`,r.liste.length,r.liste.map(fiche).join(''),'sous-groupe',actionsRencontre(r))).join('');
+        // Noms et effectifs des rencontres calculés sur toutes leurs créatures,
+        // mortes comprises : « Bataillon #2 » garde son nom quand « Bataillon »
+        // est vaincu.
+        const toutes=ArcaneOutils.regrouperParRencontre(liste,t=>entityForToken(t)?.rencontre).groupes;
+        titresRencontres=new Map(toutes.map(r=>[r.cle,r.titre]));
+        const effectifs=new Map(toutes.map(r=>[r.cle,r.liste.length]));
+        const estMorte=t=>entityForToken(t)?.statut==='mort';
+        const mortes=liste.filter(estMorte);
+        const {libres,groupes:rencontres}=ArcaneOutils.regrouperParRencontre(liste.filter(t=>!estMorte(t)),t=>entityForToken(t)?.rencontre);
+        return libres.map(fiche).join('')
+          +rencontres.map(r=>{
+            const titre=titresRencontres.get(r.cle)||r.titre;
+            return blocGroupe(`rencontre:${r.cle}`,`⚔️ ${titre}`,r.liste.length,r.liste.map(fiche).join(''),
+              'sous-groupe',actionsRencontre({...r,titre},effectifs.get(r.cle)||r.liste.length));
+          }).join('')
+          +(mortes.length ? blocGroupe('mortes','💀 Mortes',mortes.length,mortes.map(fiche).join(''),'sous-groupe mortes',actionsMortes(),false) : '');
       };
       tokenList.innerHTML=groupes.map(([titre,liste])=>
         blocGroupe(titre,titre,liste.length,titre==='MOB' ? contenuMob(liste) : liste.map(fiche).join(''))).join('');
       tokenList.querySelectorAll('details.entity-groupe').forEach(groupe=>{
         groupe.addEventListener('toggle',()=>{
-          if(groupe.open) groupesReplies.delete(groupe.dataset.groupe);
-          else groupesReplies.add(groupe.dataset.groupe);
+          const cle=groupe.dataset.groupe;
+          if(groupe.dataset.defaut==='ferme'){
+            if(groupe.open) groupesReplies.add(`${cle}:ouvert`); else groupesReplies.delete(`${cle}:ouvert`);
+          }else if(groupe.open) groupesReplies.delete(cle);
+          else groupesReplies.add(cle);
           try{ localStorage.setItem(CLE_GROUPES_REPLIES, JSON.stringify([...groupesReplies])); }catch(_){ /* stockage indisponible */ }
         });
       });
@@ -669,6 +699,17 @@
     // retirer de la partie (la rencontre préparée reste dans Données de jeu).
     async function actionRencontre(button){
       const deploiement=encodeURIComponent(button.dataset.deploiement);
+      if(button.dataset.groupeAct==='retirer-mortes'){
+        // V2.6 : toutes les créatures mortes de la partie (le MJ les voit toutes ici).
+        const nombre=(scene.entities?.mobs||[]).filter(m=>m.statut==='mort').length;
+        if(!confirm(`Retirer de la partie les ${nombre} créature(s) morte(s) ?\n\n`
+          +'Elles disparaissent du tableau blanc, de la carte et de l\'initiative.')) return;
+        const data=await envoyer('POST','/api/mobs/retirer-mortes');
+        if(selectionId && entityForToken(scene.tokens[selectionId]||{})?.statut==='mort') selectionId=null;
+        setStatus(data.message);
+        await loadScene();
+        return;
+      }
       if(button.dataset.groupeAct==='visibilite'){
         const data=await envoyer('PUT',`/api/session/scene/rencontres/deploiements/${deploiement}/visibilite`,
           {visible:button.dataset.visible==='true'});

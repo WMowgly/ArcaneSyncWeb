@@ -53,6 +53,15 @@
     .map-header{display:flex;align-items:baseline;gap:10px;padding:8px 2px 10px;flex:0 0 auto}
     .map-header h1{font-size:1.15rem;white-space:nowrap}
     .map-header #choix-ecran{align-self:center;flex:0 0 auto}
+    /* V2.6 — Barre de combat : round, combattant actif, tour précédent / suivant. */
+    .combat-barre{display:flex;align-items:center;gap:6px;align-self:center;flex:0 1 auto;min-width:0;
+      padding:3px 6px;border:1px solid #d4af37;border-radius:7px;background:#fff6d9;font-size:12.5px}
+    .combat-barre[hidden]{display:none}
+    .combat-round{white-space:nowrap;color:#5c3b21}
+    .combat-barre button{margin:0;padding:4px 9px;font-size:12px}
+    .combat-barre .combat-actif{font-weight:700;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #combat-suivant{background:#8b5e3c;border-color:#8b5e3c;color:#fefae0;font-weight:700}
+    #combat-suivant:hover{background:#74492b}
     #active-map-name{font-size:12px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     /* V1.13.10 : le bandeau doit etre impossible a manquer — on regarde
        une carte qui n’est PAS celle du MJ, et l’edition est bloquee. */
@@ -222,6 +231,10 @@
     /* V2.4 — Sous-liste d'une rencontre déployée, dans MOB. */
     .entity-groupe.sous-groupe{min-width:0;padding-left:7px;border-left:2px solid #c9a96e}
     .sous-groupe > .entity-groupe-titre{margin:2px 0 0;font-size:11.5px;color:#7d3f3f}
+    /* V2.6 — Créatures mortes, rangées à part (repliées par défaut). */
+    .entity-groupe.sous-groupe.mortes{border-left-color:#a99b88}
+    .sous-groupe.mortes > .entity-groupe-titre{color:#6b5a45}
+    .badge.etat-rencontre{background:#f3e6cf;color:#7d3f3f}
     /* Boutons sur une seconde ligne : le nom de la rencontre reste lisible. */
     .sous-groupe > .entity-groupe-titre{flex-wrap:wrap;row-gap:3px}
     .groupe-actions{display:flex;gap:4px;flex:1 0 100%;padding-left:16px}
@@ -264,6 +277,13 @@
       <span id="active-map-name">aucune carte active</span>
       <!-- Ce qu'affiche l'Écran partagé (choix-ecran.js), comme sur le tableau blanc. -->
       <div id="choix-ecran"></div>
+      <!-- V2.6 : pendant un combat, passer le tour sans quitter la carte. -->
+      <div id="combat-barre" class="combat-barre" hidden role="group" aria-label="Initiative">
+        <span class="combat-round">⚔️ Round <b id="combat-round">1</b></span>
+        <button type="button" id="combat-actif" class="combat-actif" title="Sélectionner sur la carte">—</button>
+        <button type="button" id="combat-precedent" title="Combattant précédent">◀</button>
+        <button type="button" id="combat-suivant" title="Combattant suivant (les créatures mortes sont sautées)">Suivant ▶</button>
+      </div>
       <div id="vue-joueur-barre" hidden>
         <span>👁 Vue de <b id="vue-joueur-nom"></b></span>
         <button id="btn-quitter-vue-joueur" type="button">✖ Revenir à la vue MJ</button>
@@ -1850,7 +1870,23 @@
         return;
       }
 
-      conteneur.innerHTML = mobsEnJeu.map(mob => {
+      // V2.6 : rangées comme la liste « Sur la carte » : créatures isolées,
+      // une rubrique par rencontre, puis « 💀 Mortes » (repliée par défaut).
+      const titres = new Map(ArcaneOutils.regrouperParRencontre(mobsEnJeu, m => m.rencontre).groupes.map(r => [r.cle, r.titre]));
+      const vivantes = mobsEnJeu.filter(m => m.statut !== 'mort');
+      const mortes = mobsEnJeu.filter(m => m.statut === 'mort');
+      const { libres, groupes } = ArcaneOutils.regrouperParRencontre(vivantes, m => m.rencontre);
+      const rubrique = (cle, titre, liste, classe, ouvertParDefaut = true) => `
+        <details class="entity-groupe sous-groupe ${classe}" data-groupe="${escapeHtml(cle)}" data-defaut="${ouvertParDefaut ? 'ouvert' : 'ferme'}" ${groupeOuvert(cle, ouvertParDefaut) ? 'open' : ''}>
+          <summary class="entity-groupe-titre"><span class="groupe-nom" title="${escapeHtml(titre)}">${escapeHtml(titre)}</span> <span class="badge">${liste.length}</span></summary>
+          <div class="entity-groupe-corps">${liste.map(carteEnJeu).join('')}</div>
+        </details>`;
+      conteneur.innerHTML = libres.map(carteEnJeu).join('')
+        + groupes.map(r => rubrique(`jeu:rencontre:${r.cle}`, `⚔️ ${titres.get(r.cle) || r.titre}`, r.liste, 'rencontre')).join('')
+        + (mortes.length ? rubrique('jeu:mortes', '💀 Mortes', mortes, 'mortes', false) : '');
+      memoriserReplis(conteneur);
+
+      function carteEnJeu(mob) {
         const place = surCarte.has(mob.id);
         return `
           <div class="best-item">
@@ -1871,7 +1907,7 @@
               <button data-jeu="retirer" data-id="${escapeHtml(mob.id)}" class="danger" title="Retirer de la partie">🗑️</button>
             </div>
           </div>`;
-      }).join('');
+      }
 
       conteneur.querySelectorAll('button[data-jeu]').forEach(bouton => {
         bouton.addEventListener('click', () => actionMobEnJeu(bouton.dataset.jeu, bouton.dataset.id));
@@ -1954,6 +1990,20 @@
     const groupesReplies = new Set((() => {
       try { return JSON.parse(localStorage.getItem('arcanesync.carte.groupesReplies')) || []; } catch (_) { return []; }
     })());
+    // Un groupe fermé par défaut (« Mortes ») est mémorisé quand on l'ouvre.
+    const groupeOuvert = (cle, parDefaut = true) => (parDefaut ? !groupesReplies.has(cle) : groupesReplies.has(`${cle}:ouvert`));
+    function memoriserReplis(conteneur) {
+      conteneur.querySelectorAll('details.entity-groupe').forEach(groupe => {
+        groupe.addEventListener('toggle', () => {
+          const cle = groupe.dataset.groupe;
+          if (groupe.dataset.defaut === 'ferme') {
+            if (groupe.open) groupesReplies.add(`${cle}:ouvert`); else groupesReplies.delete(`${cle}:ouvert`);
+          } else if (groupe.open) groupesReplies.delete(cle);
+          else groupesReplies.add(cle);
+          try { localStorage.setItem('arcanesync.carte.groupesReplies', JSON.stringify([...groupesReplies])); } catch (_) { /* stockage indisponible */ }
+        });
+      });
+    }
 
     function renderEntityList() {
       const conteneur = document.getElementById('entity-list');
@@ -1973,40 +2023,52 @@
       ];
 
       // Chaque groupe se replie ; l'état survit au rafraîchissement de la liste.
-      const blocGroupe = (cle, titre, nombre, contenu, classe = '', actions = '') => `
-        <details class="entity-groupe ${classe}" data-groupe="${escapeHtml(cle)}" ${groupesReplies.has(cle) ? '' : 'open'}>
+      const blocGroupe = (cle, titre, nombre, contenu, classe = '', actions = '', ouvertParDefaut = true) => `
+        <details class="entity-groupe ${classe}" data-groupe="${escapeHtml(cle)}" data-defaut="${ouvertParDefaut ? 'ouvert' : 'ferme'}" ${groupeOuvert(cle, ouvertParDefaut) ? 'open' : ''}>
           <summary class="entity-groupe-titre"><span class="groupe-nom" title="${escapeHtml(titre)}">${escapeHtml(titre)}</span> <span class="badge">${nombre}</span>${actions}</summary>
           <div class="entity-groupe-corps">${contenu}</div>
         </details>`;
       // V2.4 : dans MOB, les créatures d'une rencontre déployée forment une
       // sous-liste nommée comme la rencontre (après les créatures isolées),
       // avec ses boutons : tout cacher / montrer, tout retirer de la partie.
-      const actionsRencontre = r => {
+      const actionsRencontre = (r, nombreTotal) => {
         const toutesCachees = r.liste.every(t => !t.visibleToPlayers);
         const cle = escapeHtml(r.cle);
         return `<span class="groupe-actions">
             <button type="button" data-groupe-act="visibilite" data-deploiement="${cle}" data-visible="${toutesCachees}"
               title="${toutesCachees ? 'Montrer' : 'Cacher'} toutes les créatures de cette rencontre aux joueurs et à l'Écran">${toutesCachees ? 'Montrer' : 'Cacher'}</button>
-            <button type="button" data-groupe-act="supprimer" data-deploiement="${cle}" data-titre="${escapeHtml(r.titre)}" data-nombre="${r.liste.length}"
+            <button type="button" data-groupe-act="supprimer" data-deploiement="${cle}" data-titre="${escapeHtml(r.titre)}" data-nombre="${nombreTotal}"
               class="danger" title="Retirer de la partie toutes les créatures de cette rencontre">✖ Supprimer</button>
           </span>`;
       };
+      // V2.6 : les créatures mortes sont rangées à part, dans « 💀 Mortes »
+      // (repliée par défaut), même celles d'une rencontre.
+      const actionsMortes = () => `<span class="groupe-actions">
+          <button type="button" data-groupe-act="retirer-mortes" class="danger" title="Retirer de la partie toutes les créatures mortes">✖ Retirer toutes</button>
+        </span>`;
       const contenuMob = liste => {
-        const { libres, groupes: rencontres } = ArcaneOutils.regrouperParRencontre(liste, t => t.entity?.rencontre);
-        return libres.map(ligneEntite).join('') + rencontres.map(r =>
-          blocGroupe(`rencontre:${r.cle}`, `⚔️ ${r.titre}`, r.liste.length, r.liste.map(ligneEntite).join(''), 'sous-groupe', actionsRencontre(r))).join('');
+        // Noms et effectifs des rencontres calculés sur toutes leurs créatures,
+        // mortes comprises : « Bataillon #2 » garde son nom quand « Bataillon »
+        // est vaincu.
+        const toutes = ArcaneOutils.regrouperParRencontre(liste, t => t.entity?.rencontre).groupes;
+        titresRencontres = new Map(toutes.map(r => [r.cle, r.titre]));
+        const effectifs = new Map(toutes.map(r => [r.cle, r.liste.length]));
+        const mortes = liste.filter(t => t.entity?.statut === 'mort');
+        const vivantes = liste.filter(t => t.entity?.statut !== 'mort');
+        const { libres, groupes: rencontres } = ArcaneOutils.regrouperParRencontre(vivantes, t => t.entity?.rencontre);
+        return libres.map(ligneEntite).join('')
+          + rencontres.map(r => {
+            const titre = titresRencontres.get(r.cle) || r.titre;
+            return blocGroupe(`rencontre:${r.cle}`, `⚔️ ${titre}`, r.liste.length, r.liste.map(ligneEntite).join(''),
+              'sous-groupe', actionsRencontre({ ...r, titre }, effectifs.get(r.cle) || r.liste.length));
+          }).join('')
+          + (mortes.length ? blocGroupe('mortes', '💀 Mortes', mortes.length, mortes.map(ligneEntite).join(''), 'sous-groupe mortes', actionsMortes(), false) : '');
       };
+      let titresRencontres = new Map();
       conteneur.innerHTML = groupes.map(groupe => blocGroupe(groupe.titre, groupe.titre, groupe.liste.length,
         !groupe.liste.length ? '<p class="empty">Aucun.</p>'
           : groupe.titre === 'MOB' ? contenuMob(groupe.liste) : groupe.liste.map(ligneEntite).join(''))).join('');
-
-      conteneur.querySelectorAll('details.entity-groupe').forEach(groupe => {
-        groupe.addEventListener('toggle', () => {
-          if (groupe.open) groupesReplies.delete(groupe.dataset.groupe);
-          else groupesReplies.add(groupe.dataset.groupe);
-          try { localStorage.setItem('arcanesync.carte.groupesReplies', JSON.stringify([...groupesReplies])); } catch (_) { /* stockage indisponible */ }
-        });
-      });
+      memoriserReplis(conteneur);
 
       // Jauge chiffrée « actuel / max » ; PV colorés selon ce qu'il reste.
       function jauge(classe, libelle, ressource) {
@@ -2028,8 +2090,11 @@
         const mort = mob && entite.statut === 'mort';
         const actif = renderer.state.actifId === token.id;
         const id = escapeHtml(token.id);
+        // Dans « Mortes », une créature rappelle la rencontre d'où elle vient.
+        const origine = mort && entite.rencontre ? titresRencontres.get(entite.rencontre.deploiement) : null;
         const etats = [
           ...(mort ? ['<span class="badge etat-grave">💀 Mort</span>'] : []),
+          ...(origine ? [`<span class="badge etat-rencontre">⚔️ ${escapeHtml(origine)}</span>`] : []),
           ...(entite.statuts || []).map(s => `<span class="badge ${s.id === 'agonie' ? 'etat-grave' : 'etat-statut'}">${escapeHtml(s.nom || s.id)}</span>`),
           ...(token.visibleToPlayers ? [] : ['<span class="badge hidden-badge">🙈 Caché aux joueurs</span>'])
         ];
@@ -2060,6 +2125,18 @@
           event.preventDefault();   // ne replie pas le groupe
           const deploiement = encodeURIComponent(bouton.dataset.deploiement);
           try {
+            if (bouton.dataset.groupeAct === 'retirer-mortes') {
+              // Toutes les mortes de la partie (onglet « En jeu »), pas seulement celles de cette carte.
+              const nombre = mobsEnJeu.filter(m => m.statut === 'mort').length
+                || Object.values(map().tokens || {}).filter(t => t.kind === 'mob' && t.entity?.statut === 'mort').length;
+              if (!confirm(`Retirer de la partie les ${nombre} créature(s) morte(s) ?\n\n`
+                + 'Elles disparaissent de la carte, du tableau blanc et de l\'initiative.')) return;
+              const mortes = Object.values(map().tokens || {}).filter(t => t.kind === 'mob' && t.entity?.statut === 'mort').map(t => t.id);
+              const data = await api('POST', '/api/mobs/retirer-mortes');
+              if (mortes.includes(selection?.id)) selectionner(null);
+              setStatus(data.message);
+              return;
+            }
             if (bouton.dataset.groupeAct === 'visibilite') {
               const data = await api('PUT', `/api/maps/${encodeURIComponent(map().id)}/rencontres/deploiements/${deploiement}/visibilite`,
                 { visible: bouton.dataset.visible === 'true' });
@@ -2366,11 +2443,35 @@
     // cachées comprises).
     async function chargerCombattantActif() {
       try {
-        const etat = await (await fetch('/api/initiative?role=mj')).json();
-        renderer.setOption('actifId', etat.actif ? (etat.entrees?.[etat.tour]?.id || null) : null);
-        renderEntityList();
+        afficherCombat(await (await fetch('/api/initiative?role=mj')).json());
       } catch (_) { /* hors ligne : l'anneau reviendra à la reconnexion */ }
     }
+    // Anneau doré, liste « Sur la carte » et barre de combat de l'en-tête.
+    function afficherCombat(etat) {
+      const courant = etat?.actif ? etat.entrees?.[etat.tour] : null;
+      renderer.setOption('actifId', courant?.id || null);
+      const barre = document.getElementById('combat-barre');
+      barre.hidden = !etat?.actif;
+      if (etat?.actif) {
+        document.getElementById('combat-round').textContent = etat.round;
+        const bouton = document.getElementById('combat-actif');
+        bouton.textContent = courant ? `${courant.kind === 'mob' ? '👹' : '👤'} ${courant.nom}${courant.cache ? ' (cachée)' : ''}` : '—';
+        bouton.dataset.id = courant?.id || '';
+      }
+      renderEntityList();
+    }
+    // V2.6 — Passer le tour depuis la carte (les créatures mortes sont sautées).
+    async function avancerCombat(sens) {
+      try { afficherCombat(await api('POST', `/api/initiative/${sens}`, {})); }
+      catch (error) { setStatus(error.message, true); }
+    }
+    document.getElementById('combat-suivant').addEventListener('click', () => avancerCombat('suivant'));
+    document.getElementById('combat-precedent').addEventListener('click', () => avancerCombat('precedent'));
+    document.getElementById('combat-actif').addEventListener('click', event => {
+      const id = event.currentTarget.dataset.id;
+      if (id && map()?.tokens?.[id]) selectionner('token', id);
+      else if (id) setStatus('Ce combattant n\'est pas sur cette carte.', true);
+    });
     socket.on('initiativeUpdated', chargerCombattantActif);
     chargerCombattantActif();
     document.getElementById('opt-aura-cases').addEventListener('input', majAura);

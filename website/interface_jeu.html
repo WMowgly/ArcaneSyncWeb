@@ -164,6 +164,18 @@
     .notification-jeu .fermer { position: absolute; top: 6px; right: 10px; font-size: 20px; opacity: .6; }
     @keyframes notification-entree { from { opacity: 0; transform: translate(-50%, -12px); } }
 
+    /* V2.6 — « À vous de jouer » : reste en haut de l'écran pendant le tour. */
+    .votre-tour {
+      position: sticky; top: 0; z-index: 40; margin: 0 0 10px; padding: 12px 16px;
+      border: 2px solid #9a7410; border-radius: 10px; background: linear-gradient(#fff3c4, #f4d58d);
+      color: #3b2f1e; text-align: center; font-family: 'Uncial Antiqua', serif; font-size: 1.35rem;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .25); animation: votre-tour-halo 1.6s ease-in-out infinite;
+    }
+    .votre-tour[hidden] { display: none; }
+    .votre-tour small { display: block; margin-top: 2px; font: 600 .8rem system-ui, sans-serif; opacity: .8; }
+    @keyframes votre-tour-halo { 50% { box-shadow: 0 0 0 5px rgba(212, 175, 55, .45), 0 4px 14px rgba(0, 0, 0, .25); } }
+    @media (prefers-reduced-motion: reduce) { .votre-tour { animation: none; } }
+
     @media (max-width: 600px) {
       .legende-champs { text-align: left; margin: 0 0 12px; }
       /* Le titre de la page porte déjà le nom : seuls classe et race restent. */
@@ -181,6 +193,10 @@
 <body>
 
   <div id="notification-jeu" class="notification-jeu" role="status" aria-live="polite" hidden></div>
+  <!-- V2.6 : bandeau tant que c'est le tour du joueur (initiative). -->
+  <div id="votre-tour" class="votre-tour" role="status" aria-live="assertive" hidden>
+    ⚔️ À vous de jouer !<small id="votre-tour-round"></small>
+  </div>
 
   <h1>Interface de Jeu</h1>
 
@@ -529,6 +545,33 @@
       minuterieNotification = setTimeout(() => { boite.hidden = true; }, 7000);
     }
 
+    // -----------------------------------------------------------------
+    // V2.6 — « À vous de jouer » : bandeau tant que c'est le tour du
+    // joueur, vibration quand son tour commence. La table ne reçoit que la
+    // projection de l'initiative : une créature cachée ne révèle rien.
+    // -----------------------------------------------------------------
+    let dernierTourSignale = null;
+    let titreOrigine = null;
+    async function suivreTour() {
+      const playerId = params?.get('PlayerId');
+      if (!playerId) return;
+      try {
+        const etat = await fetch('/api/initiative').then(r => r.json());
+        const aMoi = etat?.actif === true && etat.courant === `player:${playerId}`;
+        document.getElementById('votre-tour').hidden = !aMoi;
+        document.getElementById('votre-tour-round').textContent = aMoi ? `Round ${etat.round}` : '';
+        titreOrigine ??= document.title;
+        document.title = aMoi ? `⚔️ À vous ! — ${titreOrigine}` : titreOrigine;
+        // Vibration quand le tour du joueur commence, pas à chaque mise à jour
+        // de l'initiative pendant ce tour.
+        const tour = aMoi ? String(etat.round) : null;
+        if (tour && tour !== dernierTourSignale) {
+          try { navigator.vibrate?.([200, 100, 200]); } catch (_) { /* non pris en charge */ }
+        }
+        dernierTourSignale = tour;
+      } catch (_) { /* hors ligne : reprise à la reconnexion */ }
+    }
+
     function renderPublicNotes(notes) {
       const container=document.getElementById('public-notes-list');
       if(!notes.length){ container.innerHTML='<p>Aucune note publique du MJ.</p>'; return; }
@@ -641,6 +684,10 @@
           console.error('Erreur lors de la resynchronisation des données complémentaires:', error);
         }
       });
+
+      // V2.6 : tour du joueur dans l'initiative.
+      socket.on('connect', suivreTour);
+      socket.on('initiativeUpdated', suivreTour);
 
       socket.on('stateSyncError', (event) => {
         console.error('Resynchronisation impossible:', event?.message || 'Erreur inconnue');

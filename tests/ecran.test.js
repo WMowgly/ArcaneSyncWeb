@@ -53,7 +53,7 @@ async function main() {
     // Valeurs par défaut.
     let r = await appel('GET', '/api/ecran');
     verifier(r.donnees.groupe === true && r.donnees.cadrage === null && r.donnees.suivreActif === false && r.donnees.masquerMorts === true
-      && r.donnees.rideau === false,
+      && r.donnees.rideau === false && r.donnees.rideauMessage === '',
       `Réglages par défaut : bandeau affiché, carte entière, sans suivi (${JSON.stringify(r.donnees)}).`);
 
     // Le MJ règle l'Écran.
@@ -70,6 +70,20 @@ async function main() {
     verifier((await appel('POST', '/api/ecran', { rideau: 'oui' }, { mj: true })).statut === 400, 'Rideau : booléen attendu.');
     r = await appel('POST', '/api/ecran', { rideau: false }, { mj: true });
     verifier(r.donnees.rideau === false, 'Rideau levé.');
+
+    // Message du rideau (V2.6) : texte d'une ligne, 120 caractères au plus, réservé au MJ.
+    verifier(r.donnees.rideauMessage === '', 'Message du rideau : vide par défaut (message standard de l\'Écran).');
+    verifier((await appel('POST', '/api/ecran', { rideauMessage: 'Pause' })).statut === 403, 'Message du rideau : réservé au MJ.');
+    verifier((await appel('POST', '/api/ecran', { rideauMessage: 42 }, { mj: true })).statut === 400, 'Message du rideau : texte attendu.');
+    r = await appel('POST', '/api/ecran', { rideauMessage: '  ☕ Petite   pause\n— 10 minutes  ' }, { mj: true });
+    verifier(r.statut === 200 && r.donnees.rideauMessage === '☕ Petite pause — 10 minutes'
+      && JSON.parse(require('fs').readFileSync(bacDonnees.chemin('session.json'), 'utf8')).ecranRideauMessage === '☕ Petite pause — 10 minutes',
+      `Message du rideau : une ligne, espaces resserrés, enregistré (${JSON.stringify(r.donnees.rideauMessage)}).`);
+    r = await appel('POST', '/api/ecran', { rideauMessage: 'x'.repeat(300) }, { mj: true });
+    verifier(r.donnees.rideauMessage.length === 120, 'Message du rideau : 120 caractères au plus.');
+    r = await appel('POST', '/api/ecran', { rideauMessage: '', rideau: true }, { mj: true });
+    verifier(r.donnees.rideauMessage === '' && r.donnees.rideau === true, 'Message remis par défaut et rideau baissé en une demande.');
+    await appel('POST', '/api/ecran', { rideau: false }, { mj: true });
 
     // Réservé au MJ, et valeurs contrôlées.
     verifier((await appel('POST', '/api/ecran', { cadrage: null })).statut === 403, 'Cadrage réservé au MJ.');

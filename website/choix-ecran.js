@@ -29,7 +29,46 @@
     .choix-ecran button:hover { background: #f0e2c4; }
     .choix-ecran button[aria-pressed="true"] { background: #8b5e3c; color: #fefae0; font-weight: 600; }
     .choix-ecran button.choix-rideau { border-left-width: 3px; }
-    .choix-ecran button.choix-rideau[aria-pressed="true"] { background: #3b2f1e; color: #f4d58d; }`;
+    .choix-ecran button.choix-rideau[aria-pressed="true"] { background: #3b2f1e; color: #f4d58d; }
+    .choix-ecran button.choix-rideau-message { padding: 6px 9px; }
+    /* V2.6 — Menu du message du rideau (posé sur la page, sous le bouton ✎). */
+    .rideau-menu {
+      position: fixed; z-index: 1000; width: min(330px, calc(100vw - 16px)); box-sizing: border-box;
+      padding: 10px 12px 12px; border: 2px solid #8b5e3c; border-radius: 9px; background: #fffdf6;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .28); color: #3b2f1e;
+      font: 13px 'Segoe UI', system-ui, sans-serif; text-align: left;
+    }
+    .rideau-menu[hidden] { display: none; }
+    .rideau-menu strong { display: block; margin-bottom: 6px; color: #5c3b21; }
+    .rideau-modeles { display: grid; gap: 4px; margin-bottom: 8px; }
+    .rideau-menu button {
+      margin: 0; padding: 5px 9px; border: 1px solid #c9a96e; border-radius: 6px; background: #fff4d6;
+      color: #3b2f1e; font: inherit; text-align: left; cursor: pointer; box-shadow: none;
+    }
+    .rideau-menu button:hover { background: #f0e2c4; }
+    .rideau-menu button[aria-pressed="true"] { border-color: #8b5e3c; background: #f3e3c8; font-weight: 600; }
+    .rideau-menu input {
+      width: 100%; box-sizing: border-box; margin: 0 0 8px; padding: 6px 8px;
+      border: 1px solid #8b5e3c; border-radius: 6px; font: inherit; background: #fff;
+    }
+    .rideau-menu-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+    .rideau-menu-actions button { text-align: center; }
+    .rideau-menu-actions button.principal { background: #8b5e3c; border-color: #8b5e3c; color: #fefae0; font-weight: 600; }`;
+
+  // Messages tout prêts ('' : message par défaut de l'Écran).
+  const MESSAGE_PAR_DEFAUT = 'La partie reprend dans un instant…';
+  const MODELES = [
+    '',
+    '☕ Petite pause — on reprend dans 10 minutes',
+    '🍽️ Pause repas — à tout à l\'heure !',
+    '🎲 Le MJ prépare la suite…',
+    '🏁 Fin de la séance — merci à tous !'
+  ];
+
+  // outils-communs.js est chargé par les trois pages MJ ; repli au cas où.
+  const echapper = valeur => (window.ArcaneOutils
+    ? window.ArcaneOutils.echapper(valeur)
+    : String(valeur ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`));
 
   function injecterStyle() {
     if (document.getElementById('style-choix-ecran')) return;
@@ -49,36 +88,106 @@
     conteneur.innerHTML = `<span>🖥️ Écran</span>
       <button type="button" data-ecran-vue="carte" aria-pressed="false">Carte</button>
       <button type="button" data-ecran-vue="tableau" aria-pressed="false">Tableau blanc</button>
-      <button type="button" class="choix-rideau" data-ecran-rideau aria-pressed="false"
-        title="Baisser le rideau : l'Écran n'affiche plus rien (préparation d'une carte, créatures à placer)">🎭 Rideau</button>`;
+      <button type="button" class="choix-rideau" data-ecran-rideau aria-pressed="false">🎭 Rideau</button>
+      <button type="button" class="choix-rideau-message" data-ecran-rideau-message aria-haspopup="dialog" aria-expanded="false"
+        title="Choisir le message affiché sur le rideau">✎</button>`;
 
     const afficher = vue => conteneur.querySelectorAll('[data-ecran-vue]')
       .forEach(bouton => bouton.setAttribute('aria-pressed', String(bouton.dataset.ecranVue === vue)));
 
     // V2.4 — Rideau : l'Écran masque tout tant qu'il est baissé.
+    // V2.6 — Son message se choisit avec ✎ (modèles ou texte libre).
     const boutonRideau = conteneur.querySelector('[data-ecran-rideau]');
-    const afficherRideau = baisse => {
-      boutonRideau.setAttribute('aria-pressed', String(baisse === true));
-      boutonRideau.textContent = baisse === true ? '🎭 Rideau baissé' : '🎭 Rideau';
+    let rideauBaisse = false;
+    let messageRideau = '';
+    const afficherRideau = (baisse, message) => {
+      if (typeof baisse === 'boolean') rideauBaisse = baisse;
+      if (typeof message === 'string') messageRideau = message;
+      boutonRideau.setAttribute('aria-pressed', String(rideauBaisse));
+      boutonRideau.textContent = rideauBaisse ? '🎭 Rideau baissé' : '🎭 Rideau';
+      boutonRideau.title = `${rideauBaisse ? 'Lever' : 'Baisser'} le rideau : l'Écran n'affiche plus rien `
+        + `(préparation d'une carte, créatures à placer). Message : « ${messageRideau || MESSAGE_PAR_DEFAUT} »`;
     };
 
     if (socket && typeof socket.on === 'function') {
       socket.on('ecranVue', ({ vue } = {}) => afficher(vue));
-      socket.on('ecranReglages', (reglages = {}) => { if (typeof reglages.rideau === 'boolean') afficherRideau(reglages.rideau); });
+      socket.on('ecranReglages', (reglages = {}) => afficherRideau(reglages.rideau, reglages.rideauMessage));
     }
-    fetch('/api/ecran').then(r => r.json()).then(etat => { afficher(etat.vue); afficherRideau(etat.rideau); }).catch(() => {});
+    fetch('/api/ecran').then(r => r.json()).then(etat => { afficher(etat.vue); afficherRideau(etat.rideau, etat.rideauMessage); }).catch(() => {});
+
+    async function envoyerReglages(corps) {
+      const reponse = await fetch('/api/ecran', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(corps)
+      });
+      const resultat = await reponse.json();
+      if (!reponse.ok) throw new Error(resultat.message || `Erreur HTTP ${reponse.status}`);
+      afficherRideau(resultat.rideau, resultat.rideauMessage);
+      return resultat;
+    }
+
+    // --- Menu du message du rideau ---------------------------------------------
+    const boutonMessage = conteneur.querySelector('[data-ecran-rideau-message]');
+    const menu = document.createElement('div');
+    menu.className = 'rideau-menu';
+    menu.hidden = true;
+    menu.setAttribute('role', 'dialog');
+    menu.setAttribute('aria-label', 'Message du rideau');
+    menu.innerHTML = `<strong>🎭 Message du rideau</strong>
+      <div class="rideau-modeles">${MODELES.map((modele, i) => `<button type="button" data-modele="${i}">${
+        echapper(modele || `${MESSAGE_PAR_DEFAUT} (par défaut)`)}</button>`).join('')}</div>
+      <input type="text" maxlength="120" placeholder="Ou votre propre message…" aria-label="Message du rideau">
+      <div class="rideau-menu-actions">
+        <button type="button" data-menu="annuler">Annuler</button>
+        <button type="button" data-menu="enregistrer">Enregistrer</button>
+        <button type="button" data-menu="baisser" class="principal">Enregistrer et baisser</button>
+      </div>`;
+    document.body.appendChild(menu);
+    const champ = menu.querySelector('input');
+    const marquerModele = () => menu.querySelectorAll('[data-modele]').forEach(bouton =>
+      bouton.setAttribute('aria-pressed', String(MODELES[bouton.dataset.modele] === champ.value.trim())));
+
+    const fermerMenu = () => { menu.hidden = true; boutonMessage.setAttribute('aria-expanded', 'false'); };
+    const ouvrirMenu = () => {
+      champ.value = messageRideau;
+      marquerModele();
+      menu.querySelector('[data-menu="baisser"]').hidden = rideauBaisse;
+      const r = boutonMessage.getBoundingClientRect();
+      menu.hidden = false;
+      menu.style.top = `${Math.round(r.bottom + 6)}px`;
+      menu.style.left = `${Math.round(Math.max(8, Math.min(r.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 8)))}px`;
+      boutonMessage.setAttribute('aria-expanded', 'true');
+      champ.focus();
+    };
+    boutonMessage.addEventListener('click', () => (menu.hidden ? ouvrirMenu() : fermerMenu()));
+    menu.querySelectorAll('[data-modele]').forEach(bouton => bouton.addEventListener('click', () => {
+      champ.value = MODELES[bouton.dataset.modele];
+      marquerModele();
+    }));
+    champ.addEventListener('input', marquerModele);
+    menu.addEventListener('click', async event => {
+      const action = event.target.closest('[data-menu]')?.dataset.menu;
+      if (!action) return;
+      if (action === 'annuler') return fermerMenu();
+      try {
+        await envoyerReglages({ rideauMessage: champ.value, ...(action === 'baisser' ? { rideau: true } : {}) });
+        fermerMenu();
+      } catch (erreur) {
+        alert(`Impossible d'enregistrer le message du rideau : ${erreur.message}`);
+      }
+    });
+    champ.addEventListener('keydown', event => {
+      if (event.key === 'Enter') menu.querySelector(rideauBaisse ? '[data-menu="enregistrer"]' : '[data-menu="baisser"]').click();
+    });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !menu.hidden) fermerMenu(); });
+    document.addEventListener('pointerdown', event => {
+      if (!menu.hidden && !menu.contains(event.target) && !boutonMessage.contains(event.target)) fermerMenu();
+    });
 
     boutonRideau.addEventListener('click', async () => {
       try {
-        const baisse = boutonRideau.getAttribute('aria-pressed') !== 'true';
-        const reponse = await fetch('/api/ecran', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ rideau: baisse })
-        });
-        const resultat = await reponse.json();
-        if (!reponse.ok) throw new Error(resultat.message || `Erreur HTTP ${reponse.status}`);
-        afficherRideau(resultat.rideau);
+        await envoyerReglages({ rideau: !rideauBaisse });
       } catch (erreur) {
         alert(`Impossible de changer le rideau de l'Écran : ${erreur.message}`);
       }
@@ -97,7 +206,7 @@
           const resultat = await reponse.json();
           if (!reponse.ok) throw new Error(resultat.message || `Erreur HTTP ${reponse.status}`);
           afficher(resultat.vue);
-          afficherRideau(resultat.rideau);
+          afficherRideau(resultat.rideau, resultat.rideauMessage);
         } catch (erreur) {
           alert(`Impossible de changer l'affichage de l'Écran : ${erreur.message}`);
         }

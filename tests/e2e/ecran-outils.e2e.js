@@ -32,6 +32,30 @@ module.exports = {
       'carte MJ : « 🎭 Rideau » le rebaisse, le bouton l\'indique');
     await api('POST', '/api/ecran', { rideau: false }, mj);
 
+    // Message du rideau (V2.6) : menu ✎ du sélecteur, modèle ou texte libre.
+    await page.cliquer('#choix-ecran [data-ecran-rideau-message]');
+    verifier(await page.attendre("!document.querySelector('.rideau-menu').hidden", 10), 'carte MJ : ✎ ouvre le menu du message du rideau');
+    await page.evaluer("document.querySelector('.rideau-menu [data-modele=\"1\"]').click()");
+    verifier(await page.evaluer("document.querySelector('.rideau-menu input').value.startsWith('☕')"
+      + " && document.querySelector('.rideau-menu [data-modele=\"1\"]').getAttribute('aria-pressed') === 'true'"), 'menu : un modèle remplit le message');
+    await page.capture('rideau-menu.png');
+    await page.evaluer("document.querySelector('.rideau-menu [data-menu=\"baisser\"]').click()");
+    verifier(await page.attendre("document.querySelector('.rideau-menu').hidden", 10), 'menu : refermé après l\'enregistrement');
+    const etatEcran = (await api('GET', '/api/ecran')).donnees;
+    verifier(etatEcran.rideau === true && etatEcran.rideauMessage.startsWith('☕ Petite pause'),
+      `menu : « Enregistrer et baisser » enregistre le message et baisse le rideau (${JSON.stringify(etatEcran.rideauMessage)})`);
+    await page.ouvrir('ecran.html');
+    verifier(await page.attendre("!document.getElementById('rideau').hidden && document.getElementById('rideau-message').textContent.startsWith('☕ Petite pause')", 20),
+      'Écran : le rideau affiche le message choisi');
+    await page.capture('ecran-rideau-message.png');
+    await api('POST', '/api/ecran', { rideauMessage: 'Fin de la séance <b>merci</b>' }, mj);
+    verifier(await page.attendre("document.getElementById('rideau-message').textContent === 'Fin de la séance <b>merci</b>'", 20),
+      'Écran : message changé en direct, affiché comme du texte');
+    await api('POST', '/api/ecran', { rideauMessage: '', rideau: false }, mj);
+    verifier(await page.attendre("document.getElementById('rideau').hidden && document.getElementById('rideau-message').textContent === 'La partie reprend dans un instant…'", 20),
+      'Écran : rideau levé, message par défaut rétabli');
+    await page.ouvrir('map.html');
+
     // --- Ping : Alt + clic sur la carte MJ ---------------------------------------------------------
     await page.attendre('!!window.ArcaneRendu?.state.map', 30);
     const [px, py] = await page.evaluer(`(() => {

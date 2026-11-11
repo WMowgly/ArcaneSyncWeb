@@ -5392,3 +5392,256 @@ VALIDATION
 ======================================================================
 FIN VERSION V2.1
 ======================================================================
+
+======================================================================
+VERSION V2.2 — SÉCURITÉ, INTOXICATION, INTERFACE DE JEU SUR PC
+Date : 29 octobre 2026
+======================================================================
+
+CORRECTIFS
+    - Export de partie réparé (chemin de module erroné dans
+      serveur/routes-session.js) ; test d'aller-retour export → import.
+    - Injection de HTML bloquée : PV, mana, vie bonus et intoxication
+      saisis par les joueurs, nom et description des modèles de mobs
+      passent par l'échappement (mj.html, selecte_player.html, map.html).
+    - Notes personnelles et anciens messages privés retirés de tout envoi
+      aux autres joueurs : serveur/acces.js, sansDonneesPrivees(). Les
+      notes restent lisibles par leur joueur et le MJ ; l'export MJ reste
+      complet.
+
+RÈGLES
+    - etat-personnage.js : règles numériques communes (remplace
+      bornerRessource, recopiée dans joueur.js et session.js) ; PV, mana,
+      armure, vie bonus, intoxication et statistiques enregistrés en
+      nombres.
+    - Intoxication bornée entre 0 et la Constitution (Constitution 0 : pas
+      de borne), rebornée si la Constitution baisse ; champs limités à la
+      Constitution (création, fiche, Interface de Jeu) ; message clair dans
+      l'éditeur MJ.
+    - Suppression : un personnage supprimé perd son état de partie et sa
+      place dans l'initiative ; un mob supprimé quitte l'initiative ;
+      l'export se réimporte sans erreur.
+
+INTERFACE DE JEU
+    - PC : statistiques en colonne à droite ; affichage téléphone inchangé.
+    - Intox. affichée comme la durabilité : « valeur / Constitution ».
+
+VALIDATION
+- npm test : 37 suites (nouveau : tests/securite.test.js)     : PASS
+- npm run test:e2e : 135 contrôles                             : PASS
+======================================================================
+FIN VERSION V2.2
+======================================================================
+
+======================================================================
+VERSION V2.3 — FIABILITÉ DES DONNÉES, BESTIAIRE UNIQUE, NETTOYAGE
+Date : 1er novembre 2026
+======================================================================
+
+FIABILITÉ DES DONNÉES
+    - Éditeur MJ → fiche : chaque enregistrement est séparé en définition
+      (fiche) et état de jeu (partie) ; les changements du MJ ne sont plus
+      effacés par la fiche (etat-personnage.js, routes-session.js).
+    - Révision par personnage : un enregistrement fait depuis une fiche ou
+      un éditeur ouvert avant un autre changement est refusé, avec une
+      proposition de recharger ; quitter une fiche non enregistrée demande
+      confirmation ; les notes personnelles ne déclenchent pas ce refus.
+    - Fichier de données illisible : le serveur refuse de démarrer et
+      indique la sauvegarde à copier, sans toucher ni au fichier ni aux
+      sauvegardes.
+
+PAGE MJ, MOBS, BESTIAIRE
+    - Page MJ stable : quantité saisie, champ actif et notes ouvertes
+      survivent aux mises à jour (cartes des joueurs et des mobs).
+    - Mobs : nombres validés ; une créature vierge naît à 10 / 10 PV.
+    - Bestiaire unique : les modèles se créent, se modifient et se
+      suppriment seulement dans Données de jeu (armure, vie bonus et
+      intoxication ajoutées) ; lien direct modification.html#bestiaire ;
+      la page MJ et la carte gardent « ajouter » et « placer ».
+    - Interface de Jeu : bloc repliable « 🎒 Équipement et compétences ».
+
+AFFICHAGE ET NETTOYAGE
+    - « Intox x / — » à Constitution 0 ; « x / Constitution » sur la
+      fiche ; valeurs de partie sur fond bleuté ; pointillé = lecture seule.
+    - Étiquettes de jetons sans chevauchement (carte, Écran, tableau) ;
+      Écran : étiquettes et barres plus grandes, créatures mortes masquées
+      (option MJ, active par défaut).
+    - server.js : ~70 lignes de code mort retirées ; 3 routes sans appelant
+      et 4 fichiers inutilisés supprimés ; journaux allégés ; package.json
+      corrigé.
+    - Police Uncial Antiqua hébergée dans website/polices/ (licence OFL) :
+      plus besoin d'Internet.
+    - Git : node_modules/ et sauvegardes/ ne sont plus suivis (toujours
+      sur le disque).
+    - Sorts reliés aux Données de jeu par identifiant : un sort renommé
+      reste relié ; les anciennes fiches sont retrouvées par le nom.
+    - Tests : jeu de données fixe (tests/donnees-test/) ; échappement HTML
+      commun dans website/outils-communs.js.
+
+VALIDATION
+- npm test : 45 réussis                                        : PASS
+- npm run test:e2e : 15 scénarios / 197 contrôles              : PASS
+======================================================================
+FIN VERSION V2.3
+======================================================================
+
+======================================================================
+VERSION V2.4 — ÉCRAN ENRICHI, TABLEAU BLANC AU STYLE DE LA CARTE
+Date : 1er et 2 novembre 2026 (commits V2.4 et V2.4-fin correctif)
+======================================================================
+
+ÉCRAN ENRICHI
+    - Colonne des PV du groupe à droite de l'Écran (personnages seulement,
+      barres et chiffres, « 💀 Agonie » à 0 PV), masquable ; elle passe
+      sous la carte sous 760 px de large.
+    - Combattant actif : anneau et étiquette dorés, sur l'Écran comme sur
+      la carte MJ ; une créature cachée n'est jamais signalée à l'Écran.
+    - Cadrage piloté par le MJ (carte MJ, section « 🖥️ Écran partagé ») :
+      rectangle tracé à la souris, carte entière, suivi du combattant
+      actif ; la zone vue par l'Écran est tracée en pointillés sur la carte
+      MJ ; réglages enregistrés dans la partie, remis à zéro au changement
+      de carte (session.js, /api/ecran).
+    - Plus de barres de vie au-dessus des jetons sur l'Écran.
+
+CARTE MJ
+    - Liste « Sur la carte » : nom lisible, jauges PV et Mana chiffrées,
+      pastilles (Mort, statuts, Caché aux joueurs), combattant actif
+      encadré d'or, boutons nommés (PV / PM, Voir, Cacher / Montrer, ✖).
+    - Mana transmis à la carte MJ seulement.
+
+CHOIX DE L'ÉCRAN
+    - website/choix-ecran.js : sélecteur « 🖥️ Écran : Carte | Tableau
+      blanc » commun à la page MJ, la carte MJ et le tableau blanc (en
+      en-tête) ; les trois pages restent synchronisées.
+
+TABLEAU BLANC
+    - Habillage de la carte MJ : barre d'outils (déplacer, dessiner, texte,
+      gomme), nuancier, épaisseur, en-tête compact.
+    - Pions au style de la carte : créatures mortes grisées, cachées en
+      pointillés, anneau du combattant actif ; barres de PV pour le MJ.
+    - Sélection d'un pion ou d'une fiche (soulignée dans la liste) ;
+      double-clic : fenêtre « PV / PM » (jauges, −5 −1 +1 +5 Max, statuts
+      des créatures, visibilité).
+    - Personnages masquables (POST /api/session/scene/token/:tokenId/
+      toggle-visibility, MJ) : invisibles pour les autres joueurs et
+      l'Écran, visibles pour leur propre joueur.
+    - Groupes PJ et MOB repliables, état mémorisé dans le navigateur.
+    - Mana transmis au MJ seulement (celui des créatures partait vers les
+      joueurs).
+
+VALIDATION
+- npm test : 47 réussis                                        : PASS
+- npm run test:e2e : 17 scénarios / 247 contrôles              : PASS
+======================================================================
+FIN VERSION V2.4
+======================================================================
+
+======================================================================
+VERSION V2.5 — RIDEAU, PING, RENCONTRES PRÉPARÉES, ANNULER
+Date : 2 novembre 2026 (commits V2.5 et V2.5 - correction)
+======================================================================
+
+ÉCRAN
+    - 🎭 Rideau (sélecteur d'Écran) : l'Écran n'affiche plus que le logo
+      et un message, quelle que soit la vue choisie (champ ecranRideau).
+    - Ping : Alt + clic sur la carte MJ ; cercle pulsant 4 s sur l'Écran et
+      les autres postes MJ ; réservé au MJ.
+
+INITIATIVE
+    - Créatures mortes sautées par « Suivant » et « Précédent » (et au
+      début du combat), barrées avec 💀 sur la page MJ et l'Écran ; un
+      personnage à 0 PV garde son tour (initiative.avancerVivant).
+
+RENCONTRES PRÉPARÉES
+    - rencontres.js, rencontres.json (dans les sauvegardes automatiques) :
+      nom, notes, lignes « modèle × nombre » avec initiative facultative ;
+      onglet « Rencontres » de Données de jeu ; routes réservées au MJ
+      (serveur/routes-rencontres.js).
+    - Carte MJ, onglet « ⚔️ Rencontres » : « Déployer » puis clic sur une
+      case ; créatures nommées (« Gobelin #2 ») et groupées autour de la
+      case (map.placerGroupe) ; « Cachées à l'arrivée » pour une
+      embuscade ; en combat, insertion à leur rang dans l'initiative
+      (initiative.ajouter), sinon valeur pré-remplie dans la préparation.
+    - Sous-liste « ⚔️ Nom » par déploiement dans MOB (carte MJ, tableau
+      blanc), « #2 » pour un second déploiement ; boutons Cacher / Montrer
+      et ✖ Supprimer (retire ses créatures de la partie ; la rencontre
+      préparée reste) ; le nom de la rencontre n'est transmis qu'au MJ.
+    - Page MJ : mobs d'une même rencontre regroupés dans un bloc
+      repliable ; étiquette teintée « ⚔️ Nom » dans l'initiative
+      (préparation et combat), jamais sur l'Écran.
+
+TABLEAU BLANC
+    - Annuler : bouton ↶ et Ctrl + Z (son dernier tracé, texte ou coup de
+      gomme ; le serveur vérifie l'auteur).
+    - ✖ sur chaque créature : retrait de la partie, après confirmation.
+
+CORRECTIFS
+    - Tableau blanc : une créature cachée ne pouvait plus être montrée ni
+      déplacée, et « Replacer les pions » rendait visibles les créatures
+      cachées (session.ensureSceneState renvoie désormais l'état complet).
+    - Confidentialité : mobUpdated et mobTemplateUpdated ne portent plus
+      qu'un signal (type, identifiant), et non la fiche complète (notes,
+      description) envoyée à toutes les pages, joueurs compris.
+    - Préparation de l'initiative : une créature modifiée n'efface plus les
+      valeurs tapées, les cases cochées ni l'ordre choisi à la main.
+
+VALIDATION
+- npm test : 56 réussis                                        : PASS
+- npm run test:e2e : 19 scénarios / 311 contrôles              : PASS
+======================================================================
+FIN VERSION V2.5
+======================================================================
+
+======================================================================
+VERSION V2.6 — MORTES À PART, COMBAT DEPUIS LA CARTE, « À VOUS DE JOUER »
+Date : 11 novembre 2026
+======================================================================
+
+CRÉATURES MORTES RANGÉES À PART
+    - Carte MJ (« Sur la carte » et onglet « En jeu »), tableau blanc et
+      page MJ : les créatures mortes, même celles d'une rencontre, vont
+      dans une sous-liste « 💀 Mortes », repliée par défaut (l'ouverture
+      est mémorisée dans le navigateur). Une rencontre n'affiche que ses
+      vivantes ; une morte rappelle sa rencontre (« ⚔️ Nom »).
+    - « ✖ Retirer toutes » : POST /api/mobs/retirer-mortes (MJ) retire en
+      une écriture toutes les créatures mortes de la partie (carte, tableau
+      blanc, initiative), après confirmation (session.supprimerMobsSession).
+    - Les noms des rencontres (« #2 ») sont calculés sur toutes leurs
+      créatures, mortes comprises : ils ne changent pas quand un groupe
+      tombe.
+
+RENCONTRES
+    - Page MJ : boutons « 🙈 Cacher / 👁 Montrer » et « ✖ Supprimer » sur le
+      bloc d'une rencontre. Cacher agit partout à la fois : carte active et
+      tableau blanc (PUT /api/rencontres/deploiements/:id/visibilite, MJ) ;
+      le libellé suit l'état réel, aussi après un changement fait depuis la
+      carte ou le tableau.
+    - Carte MJ, onglet « En jeu » : créatures regroupées par rencontre.
+
+RIDEAU : MESSAGE AU CHOIX
+    - Bouton ✎ à côté de « 🎭 Rideau » (page MJ, carte MJ, tableau blanc) :
+      messages tout prêts (pause, repas, préparation, fin de séance) ou
+      texte libre ; « Enregistrer » ou « Enregistrer et baisser ».
+    - Champ ecranRideauMessage de la partie (une ligne, 120 caractères au
+      plus ; vide : message par défaut), réglage rideauMessage de
+      /api/ecran (MJ) ; affiché comme du texte sur l'Écran, en direct.
+
+COMBAT DEPUIS LA CARTE MJ
+    - Barre dans l'en-tête, pendant un combat seulement : round, combattant
+      actif (un clic sélectionne son pion), « ◀ » et « Suivant ▶ » (les
+      créatures mortes sont sautées).
+
+« À VOUS DE JOUER »
+    - Interface de Jeu : bandeau « ⚔️ À vous de jouer ! » (avec le round),
+      en haut de l'écran tant que c'est le tour du joueur, vibration quand
+      son tour commence, titre de l'onglet « ⚔️ À vous ! ». Lu dans la
+      projection de la table : une créature cachée ne révèle rien.
+
+VALIDATION
+- npm test : 58 réussis                                        : PASS
+- npm run test:e2e : 21 scénarios / 360 contrôles              : PASS
+    Nouveaux scénarios : creatures-mortes, combat-carte ; message du rideau
+    ajouté à ecran-outils.
+======================================================================
+FIN VERSION V2.6
+======================================================================

@@ -173,6 +173,22 @@ async function main() {
       `Tableau blanc : créatures de nouveau montrées (${r.statut} ${JSON.stringify(r.donnees)} ; ${instances.map(m => !!sceneVue.tokens[`mob:${m.id}`])}).`);
     console.log('PASS: rencontres — sous-liste : tout cacher / montrer (carte, tableau), réservé au MJ');
 
+    // --- Page MJ (V2.6) : cacher / montrer une rencontre partout à la fois -------------------
+    const visibilitePartout = (corps, options) =>
+      appel('PUT', `/api/rencontres/deploiements/${premierDeploiement}/visibilite`, corps, options);
+    verifier((await visibilitePartout({ visible: false })).statut === 403, 'Cacher partout : réservé au MJ.');
+    verifier((await visibilitePartout({ visible: 'non' }, { mj: true })).statut === 400, 'Cacher partout : booléen attendu.');
+    r = await visibilitePartout({ visible: false }, { mj: true });
+    let scenePartout = (await appel('GET', '/api/session/scene', undefined, { mj: true })).donnees;
+    verifier(r.statut === 200 && r.donnees.carte === 4 && r.donnees.tableau === 4
+      && instances.every(m => jetonsCarte()[`mob:${m.id}`].visibleToPlayers === false && scenePartout.tokens[`mob:${m.id}`].visibleToPlayers === false),
+    `Cacher partout : carte active et tableau blanc (${r.statut} ${JSON.stringify(r.donnees)}).`);
+    r = await visibilitePartout({ visible: true }, { mj: true });
+    scenePartout = (await appel('GET', '/api/session/scene', undefined, { mj: true })).donnees;
+    verifier(r.statut === 200 && instances.every(m => jetonsCarte()[`mob:${m.id}`].visibleToPlayers === true && scenePartout.tokens[`mob:${m.id}`].visibleToPlayers === true),
+      'Montrer partout : carte active et tableau blanc.');
+    console.log('PASS: rencontres — page MJ : cacher / montrer une rencontre partout (carte active et tableau)');
+
     // --- Sous-liste : tout retirer de la partie (combat en cours) ---------------------------
     const secondDeploiement = secondes[0].rencontre.deploiement;
     verifier((await appel('DELETE', `/api/rencontres/deploiements/${secondDeploiement}`)).statut === 403, 'Retirer une rencontre : réservé au MJ.');
@@ -195,6 +211,32 @@ async function main() {
     r = await appel('POST', `/api/maps/${carte.id}/rencontres/${rencontre.id}/deployer`, { x: 15, y: 10 }, { mj: true });
     verifier(r.statut === 201 && r.donnees.mobs.length === 3 && r.donnees.ignores.includes(chef.id), 'Modèle retiré : sa ligne est ignorée, le reste est déployé.');
     console.log('PASS: rencontres — modèle retiré du bestiaire ignoré au déploiement');
+
+    // --- V2.6 : retirer toutes les créatures mortes d'un coup ---------------------------------
+    const [tombe1, tombe2, survivant] = instances;
+    await appel('PUT', `/api/mobs/${tombe1.id}`, { hp: { current: 0 } }, { mj: true });
+    await appel('PUT', `/api/mobs/${tombe2.id}`, { hp: { current: 0 } }, { mj: true });
+    await appel('POST', '/api/initiative/demarrer', { entrees: [
+      { kind: 'player', entityId: joueur.id, nom: joueur.nom, valeur: 10 },
+      { kind: 'mob', entityId: tombe1.id, nom: tombe1.nom, valeur: 8 },
+      { kind: 'mob', entityId: survivant.id, nom: survivant.nom, valeur: 5 }
+    ] }, { mj: true });
+    const mortesAvant = (await appel('GET', '/api/mobs', undefined, { mj: true })).donnees.filter(m => m.statut === 'mort').map(m => m.id);
+    verifier(mortesAvant.includes(tombe1.id) && mortesAvant.includes(tombe2.id), 'Préparation : deux créatures mortes.');
+    verifier((await appel('POST', '/api/mobs/retirer-mortes', {})).statut === 403, 'Retirer les mortes : réservé au MJ.');
+    r = await appel('POST', '/api/mobs/retirer-mortes', {}, { mj: true });
+    const apresRetrait = (await appel('GET', '/api/mobs', undefined, { mj: true })).donnees;
+    verifier(r.statut === 200 && r.donnees.nombre === mortesAvant.length && !apresRetrait.some(m => m.statut === 'mort')
+      && apresRetrait.some(m => m.id === survivant.id),
+    `Retirer les mortes : toutes les mortes, et elles seules (${r.statut} ${JSON.stringify(r.donnees)}).`);
+    const ordreSansMortes = (await appel('GET', '/api/initiative', undefined, { mj: true })).donnees.entrees.map(e => e.entityId);
+    verifier(ordreSansMortes.length === 2 && !ordreSansMortes.includes(tombe1.id) && ordreSansMortes.includes(survivant.id),
+      `Retirer les mortes : elles quittent l'initiative (${ordreSansMortes}).`);
+    verifier(!jetonsCarte()[`mob:${tombe1.id}`] && !jetonsCarte()[`mob:${tombe2.id}`], 'Retirer les mortes : elles quittent la carte.');
+    r = await appel('POST', '/api/mobs/retirer-mortes', {}, { mj: true });
+    verifier(r.statut === 200 && r.donnees.nombre === 0, 'Retirer les mortes : rien à retirer, succès sans effet.');
+    await appel('POST', '/api/initiative/terminer', {}, { mj: true });
+    console.log('PASS: mobs — retirer toutes les créatures mortes (partie, initiative, carte), réservé au MJ');
   } catch (erreur) {
     if (erreurs) console.error(erreurs);
     throw erreur;

@@ -24,7 +24,8 @@ const {
   setInitiative,
   setMobSceneVisibility,
   setSceneTokensVisibility,
-  supprimerMobsSession
+  supprimerMobsSession,
+  getActiveMapId
 } = require('../session');
 const { refuserSiPasMj } = require('./acces');
 const { emitMapState } = require('./diffusion-carte');
@@ -188,6 +189,28 @@ app.put('/api/session/scene/rencontres/deploiements/:deploiement/visibilite', (r
   if (!resultat.success) return res.status(500).json({ message: resultat.message });
   io.emit('sceneUpdated');
   res.json({ message: messageVisibilite(demande.visible, resultat.tokenIds.length), tokenIds: resultat.tokenIds, visible: demande.visible });
+});
+
+// V2.6 — Page MJ : la rencontre est cachée (ou montrée) partout à la fois :
+// carte active (si ses créatures y sont posées) et tableau blanc.
+app.put('/api/rencontres/deploiements/:deploiement/visibilite', (req, res) => {
+  const demande = preparerVisibilite(req, res);
+  if (!demande) return;
+  const mapId = getActiveMapId();
+  const carte = mapId ? mapStore.definirVisibiliteTokens(mapId, demande.tokenIds, demande.visible) : { success: false };
+  const tableau = setSceneTokensVisibility(demande.tokenIds, demande.visible);
+  if (!carte.success && !tableau.success) {
+    return res.status(500).json({ message: tableau.message || 'Impossible de modifier la visibilité.' });
+  }
+  if (carte.success) emitMapState();
+  if (tableau.success) io.emit('sceneUpdated');
+  const nombre = Math.max(carte.tokenIds?.length || 0, tableau.tokenIds?.length || 0);
+  res.json({
+    message: `${messageVisibilite(demande.visible, nombre)} (carte active et tableau blanc)`,
+    visible: demande.visible,
+    carte: carte.tokenIds?.length || 0,
+    tableau: tableau.tokenIds?.length || 0
+  });
 });
 
 app.delete('/api/rencontres/deploiements/:deploiement', (req, res) => {

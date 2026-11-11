@@ -305,6 +305,18 @@
     .mobs-rencontre-nom { font-family: 'Uncial Antiqua', serif; font-size: 1.05em; color: #7d3f3f; }
     .mobs-rencontre-compte { font-size: .85em; color: #6b5a45; }
     .mobs-rencontre > .mobs-grille { margin-top: 6px; }
+    /* V2.6 — Boutons d'un bloc (dans son en-tête), et créatures mortes à part. */
+    .mobs-rencontre > summary { flex-wrap: wrap; }
+    .mobs-rencontre-actions { margin-left: auto; display: flex; gap: 6px; }
+    #mob-management .mobs-rencontre-actions button {
+      margin: 0; padding: 3px 10px; border: 1px solid #8b5e3c; border-radius: 6px;
+      background: #fffdf6; color: #5c3b21; font: 600 .85em 'Segoe UI', system-ui, sans-serif; box-shadow: none; cursor: pointer;
+    }
+    #mob-management .mobs-rencontre-actions button:hover { background: #f0e2c4; }
+    #mob-management .mobs-rencontre-actions button.danger { background: #f7e2e2; border-color: #a52a2a; color: #7a2222; }
+    .mobs-rencontre.mobs-mortes { border-left-color: #a99b88; background: #f6f1e6; }
+    .mobs-rencontre.mobs-mortes .mobs-rencontre-nom { color: #6b5a45; }
+    .active-mob-origine { margin: 4px 0 0; font-size: .85em; font-weight: 600; color: #7d3f3f; }
     #mob-management #active-mobs-list .active-mob-card { margin: 0; }
     #mob-management .active-mob-card.dead .stat-bar { opacity: .6; }
     .active-mob-head {
@@ -1703,8 +1715,17 @@
 
       // V2.4 : les mobs d'une même rencontre déployée sont regroupés dans un
       // bloc repliable nommé comme la rencontre (comme sur la carte et le
-      // tableau blanc), après les mobs isolés.
-      const {libres,groupes}=ArcaneOutils.regrouperParRencontre(list,m=>m.rencontre);
+      // tableau blanc), après les mobs isolés. V2.6 : les mortes sont rangées
+      // à part, dans « 💀 Mortes » (replié par défaut), même celles d'une
+      // rencontre ; chaque bloc a ses boutons, comme sur la carte.
+      const estMorte=m=>(Number(m.hp?.current)||0)<=0;
+      // Noms et effectifs calculés sur toutes les créatures, mortes comprises :
+      // « Bataillon #2 » garde son nom quand « Bataillon » est vaincu.
+      const toutes=ArcaneOutils.regrouperParRencontre(list,m=>m.rencontre).groupes;
+      const titres=new Map(toutes.map(g=>[g.cle,g.titre]));
+      const effectifs=new Map(toutes.map(g=>[g.cle,g.liste.length]));
+      const mortes=list.filter(estMorte);
+      const {libres,groupes}=ArcaneOutils.regrouperParRencontre(list.filter(m=>!estMorte(m)),m=>m.rencontre);
       const grilleDe=new Map();
       const nouvelleGrille=parent=>{
         const grille=document.createElement('div');
@@ -1712,25 +1733,58 @@
         parent.appendChild(grille);
         return grille;
       };
+      // Bloc repliable ; son état est mémorisé (« Mortes » : fermé par défaut).
+      const nouveauBloc=(cle,classe,ouvertParDefaut,entete)=>{
+        const bloc=document.createElement('details');
+        bloc.className=`mobs-rencontre ${classe}`.trim();
+        bloc.dataset.groupe=cle;
+        bloc.open=ouvertParDefaut ? !mobsGroupesReplies.has(cle) : mobsGroupesReplies.has(`${cle}:ouvert`);
+        bloc.innerHTML=`<summary>${entete}</summary>`;
+        bloc.addEventListener('toggle',()=>{
+          if(ouvertParDefaut){ if(bloc.open) mobsGroupesReplies.delete(cle); else mobsGroupesReplies.add(cle); }
+          else if(bloc.open) mobsGroupesReplies.add(`${cle}:ouvert`); else mobsGroupesReplies.delete(`${cle}:ouvert`);
+          try{ localStorage.setItem(CLE_MOBS_GROUPES_REPLIES,JSON.stringify([...mobsGroupesReplies])); }catch(_){ /* stockage indisponible */ }
+        });
+        activeMobsList.appendChild(bloc);
+        return bloc;
+      };
       if(libres.length){
         const grille=nouvelleGrille(activeMobsList);
         libres.forEach(m=>grilleDe.set(m.id,grille));
       }
       groupes.forEach(groupe=>{
-        const bloc=document.createElement('details');
-        bloc.className='mobs-rencontre';
-        bloc.dataset.groupe=groupe.cle;
-        bloc.open=!mobsGroupesReplies.has(groupe.cle);
-        const mortes=groupe.liste.filter(m=>(Number(m.hp?.current)||0)<=0).length;
-        bloc.innerHTML=`<summary><span class="mobs-rencontre-nom">⚔️ ${escapeHtml(groupe.titre)}</span>
-          <span class="mobs-rencontre-compte">${groupe.liste.length} créature(s)${mortes?` · ${mortes} morte(s)`:''}</span></summary>`;
-        bloc.addEventListener('toggle',()=>{
-          if(bloc.open) mobsGroupesReplies.delete(groupe.cle); else mobsGroupesReplies.add(groupe.cle);
-          try{ localStorage.setItem(CLE_MOBS_GROUPES_REPLIES,JSON.stringify([...mobsGroupesReplies])); }catch(_){ /* stockage indisponible */ }
-        });
-        activeMobsList.appendChild(bloc);
+        const titre=titres.get(groupe.cle)||groupe.titre;
+        const total=effectifs.get(groupe.cle)||groupe.liste.length;
+        const tombees=total-groupe.liste.length;
+        const cle=escapeHtml(groupe.cle);
+        const bloc=nouveauBloc(groupe.cle,'',true,`<span class="mobs-rencontre-nom">⚔️ ${escapeHtml(titre)}</span>
+          <span class="mobs-rencontre-compte">${groupe.liste.length} créature(s)${tombees?` · ${tombees} morte(s)`:''}</span>
+          <span class="mobs-rencontre-actions">
+            <button type="button" data-rencontre-act="visibilite" data-deploiement="${cle}" data-visible="false"
+              title="Cacher toutes les créatures de cette rencontre aux joueurs et à l'Écran (carte active et tableau blanc)">🙈 Cacher</button>
+            <button type="button" data-rencontre-act="supprimer" data-deploiement="${cle}" data-titre="${escapeHtml(titre)}" data-nombre="${total}"
+              class="danger" title="Retirer de la partie toutes les créatures de cette rencontre">✖ Supprimer</button>
+          </span>`);
+        bloc.dataset.deploiement=groupe.cle;
+        bloc.dataset.mobs=groupe.liste.map(m=>m.id).join(',');
         const grille=nouvelleGrille(bloc);
         groupe.liste.forEach(m=>grilleDe.set(m.id,grille));
+      });
+      if(mortes.length){
+        const bloc=nouveauBloc('mortes','mobs-mortes',false,`<span class="mobs-rencontre-nom">💀 Mortes</span>
+          <span class="mobs-rencontre-compte">${mortes.length} créature(s)</span>
+          <span class="mobs-rencontre-actions">
+            <button type="button" data-rencontre-act="retirer-mortes" data-nombre="${mortes.length}" class="danger"
+              title="Retirer de la partie toutes les créatures mortes">✖ Retirer toutes</button>
+          </span>`);
+        const grille=nouvelleGrille(bloc);
+        mortes.forEach(m=>grilleDe.set(m.id,grille));
+      }
+      activeMobsList.querySelectorAll('button[data-rencontre-act]').forEach(bouton=>{
+        bouton.addEventListener('click',event=>{
+          event.preventDefault();   // ne replie pas le bloc
+          actionBlocMobs(bouton).catch(error=>setMobStatus(error.message,true));
+        });
       });
 
       list.forEach(m=>{
@@ -1751,6 +1805,7 @@
             <h4>${escapeHtml(m.nom)}</h4>
             <span class="mob-status ${isDead?'dead':''}">${statusText}</span>
           </div>
+          ${isDead&&m.rencontre&&titres.get(m.rencontre.deploiement)?`<p class="active-mob-origine">⚔️ ${escapeHtml(titres.get(m.rencontre.deploiement))}</p>`:''}
           ${m.description?`<p class="active-mob-desc">${escapeHtml(m.description)}</p>`:''}
           <!-- Même format que les cartes joueurs : jauges groupées, puis une
                ligne de commandes par jauge, repérée par sa couleur. -->
@@ -1899,6 +1954,62 @@
         grilleDe.get(m.id).appendChild(c);
       });
       restaurerSaisies(activeMobsList,saisies);
+      majVisibilitesRencontres().catch(()=>{});
+    }
+
+    // V2.6 — Libellé « Cacher / Montrer » des blocs de rencontre, d'après le
+    // tableau blanc et la carte active : une rencontre est « cachée » quand
+    // toutes ses créatures vivantes le sont, partout où elles sont posées.
+    async function majVisibilitesRencontres(){
+      const blocs=[...activeMobsList.querySelectorAll('details.mobs-rencontre[data-deploiement]')];
+      if(!blocs.length) return;
+      const lire=url=>fetch(url).then(r=>(r.ok?r.json():null)).catch(()=>null);
+      const [scene,active]=await Promise.all([lire('/api/session/scene'),lire('/api/map/active')]);
+      const pionsTableau=scene?.tokens||{};
+      const jetonsCarte=active?.map?.tokens||{};
+      const cachee=id=>pionsTableau[id]?.visibleToPlayers===false && (!jetonsCarte[id]||jetonsCarte[id].visibleToPlayers===false);
+      blocs.forEach(bloc=>{
+        const bouton=bloc.querySelector('[data-rencontre-act="visibilite"]');
+        if(!bouton) return;
+        const ids=(bloc.dataset.mobs||'').split(',').filter(Boolean).map(id=>`mob:${id}`);
+        const toutesCachees=ids.length>0&&ids.every(cachee);
+        bouton.dataset.visible=String(toutesCachees);
+        bouton.textContent=toutesCachees?'👁 Montrer':'🙈 Cacher';
+        bouton.title=`${toutesCachees?'Montrer':'Cacher'} toutes les créatures de cette rencontre aux joueurs et à l'Écran (carte active et tableau blanc)`;
+      });
+    }
+    let minuterieVisibilites=null;
+    const planifierVisibilites=()=>{
+      clearTimeout(minuterieVisibilites);
+      minuterieVisibilites=setTimeout(()=>majVisibilitesRencontres().catch(()=>{}),400);
+    };
+
+    // V2.6 — Boutons des blocs : cacher / montrer une rencontre partout, la
+    // retirer de la partie, ou retirer toutes les créatures mortes.
+    async function actionBlocMobs(bouton){
+      const appel=async(methode,url,corps)=>{
+        const r=await fetch(url,{method:methode,headers:{'Content-Type':'application/json'},...(corps?{body:JSON.stringify(corps)}:{})});
+        const x=await r.json().catch(()=>({}));
+        if(!r.ok) throw new Error(x.message||`Erreur HTTP ${r.status}`);
+        return x;
+      };
+      const deploiement=encodeURIComponent(bouton.dataset.deploiement||'');
+      const act=bouton.dataset.rencontreAct;
+      if(act==='visibilite'){
+        setMobStatus((await appel('PUT',`/api/rencontres/deploiements/${deploiement}/visibilite`,{visible:bouton.dataset.visible==='true'})).message);
+        await majVisibilitesRencontres();
+        return;
+      }
+      if(act==='retirer-mortes'){
+        if(!confirm(`Retirer de la partie les ${bouton.dataset.nombre} créature(s) morte(s) ?\n\nElles disparaissent de la carte, du tableau blanc et de l'initiative.`)) return;
+        setMobStatus((await appel('POST','/api/mobs/retirer-mortes')).message);
+      }
+      if(act==='supprimer'){
+        if(!confirm(`Retirer de la partie les ${bouton.dataset.nombre} créature(s) de « ${bouton.dataset.titre} » ?\n\n`
+          +'Elles disparaissent de la carte, du tableau blanc et de l\'initiative. La rencontre préparée reste dans Données de jeu.')) return;
+        setMobStatus((await appel('DELETE',`/api/rencontres/deploiements/${deploiement}`)).message);
+      }
+      await loadActiveMobs();
     }
 
     document.getElementById('new-mob-btn').onclick=()=>nouveauFormulaireMob();
@@ -1931,6 +2042,9 @@
     };
 
     socket.on('mobUpdated',()=>loadActiveMobs());
+    // Une rencontre cachée ou montrée depuis la carte ou le tableau blanc.
+    socket.on('sceneUpdated',planifierVisibilites);
+    socket.on('mapState',planifierVisibilites);
     socket.on('mobTemplateUpdated',()=>loadMobTemplates());
     await Promise.all([loadMobTemplates(),loadActiveMobs()]);
     resetMobForm();

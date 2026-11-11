@@ -328,6 +328,8 @@ let session = {
   ecranSuivreActif: false,
   // V2.4 : rideau baissé = l'Écran masque tout (préparation du MJ).
   ecranRideau: false,
+  // V2.6 : texte affiché sur le rideau ('' : message par défaut).
+  ecranRideauMessage: '',
   // Ordre d'initiative du combat en cours (voir initiative.js).
   initiative: null,
   // Règles des repos court / long, choisies par le MJ (voir repos.js).
@@ -399,6 +401,7 @@ function lireSession() {
       ecranCadrage: normaliserCadrage(donnees.ecranCadrage),
       ecranSuivreActif: donnees.ecranSuivreActif === true,
       ecranRideau: donnees.ecranRideau === true,
+      ecranRideauMessage: normaliserMessageRideau(donnees.ecranRideauMessage),
       initiative: initiativeModele.normaliserEtat(donnees.initiative),
       repos: reposModele.normaliserRegles(donnees.repos)
     };
@@ -585,6 +588,7 @@ function importerSession(nouvelleSession) {
     ecranCadrage: normaliserCadrage(nouvelleSession.ecranCadrage),
     ecranSuivreActif: nouvelleSession.ecranSuivreActif === true,
     ecranRideau: nouvelleSession.ecranRideau === true,
+    ecranRideauMessage: normaliserMessageRideau(nouvelleSession.ecranRideauMessage),
     initiative: initiativeModele.normaliserEtat(nouvelleSession.initiative),
     repos: reposModele.normaliserRegles(nouvelleSession.repos)
   };
@@ -927,13 +931,24 @@ function getEcranReglages() {
     groupe: session.ecranGroupe !== false,
     cadrage: normaliserCadrage(session.ecranCadrage),
     suivreActif: session.ecranSuivreActif === true,
-    rideau: session.ecranRideau === true
+    rideau: session.ecranRideau === true,
+    rideauMessage: normaliserMessageRideau(session.ecranRideauMessage)
   };
 }
 
 /**
+ * V2.6 — Message du rideau : une ligne de texte, 120 caractères au plus.
+ * (Limite écrite ici : la fonction sert dès la lecture de la session, au
+ * chargement du module.)
+ */
+function normaliserMessageRideau(message) {
+  return typeof message === 'string' ? message.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+}
+
+/**
  * Modifie un ou plusieurs réglages de l'Écran, en une seule écriture.
- * `partiel` : { masquerMorts?, groupe?, suivreActif? (booléens), cadrage? (rectangle ou null) }.
+ * `partiel` : { masquerMorts?, groupe?, suivreActif?, rideau? (booléens),
+ * cadrage? (rectangle ou null), rideauMessage? (texte, '' = par défaut) }.
  */
 function setEcranReglages(partiel = {}) {
   const BOOLEENS = { masquerMorts: 'ecranMasquerMorts', groupe: 'ecranGroupe', suivreActif: 'ecranSuivreActif', rideau: 'ecranRideau' };
@@ -942,6 +957,10 @@ function setEcranReglages(partiel = {}) {
     if (partiel[cle] === undefined) continue;
     if (typeof partiel[cle] !== 'boolean') return { success: false, message: `Réglage « ${cle} » invalide.` };
     changements[champ] = partiel[cle];
+  }
+  if (partiel.rideauMessage !== undefined) {
+    if (typeof partiel.rideauMessage !== 'string') return { success: false, message: 'Message du rideau : texte attendu.' };
+    changements.ecranRideauMessage = normaliserMessageRideau(partiel.rideauMessage);
   }
   if (partiel.cadrage !== undefined) {
     const cadrage = normaliserCadrage(partiel.cadrage);
