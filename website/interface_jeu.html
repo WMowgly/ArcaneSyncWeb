@@ -15,7 +15,7 @@
     .notes-textarea {
       width: 100%; min-height: 120px; resize: vertical; box-sizing: border-box;
       font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; padding: 8px 10px;
-      border: 2px solid #8b5e3c; border-radius: 6px; background: #fffef8;
+      border: 2px solid var(--bord); border-radius: 6px; background: var(--champ);
     }
     @media (max-width: 760px) {
       .section .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -28,22 +28,22 @@
        sans cadre de saisie. Modifiable : champ clair au cadre plein. */
     .section input[readonly] {
       background: transparent;
-      border: 2px dashed #c9b28c;
+      border: 2px dashed var(--bord-clair);
       box-shadow: none;
-      color: #5c3b21;
+      color: var(--encre-douce);
       cursor: default;
     }
     .section input:not([readonly]):not([type="checkbox"]) {
-      background: #fffef8;
-      border-color: #8b5e3c;
+      background: var(--champ);
+      border-color: var(--bord);
     }
     .section input:not([readonly]):not([type="checkbox"]):focus {
       outline: 2px solid #d4af37;
     }
-    .legende-champs { margin: 22px 0 0; font-size: 13px; color: #6b5135; text-align: right; }
+    .legende-champs { margin: 22px 0 0; font-size: 13px; color: var(--encre-douce); text-align: right; }
     .legende-champs span { padding: 1px 6px; border-radius: 4px; margin-right: 4px; }
-    .legende-modifiable { border: 2px solid #8b5e3c; background: #fffef8; }
-    .legende-lecture { border: 2px dashed #c9b28c; }
+    .legende-modifiable { border: 2px solid var(--bord); background: var(--champ); }
+    .legende-lecture { border: 2px dashed var(--bord-clair); }
     .field label small { font-weight: normal; font-size: 12px; opacity: .8; }
 
     .player-stats-section { margin: 24px 0 34px; }
@@ -57,7 +57,7 @@
     }
     .stat-chip {
       display: flex; justify-content: space-between; align-items: baseline;
-      padding: 6px 10px; border: 2px dashed #c9b28c; border-radius: 6px;
+      padding: 6px 10px; border: 2px dashed var(--bord-clair); border-radius: 6px;
     }
     .stat-chip span { font-size: 14px; }
     .stat-chip strong { font-size: 18px; }
@@ -74,7 +74,7 @@
       }
       .jeu-colonnes > .player-stats-section {
         position: sticky; top: 12px; margin: 22px 0 0;
-        padding-left: 24px; border-left: 2px dashed #c9b28c;
+        padding-left: 24px; border-left: 2px dashed var(--bord-clair);
       }
       .jeu-colonnes .stats-grid { grid-template-columns: minmax(0, 1fr); }
       .jeu-colonnes .stat-chip { padding: 8px 12px; }
@@ -89,14 +89,14 @@
     .ressource-tete { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
     .ressource-tete span { font-weight: 700; }
     .ressource-jauge {
-      position: relative; height: 26px; border: 2px solid #8b5e3c; border-radius: 13px;
-      background: #e9e2d2; overflow: hidden; box-shadow: inset 0 2px 4px rgba(139, 94, 60, .2);
+      position: relative; height: 26px; border: 2px solid var(--bord); border-radius: 13px;
+      background: var(--actif); overflow: hidden; box-shadow: inset 0 2px 4px rgba(139, 94, 60, .2);
     }
     .ressource-remplie { position: absolute; inset: 0 auto 0 0; width: 0; transition: width .3s ease; }
     [data-ressource="hp"] .ressource-remplie { background: linear-gradient(to right, #8b3e3c, #bc5854); }
     [data-ressource="mana"] .ressource-remplie { background: linear-gradient(to right, #3c5e8b, #5485bc); }
     .ressource-texte {
-      position: absolute; inset: 0; text-align: center; line-height: 22px; color: #fefae0; font-weight: 700;
+      position: absolute; inset: 0; text-align: center; line-height: 22px; color: var(--sur-accent); font-weight: 700;
       text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
     }
     .ressource-commandes {
@@ -107,13 +107,13 @@
       height: 46px; margin: 0; padding: 0 12px; border-radius: 8px; cursor: pointer;
       font-size: 22px; font-weight: 700; line-height: 1; touch-action: manipulation;
     }
-    .ressource-commandes [data-delta="-1"] { background: #f3dcd8; border: 1px solid #8b3e3c; color: #7a2222; }
+    .ressource-commandes [data-delta="-1"] { background: var(--danger-fond); border: 1px solid #8b3e3c; color: var(--danger); }
     .ressource-commandes [data-delta="1"] { background: #dcebd9; border: 1px solid #3f7d4a; color: #2e5e36; }
-    .ressource-commandes [data-max] { background: #fff4d6; border: 1px solid #8b5e3c; color: #5c3b21; font-size: 15px; }
+    .ressource-commandes [data-max] { background: var(--panneau); border: 1px solid var(--bord); color: var(--encre-douce); font-size: 15px; }
     .ressource-commandes input { height: 46px; margin: 0; text-align: center; font-size: 20px; font-weight: 700; }
     .ressource-commandes .divider-span { margin: 0; height: auto; padding: 0; }
     .etat-enregistrement { grid-column: 1 / -1; margin: -4px 0 0; min-height: 1.2em; font-size: 13px; color: #2e7d32; text-align: right; }
-    .etat-enregistrement.erreur { color: #a52a2a; }
+    .etat-enregistrement.erreur { color: var(--danger); }
 
     /* Jets de survie : cases assez grandes pour le doigt. */
     .survie-ligne { display: flex; align-items: center; }
@@ -127,7 +127,7 @@
     .sorts-groupe + .sorts-groupe { margin-top: 14px; }
     .sorts-groupe h3 { margin: 0 0 8px; font-size: 17px; }
     .sorts-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; }
-    .sort { border: 1px solid #c9b28c; border-radius: 8px; background: #fffdf6; }
+    .sort { border: 1px solid var(--bord-clair); border-radius: 8px; background: var(--panneau); }
     .sort summary {
       display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 9px 10px;
       cursor: pointer; list-style: none;
@@ -136,11 +136,11 @@
     .sort summary::after { content: '▾'; margin-left: auto; opacity: .6; }
     .sort[open] summary::after { content: '▴'; }
     .sort-nom { font-weight: 700; margin-right: 2px; }
-    .sort-badge { padding: 1px 8px; border-radius: 10px; background: #efe4cd; font-size: 13px; white-space: nowrap; }
-    .sort-badge.degats { background: #f3dcd8; color: #7a2222; font-weight: 700; }
+    .sort-badge { padding: 1px 8px; border-radius: 10px; background: var(--actif); font-size: 13px; white-space: nowrap; }
+    .sort-badge.degats { background: var(--danger-fond); color: var(--danger); font-weight: 700; }
     .sort-detail { padding: 0 10px 10px; font-size: 14px; }
     .sort-detail p { margin: 4px 0 0; }
-    .sort-meta { color: #6b5135; font-size: 13px; }
+    .sort-meta { color: var(--encre-douce); font-size: 13px; }
     .sorts-vide { margin: 0; opacity: .8; }
 
     /* Équipement et compétences (V2.3) : consultation en jeu, repliable. */
@@ -153,22 +153,32 @@
     .notification-jeu {
       position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 50;
       width: min(440px, calc(100vw - 24px)); box-sizing: border-box; padding: 12px 40px 12px 14px;
-      background: #fffdf6; border: 2px solid #8b5e3c; border-left-width: 8px; border-radius: 10px;
+      background: var(--panneau); border: 2px solid var(--bord); border-left-width: 8px; border-radius: 10px;
       box-shadow: 0 6px 22px rgba(0, 0, 0, .3); cursor: pointer; animation: notification-entree .25s ease-out;
     }
     .notification-jeu[hidden] { display: none; }
-    .notification-jeu.perte { border-left-color: #a52a2a; }
+    .notification-jeu.perte { border-left-color: var(--danger); }
     .notification-jeu.gain { border-left-color: #2e7d32; }
     .notification-jeu strong { display: block; margin-bottom: 4px; }
     .notification-jeu ul { margin: 0; padding-left: 18px; }
     .notification-jeu .fermer { position: absolute; top: 6px; right: 10px; font-size: 20px; opacity: .6; }
     @keyframes notification-entree { from { opacity: 0; transform: translate(-50%, -12px); } }
 
+    /* V2.7 — Rappel PV / mana en bas de l'écran, sur téléphone seulement. */
+    .barre-ressources {
+      position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 45;
+      display: flex; justify-content: center; gap: 22px; padding: 9px 12px;
+      border: 1px solid var(--bord); border-radius: 10px; background: var(--panneau); color: var(--encre);
+      font: 700 16px 'Segoe UI', system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); cursor: pointer;
+    }
+    .barre-ressources[hidden] { display: none; }
+    @media (min-width: 601px) { .barre-ressources { display: none !important; } }
+
     /* V2.6 — « À vous de jouer » : reste en haut de l'écran pendant le tour. */
     .votre-tour {
       position: sticky; top: 0; z-index: 40; margin: 0 0 10px; padding: 12px 16px;
       border: 2px solid #9a7410; border-radius: 10px; background: linear-gradient(#fff3c4, #f4d58d);
-      color: #3b2f1e; text-align: center; font-family: 'Uncial Antiqua', serif; font-size: 1.35rem;
+      color: var(--encre); text-align: center; font-family: 'Uncial Antiqua', serif; font-size: 1.35rem;
       box-shadow: 0 4px 14px rgba(0, 0, 0, .25); animation: votre-tour-halo 1.6s ease-in-out infinite;
     }
     .votre-tour[hidden] { display: none; }
@@ -193,6 +203,11 @@
 <body>
 
   <div id="notification-jeu" class="notification-jeu" role="status" aria-live="polite" hidden></div>
+  <!-- V2.7 : rappel des PV et du mana sur téléphone, quand on fait défiler. -->
+  <div id="barre-ressources" class="barre-ressources" role="button" tabindex="0" hidden
+    aria-label="Revenir aux points de vie et au mana">
+    <span>❤️ <b id="barre-hp">–</b></span><span>🔷 <b id="barre-mana">–</b></span>
+  </div>
   <!-- V2.6 : bandeau tant que c'est le tour du joueur (initiative). -->
   <div id="votre-tour" class="votre-tour" role="status" aria-live="assertive" hidden>
     ⚔️ À vous de jouer !<small id="votre-tour-round"></small>
@@ -344,8 +359,8 @@
       <p>Ces notes sont personnelles à votre personnage. Le MJ peut les consulter et les modifier.</p>
       <textarea id="personal-notes-input" class="notes-textarea" placeholder="Écrire vos notes de partie..."></textarea>
       <div class="notes-actions">
-        <button id="personal-notes-save" class="game-button" type="button">Sauvegarder mes notes</button>
-        <span id="personal-notes-status"></span>
+        <!-- V2.7 : enregistrement automatique (plus de bouton). -->
+        <span id="personal-notes-status" aria-live="polite">Enregistrement automatique</span>
       </div>
     </section>
 
@@ -354,11 +369,6 @@
       <div id="public-notes-list"><p>Chargement...</p></div>
     </section>
 
-    <div style="text-align: center; margin-top: 30px;">
-      <button id="save-btn" class="game-button">
-        Sauvegarder
-      </button>
-    </div>
   </div><!-- fin de la section h2 -->
   <div style="text-align: center; margin-top: 30px;">
     <button id="fiche-btn" class="game-button">
@@ -590,10 +600,25 @@
       const r=await fetch(`/api/session/player/${encodeURIComponent(playerId)}/personal-notes?role=player&playerId=${encodeURIComponent(playerId)}`);
       const x=await r.json();
       if(!r.ok)throw new Error(x.message||'Impossible de charger les notes personnelles.');
-      document.getElementById('personal-notes-input').value=x.content||'';
+      // Une saisie en cours n'est pas écrasée (l'enregistrement automatique
+      // renvoie lui-même une mise à jour).
+      const champ=document.getElementById('personal-notes-input');
+      if(notesModifiees || document.activeElement===champ) return;
+      champ.value=x.content||'';
+    }
+
+    // V2.7 — Notes enregistrées toutes seules : une seconde après la dernière
+    // frappe, et en quittant le champ.
+    let notesModifiees=false;
+    let minuterieNotes=null;
+    function planifierNotes(delai){
+      clearTimeout(minuterieNotes);
+      minuterieNotes=setTimeout(savePersonalNotes,delai);
     }
 
     async function savePersonalNotes() {
+      clearTimeout(minuterieNotes);
+      if(!notesModifiees) return;
       const playerId=params.get('PlayerId');
       const status=document.getElementById('personal-notes-status');
       const content=document.getElementById('personal-notes-input').value;
@@ -604,10 +629,12 @@
         });
         const x=await r.json();
         if(!r.ok)throw new Error(x.message||'Impossible de sauvegarder les notes.');
-        status.textContent='Notes personnelles sauvegardées.';
-        status.style.color='#2e7d32';
+        // Rien de nouveau tapé pendant l'envoi : la saisie est enregistrée.
+        if(document.getElementById('personal-notes-input').value===content) notesModifiees=false;
+        status.textContent='✓ Enregistré';
+        status.style.color='';
       }catch(e){
-        status.textContent=e.message; status.style.color='#a52a2a';
+        status.textContent=`${e.message} Nouvel essai à la prochaine frappe.`; status.style.color='var(--danger)';
       }
     }
 
@@ -624,6 +651,7 @@
       setupValidators();
       setupSurvie();
       setupEnregistrementImmediat();
+      setupBarreRessources();
       updateArmorState();
       document.getElementById('notification-jeu').addEventListener('click', event => { event.currentTarget.hidden = true; });
 
@@ -643,7 +671,13 @@
       await chargerReference();
       await refreshSessionFromServer();
 
-      document.getElementById('personal-notes-save')?.addEventListener('click', savePersonalNotes);
+      const champNotes=document.getElementById('personal-notes-input');
+      champNotes.addEventListener('input', () => {
+        notesModifiees=true;
+        document.getElementById('personal-notes-status').textContent='Modification…';
+        planifierNotes(1000);
+      });
+      champNotes.addEventListener('blur', () => planifierNotes(0));
 
       try {
         await loadPersonalNotes();
@@ -937,7 +971,24 @@
         const actuel = Math.min(max, entier(`player_${cle}_current`));
         bloc.querySelector('.ressource-remplie').style.width = `${max > 0 ? actuel / max * 100 : 0}%`;
         bloc.querySelector('.ressource-texte').textContent = `${actuel} / ${max}`;
+        // V2.7 : même valeur dans la barre du bas (téléphone).
+        const barre = document.getElementById(`barre-${cle}`);
+        if (barre) barre.textContent = `${actuel} / ${max}`;
       });
+    }
+
+    // V2.7 — Téléphone : quand PV et mana sortent de l'écran (défilement),
+    // une barre en bas les rappelle ; un appui y ramène.
+    function setupBarreRessources() {
+      const barre = document.getElementById('barre-ressources');
+      const bloc = document.querySelector('.jeu-rapide');
+      if (!barre || !bloc || !('IntersectionObserver' in window)) return;
+      new IntersectionObserver(([entree]) => {
+        barre.hidden = entree.isIntersecting || entree.boundingClientRect.top > 0;
+      }).observe(bloc);
+      const remonter = () => bloc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      barre.addEventListener('click', remonter);
+      barre.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); remonter(); } });
     }
 
     function setupEnregistrementImmediat() {
@@ -1011,23 +1062,23 @@
 
       if (duraCurrent === 0) {
         etat = "Absence d'armure";
-        couleur = '#000000';
-        couleurs = '#000000';
+        couleur = 'var(--encre)';
+        couleurs = 'var(--encre)';
         effect = 'Plus aucune protection';
       } else if (duraCurrent >= ((duraMax/3)*2)+1) {
         etat = 'Armure Neuve';
         couleur = '#2e7d32';
-        couleurs = '#000000';
+        couleurs = 'var(--encre)';
         effect = 'Protection maximale';
       } else if (duraCurrent >= (duraMax/3)+1) {
         etat = 'Armure Abîmée';
         couleur = '#ff9800';
-        couleurs = '#000000';
+        couleurs = 'var(--encre)';
         effect = 'Bonus fixe supprimé';
       } else {
         etat = 'Armure Très Abîmée';
         couleur = '#d32f2f';
-        couleurs = '#000000';
+        couleurs = 'var(--encre)';
         effect = 'Résultat du jet réduite de moitié';
       }
 
@@ -1043,52 +1094,6 @@
           const id = new URLSearchParams(window.location.search).get('PlayerId') || '';
           window.location.href = `fiche_perso.html?PlayerId=${encodeURIComponent(id)}`;
         });
-    </script>
-    <script>
-      // Sauvegarde de l'état de jeu (valeurs actuelles, vie bonus, intox,
-      // jets de survie) dans la partie. Tout le reste vient de l'état chargé
-      // depuis le serveur, jamais de l'URL.
-      document.getElementById("save-btn").addEventListener("click", async () => {
-        try {
-          const playerId = params.get("PlayerId");
-          if (!playerId || !etatServeur) {
-            throw new Error('Personnage non chargé : rechargez la page.');
-          }
-          const entier = id => parseInt(document.getElementById(id).value) || 0;
-
-          const nouvellesDonnees = {
-            hp: { max: entier('player_hp'), current: entier('player_hp_current') },
-            mana: { max: entier('player_mana'), current: entier('player_mana_current') },
-            armure: {
-              type: etatServeur.armure?.type || '',
-              resistance: etatServeur.armure?.resistance || '',
-              durabilite: { max: entier('player_dura_max'), current: entier('player_dura_current') },
-              protection: { max: entier('player_protection_max'), current: entier('player_protection_current') }
-            },
-            bonus_vie: entier('player_vie_bonus'),
-            intox: entier('player_intox'),
-            survie: lireSurvie()
-          };
-
-          const response = await fetch('/api/session/player', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: playerId, nouvellesDonnees })
-          });
-
-          if (!response.ok) {
-            const errorText = await response.text();
-            throw new Error(`Erreur HTTP ${response.status}: ${errorText}`);
-          }
-
-          await response.json();
-          saisiesEnAttente.clear();
-          alert('État de session sauvegardé avec succès !');
-        } catch (error) {
-          console.error('Erreur détaillée:', error);
-          alert(`Erreur lors de la sauvegarde: ${error.message}`);
-        }
-    });
     </script>
 </body>
 </html>

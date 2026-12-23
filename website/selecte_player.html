@@ -17,8 +17,8 @@
       position: relative;
       width: 100%;
       height: 25px;
-      background: #e0e0e0;
-      border: 2px solid #8b5e3c;
+      background: var(--piste);
+      border: 2px solid var(--bord);
       border-radius: 12px;
       overflow: hidden;
       box-shadow: inset 0 2px 4px rgba(139, 94, 60, 0.2);
@@ -45,7 +45,7 @@
       width: 100%;
       text-align: center;
       line-height: 25px;
-      color: #fefae0;
+      color: var(--sur-accent);
       font-weight: bold;
       text-shadow:
         -1px -1px 0 #000,
@@ -56,19 +56,19 @@
       font-family: 'Uncial Antiqua', cursive;
     }
     .card {
-      background: #fefae0;
-      border: 2px solid #8b5e3c;
+      background: var(--panneau);
+      border: 1px solid var(--bord-clair);
       border-radius: 10px;
       padding: 0;
       margin: 0;
-      box-shadow: 0 2px 4px rgba(139, 94, 60, 0.2);
+      box-shadow: 0 1px 4px rgba(59, 47, 30, .12);
       overflow: hidden;
     }
     .selection-aide { text-align: center; margin: -24px 0 18px; opacity: .8; }
 
     /* Toute la carte est un lien vers l'Interface de Jeu. */
     .carte-perso { display: block; padding: 14px 16px 12px; color: inherit; text-decoration: none; }
-    .carte-perso:hover, .carte-perso:focus-visible { background: #fff4d6; }
+    .carte-perso:hover, .carte-perso:focus-visible { background: var(--panneau); }
     .carte-perso h3 { margin: 0; font-size: 20px; }
     .carte-perso .identite { margin: 2px 0 8px; opacity: .8; }
     .carte-perso .stat-bar-container { margin: 6px 0; }
@@ -76,12 +76,22 @@
     .carte-perso .intox { margin: 6px 0 0; font-size: 14px; opacity: .85; }
     .carte-perso .jouer {
       display: block; margin-top: 10px; padding: 10px; border-radius: 8px; text-align: center;
-      background: #8b5e3c; color: #fefae0; font-weight: 700;
+      background: var(--accent); color: var(--sur-accent); font-weight: 700;
     }
     /* Suppression : visible seulement sur l'appareil du MJ (code mémorisé). */
+    /* V2.7 — « Supprimer » rangé dans un menu ⋯ (coin de la carte), loin de « Jouer ». */
+    .card { position: relative; }
+    .card .menu-carte { position: absolute; top: 6px; right: 8px; text-align: right; }
+    .card .menu-carte > summary {
+      list-style: none; cursor: pointer; padding: 0 8px; border-radius: 6px;
+      font: 700 18px/1.4 'Segoe UI', system-ui, sans-serif; color: var(--encre-douce);
+    }
+    .card .menu-carte > summary::-webkit-details-marker { display: none; }
+    .card .menu-carte > summary:hover, .card .menu-carte[open] > summary { background: var(--actif); }
     .card .delete-btn {
-      display: block; width: calc(100% - 32px); margin: 0 16px 12px; padding: 7px; cursor: pointer;
-      border: 1px solid #8b3e3c; border-radius: 6px; background: #f7e2e2; color: #7a2222; font: inherit; font-size: 14px;
+      display: block; margin-top: 4px; padding: 7px 10px; cursor: pointer; white-space: nowrap;
+      border: 1px solid var(--danger); border-radius: 6px; background: var(--danger-fond); color: var(--danger); font: inherit; font-size: 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
     }
     @media (max-width: 600px) {
       .page-personnages h1 { margin-bottom: 18px; }
@@ -153,7 +163,10 @@
                 <p class="intox">Intox : ${echapper(joueur.intox ?? 0)} / ${Number(joueur?.stats?.constitution) > 0 ? echapper(joueur.stats.constitution) : '—'}</p>
                 <span class="jouer">Jouer ▶</span>
               </a>
-              ${appareilMj ? '<button class="delete-btn" type="button">Supprimer (MJ)</button>' : ''}
+              ${appareilMj ? `<details class="menu-carte">
+                <summary title="Plus d'actions (MJ)" aria-label="Plus d'actions (MJ)">⋯</summary>
+                <button class="delete-btn" type="button">🗑️ Supprimer le personnage</button>
+              </details>` : ''}
             `;
 
             card.querySelector('.delete-btn')?.addEventListener('click', (e) => {

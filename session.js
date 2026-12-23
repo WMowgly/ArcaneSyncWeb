@@ -22,7 +22,9 @@ function normaliserStatutsJoueur(statuts){
   for(const item of statuts){
     const id=typeof item==='string'?item:item?.id;
     if(!STATUTS_JOUEUR[id]||seen.has(id))continue;
-    seen.add(id);out.push({id,nom:STATUTS_JOUEUR[id].nom,appliedAt:item?.appliedAt||new Date().toISOString()});
+    // V2.7 : durée restante en rounds (absente : sans fin).
+    const tours=Number.isInteger(item?.tours)&&item.tours>0?Math.min(item.tours,99):null;
+    seen.add(id);out.push({id,nom:STATUTS_JOUEUR[id].nom,appliedAt:item?.appliedAt||new Date().toISOString(),...(tours?{tours}:{})});
   }
   return out;
 }
@@ -181,7 +183,9 @@ function getSceneState(viewerRole='viewer', viewerPlayerId=null) {
           // V2.4 : la rencontre d'origine (sous-liste des participants) est
           // un secret du MJ, comme le mana.
           ...(isMj ? { mana: mob.mana || {current:0,max:0}, rencontre: mob.rencontre || null } : {}),
-          statut: mob.statut || 'vivant'
+          statut: mob.statut || 'vivant',
+          // V2.7 : statuts (et leur durée) d'une créature visible, comme sur la carte.
+          statuts: normaliserStatutsJoueur(mob.statuts)
         }))
     }
   };
@@ -330,10 +334,14 @@ let session = {
   ecranRideau: false,
   // V2.6 : texte affiché sur le rideau ('' : message par défaut).
   ecranRideauMessage: '',
+  // V2.7 : thème de l'Écran, choisi par le MJ (themes.css).
+  ecranTheme: 'parchemin',
   // Ordre d'initiative du combat en cours (voir initiative.js).
   initiative: null,
   // Règles des repos court / long, choisies par le MJ (voir repos.js).
-  repos: reposModele.normaliserRegles(null)
+  repos: reposModele.normaliserRegles(null),
+  // V2.7 : journal de partie (MJ seulement), les 300 derniers événements.
+  journal: []
 };
 
 const VUES_ECRAN = ['carte', 'tableau'];
@@ -402,8 +410,10 @@ function lireSession() {
       ecranSuivreActif: donnees.ecranSuivreActif === true,
       ecranRideau: donnees.ecranRideau === true,
       ecranRideauMessage: normaliserMessageRideau(donnees.ecranRideauMessage),
+      ecranTheme: normaliserThemeEcran(donnees.ecranTheme),
       initiative: initiativeModele.normaliserEtat(donnees.initiative),
-      repos: reposModele.normaliserRegles(donnees.repos)
+      repos: reposModele.normaliserRegles(donnees.repos),
+      journal: normaliserJournal(donnees.journal)
     };
   } catch (err) {
     // Fichier présent mais illisible : on ne démarre pas à vide par-dessus
@@ -589,8 +599,10 @@ function importerSession(nouvelleSession) {
     ecranSuivreActif: nouvelleSession.ecranSuivreActif === true,
     ecranRideau: nouvelleSession.ecranRideau === true,
     ecranRideauMessage: normaliserMessageRideau(nouvelleSession.ecranRideauMessage),
+    ecranTheme: normaliserThemeEcran(nouvelleSession.ecranTheme),
     initiative: initiativeModele.normaliserEtat(nouvelleSession.initiative),
-    repos: reposModele.normaliserRegles(nouvelleSession.repos)
+    repos: reposModele.normaliserRegles(nouvelleSession.repos),
+    journal: normaliserJournal(nouvelleSession.journal)
   };
 
   if (!ecrireSession(sessionNormalisee)) {
@@ -719,7 +731,90 @@ function synchroniserSessionDepuisPersonnage(joueur) {
  * (V2.3 : l'ancienne recopie manuelle partie -> fiche, sans appelant, a été
  * retirée avec sa route.)
  */
-function sauvegarderEtatSession(id, nouvellesDonnees) {
+// ---------------------------------------------------------------------------
+// V2.7 — Journal de partie (MJ seulement) : changements de PV et de mana,
+// morts, statuts, combats. Du plus ancien au plus récent, 300 au plus.
+// Une ligne de PV ou de mana peut être annulée (annulerEntreeJournal).
+// ---------------------------------------------------------------------------
+function normaliserJournal(journal) {
+  return Array.isArray(journal)
+    ? journal.filter(e => e && typeof e === 'object' && typeof e.texte === 'string' && typeof e.id === 'string').slice(-300)
+    : [];
+}
+
+function ajouterAuJournal(journal, entrees) {
+  if (!entrees.length) return normaliserJournal(journal);
+  const le = new Date().toISOString();
+  return [...normaliserJournal(journal), ...entrees.map(e => ({ id: crypto.randomUUID(), le, ...e }))].slice(-300);
+}
+
+/** Lignes « PV / Mana : avant → après » entre deux états d'un personnage ou d'une créature. */
+function entreesRessources(cible, avant, apres, source) {
+  const entrees = [];
+  for (const [ressource, libelle] of [['hp', 'PV'], ['mana', 'Mana']]) {
+    const a = Number(avant?.[ressource]?.current) || 0;
+    const b = Number(apres?.[ressource]?.current) || 0;
+    if (a === b) continue;
+    entrees.push({
+      type: 'ressource', ressource, cible, avant: a, apres: b, source,
+      texte: `${cible.nom} : ${libelle} ${a} → ${b} (${b > a ? '+' : '−'}${Math.abs(b - a)})`
+    });
+  }
+  return entrees;
+}
+
+function getJournal() {
+  return normaliserJournal(session.journal);
+}
+
+/** Ajoute des événements au journal (combat commencé, terminé...). */
+function noterJournal(entrees) {
+  const liste = (Array.isArray(entrees) ? entrees : [entrees]).filter(Boolean);
+  if (!liste.length) return true;
+  const nouvelleSession = { ...session, journal: ajouterAuJournal(session.journal, liste), lastSaved: new Date().toISOString() };
+  if (!ecrireSession(nouvelleSession)) return false;
+  session = nouvelleSession;
+  return true;
+}
+
+/**
+ * Annule une ligne de PV ou de mana : la valeur d'avant revient (bornée au
+ * maximum actuel) et la ligne est marquée annulée. L'annulation elle-même
+ * apparaît dans le journal. Résultat : { success, cible } ou { success: false, message }.
+ */
+function annulerEntreeJournal(entreeId) {
+  const entree = getJournal().find(e => e.id === entreeId);
+  if (!entree) return { success: false, introuvable: true, message: 'Événement introuvable dans le journal.' };
+  if (entree.type !== 'ressource') return { success: false, message: 'Seuls les changements de PV et de mana peuvent être annulés.' };
+  if (entree.annulee) return { success: false, message: 'Ce changement a déjà été annulé.' };
+  const { kind, id } = entree.cible || {};
+  let fait = false;
+  if (kind === 'player' && session.players[id]) {
+    fait = sauvegarderEtatSession(id, { [entree.ressource]: { current: entree.avant } }, 'annulation');
+  } else if (kind === 'mob' && session.mobs?.[id]) {
+    const mob = session.mobs[id];
+    const ressource = { ...(mob[entree.ressource] || {}) };
+    ressource.current = Math.max(0, Math.min(entree.avant, Number(ressource.max) || 0));
+    const hp = entree.ressource === 'hp' ? ressource : mob.hp;
+    fait = sauvegarderMobSession({ ...mob, [entree.ressource]: ressource, statut: (Number(hp?.current) || 0) <= 0 ? 'mort' : 'vivant' }, 'annulation');
+  } else {
+    return { success: false, message: 'Ce personnage ou cette créature n\'est plus dans la partie.' };
+  }
+  if (!fait) return { success: false, message: 'Impossible d\'annuler ce changement.' };
+  if (!marquerAnnulee(entreeId)) return { success: false, message: 'Changement annulé, mais le journal n\'a pas pu être mis à jour.' };
+  return { success: true, cible: entree.cible };
+}
+
+function marquerAnnulee(entreeId) {
+  const journal = getJournal().map(e => (e.id === entreeId ? { ...e, annulee: true } : e));
+  const nouvelleSession = { ...session, journal, lastSaved: new Date().toISOString() };
+  if (!ecrireSession(nouvelleSession)) return false;
+  session = nouvelleSession;
+  return true;
+}
+
+/** `source` (V2.7, journal) : 'mj', 'joueur', 'repos' ou 'annulation'. */
+function sauvegarderEtatSession(id, nouvellesDonnees, source = 'mj') {
   if (!id) {
     return false;
   }
@@ -770,6 +865,8 @@ function sauvegarderEtatSession(id, nouvellesDonnees) {
       ...session.players,
       [id]: nouvelEtat
     },
+    journal: ajouterAuJournal(session.journal,
+      entreesRessources({ kind: 'player', id, nom: nouvelEtat.nom || joueurSession.nom || 'Personnage' }, joueurSession, nouvelEtat, source)),
     lastSaved: new Date().toISOString()
   };
 
@@ -798,18 +895,51 @@ function sauvegarderEtatSession(id, nouvellesDonnees) {
 // L'agonie n'est donc pas proposée aux créatures.
 // ---------------------------------------------------------------------------
 
-function ajouterStatutMob(id, statutId){
+/** `tours` (V2.7) : durée en rounds, de 1 à 99 ; absente ou vide : sans fin. */
+function ajouterStatutMob(id, statutId, tours){
   const mob=session.mobs?.[id], statut=STATUTS_JOUEUR[statutId];
   if(!mob||!statut)return {success:false,message:'Créature ou statut introuvable.'};
   if(statutId==='agonie')return {success:false,message:'L’agonie ne s’applique qu’aux personnages.'};
+  const sansFin=tours===undefined||tours===null||tours==='';
+  if(!sansFin&&!(Number.isInteger(tours)&&tours>=1&&tours<=99))return {success:false,message:'Durée : un nombre de rounds entre 1 et 99.'};
 
   const statuts=normaliserStatutsJoueur(mob.statuts);
   if(statuts.some(s=>s.id===statutId))return {success:false,message:'Ce statut est déjà appliqué.'};
-  statuts.push({id:statut.id,nom:statut.nom,appliedAt:new Date().toISOString()});
+  statuts.push({id:statut.id,nom:statut.nom,appliedAt:new Date().toISOString(),...(sansFin?{}:{tours})});
 
-  const ns={...session,mobs:{...session.mobs,[id]:{...mob,statuts,updatedAt:new Date().toISOString()}},lastSaved:new Date().toISOString()};
+  const journal=ajouterAuJournal(session.journal,[{type:'statut',texte:`${mob.nom} : ${statut.nom}${sansFin?'':` (${tours} round${tours>1?'s':''})`}`}]);
+  const ns={...session,mobs:{...session.mobs,[id]:{...mob,statuts,updatedAt:new Date().toISOString()}},journal,lastSaved:new Date().toISOString()};
   if(!ecrireSession(ns))return {success:false,message:'Impossible de sauvegarder le statut.'};
   session=ns;return {success:true,mob:session.mobs[id]};
+}
+
+/**
+ * V2.7 — Nouveau round : la durée des statuts des créatures baisse d'un ;
+ * ceux qui arrivent à 0 sont retirés. Une seule écriture.
+ * Résultat : { success, expires: [{ mobId, nom, statut }] }.
+ */
+function decompterStatutsMobs(){
+  const expires=[];
+  let modifie=false;
+  const mobs={...session.mobs};
+  for(const [id,mob] of Object.entries(mobs)){
+    const avant=normaliserStatutsJoueur(mob.statuts);
+    if(!avant.some(s=>s.tours))continue;
+    const apres=[];
+    for(const s of avant){
+      if(!s.tours){apres.push(s);continue;}
+      if(s.tours>1)apres.push({...s,tours:s.tours-1});
+      else expires.push({mobId:id,nom:mob.nom,statut:s.nom});
+    }
+    mobs[id]={...mob,statuts:apres,updatedAt:new Date().toISOString()};
+    modifie=true;
+  }
+  if(!modifie)return {success:true,expires};
+  const journal=ajouterAuJournal(session.journal,expires.map(e=>({type:'statut',texte:`${e.nom} : ${e.statut} terminé`})));
+  const ns={...session,mobs,journal,lastSaved:new Date().toISOString()};
+  if(!ecrireSession(ns))return {success:false,expires:[]};
+  session=ns;
+  return {success:true,expires};
 }
 
 function retirerStatutMob(id, statutId){
@@ -819,8 +949,10 @@ function retirerStatutMob(id, statutId){
   const anciens=normaliserStatutsJoueur(mob.statuts);
   if(!anciens.some(s=>s.id===statutId))return {success:false,message:'Ce statut n’est pas appliqué.'};
   const statuts=anciens.filter(s=>s.id!==statutId);
+  const retire=anciens.find(s=>s.id===statutId);
 
-  const ns={...session,mobs:{...session.mobs,[id]:{...mob,statuts,updatedAt:new Date().toISOString()}},lastSaved:new Date().toISOString()};
+  const journal=ajouterAuJournal(session.journal,[{type:'statut',texte:`${mob.nom} : ${retire.nom} retiré`}]);
+  const ns={...session,mobs:{...session.mobs,[id]:{...mob,statuts,updatedAt:new Date().toISOString()}},journal,lastSaved:new Date().toISOString()};
   if(!ecrireSession(ns))return {success:false,message:'Impossible de retirer le statut.'};
   session=ns;return {success:true,mob:session.mobs[id]};
 }
@@ -932,8 +1064,14 @@ function getEcranReglages() {
     cadrage: normaliserCadrage(session.ecranCadrage),
     suivreActif: session.ecranSuivreActif === true,
     rideau: session.ecranRideau === true,
-    rideauMessage: normaliserMessageRideau(session.ecranRideauMessage)
+    rideauMessage: normaliserMessageRideau(session.ecranRideauMessage),
+    theme: normaliserThemeEcran(session.ecranTheme)
   };
+}
+
+/** V2.7 — Thèmes de l'interface (website/themes.css). */
+function normaliserThemeEcran(theme) {
+  return ['parchemin', 'nuit', 'divin', 'steampunk'].includes(theme) ? theme : 'parchemin';
 }
 
 /**
@@ -961,6 +1099,10 @@ function setEcranReglages(partiel = {}) {
   if (partiel.rideauMessage !== undefined) {
     if (typeof partiel.rideauMessage !== 'string') return { success: false, message: 'Message du rideau : texte attendu.' };
     changements.ecranRideauMessage = normaliserMessageRideau(partiel.rideauMessage);
+  }
+  if (partiel.theme !== undefined) {
+    if (normaliserThemeEcran(partiel.theme) !== partiel.theme) return { success: false, message: 'Thème inconnu.' };
+    changements.ecranTheme = partiel.theme;
   }
   if (partiel.cadrage !== undefined) {
     const cadrage = normaliserCadrage(partiel.cadrage);
@@ -1018,8 +1160,13 @@ function getSessionMobById(id) {
   return session.mobs?.[id] || null;
 }
 
-function sauvegarderMobSession(mob) {
+/** `source` (V2.7, journal) : 'mj' ou 'annulation'. Une créature nouvelle n'est pas journalisée. */
+function sauvegarderMobSession(mob, source = 'mj') {
   if (!mob || !mob.id || !mob.nom) return false;
+
+  const avant = session.mobs?.[mob.id];
+  const entrees = avant ? entreesRessources({ kind: 'mob', id: mob.id, nom: mob.nom }, avant, mob, source) : [];
+  if (avant && avant.statut !== 'mort' && mob.statut === 'mort') entrees.push({ type: 'mort', texte: `💀 ${mob.nom} meurt` });
 
   const nouvelleSession = {
     ...session,
@@ -1031,6 +1178,7 @@ function sauvegarderMobSession(mob) {
         updatedAt: new Date().toISOString()
       }
     },
+    journal: ajouterAuJournal(session.journal, entrees),
     lastSaved: new Date().toISOString()
   };
 
@@ -1129,7 +1277,7 @@ function appliquerRepos(type, ids) {
     if (!joueur) continue;
     const { avant, apres, modifications } = reposModele.calculerRepos(joueur, regle);
     if (!modifications) continue;
-    if (!sauvegarderEtatSession(id, modifications)) {
+    if (!sauvegarderEtatSession(id, modifications, 'repos')) {
       return { success: false, message: `Repos interrompu : ${joueur.nom || id} n'a pas pu être enregistré.`, resultats };
     }
     resultats.push({ id, nom: joueur.nom || '', avant, apres });
@@ -1150,6 +1298,10 @@ module.exports = {
   normaliserStatutsJoueur,
   ajouterStatutMob,
   retirerStatutMob,
+  decompterStatutsMobs,
+  getJournal,
+  noterJournal,
+  annulerEntreeJournal,
   getPlayerPersonalNotes,
   setPlayerPersonalNotes,
   getPublicNotes,

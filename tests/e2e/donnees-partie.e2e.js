@@ -77,9 +77,13 @@ module.exports = {
     await page.ouvrir(`interface_jeu.html?PlayerId=${PLAYER}`);
     await page.attendre("document.getElementById('player_hp').value !== ''");
 
-    await page.evaluer("document.getElementById('save-btn').click()");
+    // V2.7 : plus de bouton « Sauvegarder », chaque champ s'enregistre à la validation.
+    await page.evaluer(`(() => { const champ = document.getElementById('player_vie_bonus');
+      champ.value = '3'; champ.dispatchEvent(new Event('input')); champ.dispatchEvent(new Event('change')); })()`);
     await page.attendre('false', 6);
-    verifier(JSON.stringify(session(PLAYER).inventaire || []) === inventaireAvant, 'jeu : inventaire de partie intact après enregistrement');
+    verifier(session(PLAYER).bonus_vie === 3 && JSON.stringify(session(PLAYER).inventaire || []) === inventaireAvant,
+      'jeu : champ enregistré tout seul, inventaire de partie intact');
+    verifier(await page.evaluer("!document.getElementById('save-btn')"), 'jeu : plus de bouton « Sauvegarder » (enregistrement automatique)');
     await page.capture('donnees-partie-fiche.png');
   }
 };

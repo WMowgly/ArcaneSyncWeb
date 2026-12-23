@@ -6,8 +6,9 @@
 // ---------------------------------------------------------------------------
 const express = require('express');
 const initiative = require('../initiative');
-const { getInitiative, setInitiative, getSessionMobById } = require('../session');
+const { getInitiative, setInitiative, getSessionMobById, decompterStatutsMobs, noterJournal } = require('../session');
 const { roleDepuisRequete, refuserSiPasMj } = require('./acces');
+const { emitMapState } = require('./diffusion-carte');
 
 const app = express.Router();
 let io = null;
@@ -56,11 +57,28 @@ function demarrerCombat(entrees, options) {
   return premierActif > 0 ? { ...resultat, etat: { ...resultat.etat, tour: premierActif } } : resultat;
 }
 
-app.post('/api/initiative/demarrer', (req, res) =>
-  appliquer(req, res, () => demarrerCombat(req.body?.entrees, { ordreManuel: req.body?.ordreManuel === true })));
-// V2.4 : les créatures mortes sont sautées.
-app.post('/api/initiative/suivant', (req, res) =>
-  appliquer(req, res, etat => initiative.avancerVivant(etat, initiative.suivant, estHorsJeu)));
+/** V2.7 — Journal : début et fin de combat (seulement si l'opération a réussi). */
+function noterSiActif(texte, conditionVerifiee) {
+  if (conditionVerifiee) noterJournal({ type: 'combat', texte });
+}
+
+app.post('/api/initiative/demarrer', (req, res) => {
+  appliquer(req, res, () => demarrerCombat(req.body?.entrees, { ordreManuel: req.body?.ordreManuel === true }));
+  noterSiActif(`⚔️ Combat commencé (${getInitiative()?.entrees?.length || 0} combattants)`, res.statusCode === 200 && getInitiative()?.actif);
+});
+// V2.4 : les créatures mortes sont sautées. V2.7 : un nouveau round fait
+// baisser la durée des statuts des créatures (retirés à 0).
+app.post('/api/initiative/suivant', (req, res) => {
+  const roundAvant = getInitiative()?.round || 0;
+  appliquer(req, res, etat => initiative.avancerVivant(etat, initiative.suivant, estHorsJeu));
+  const etat = getInitiative();
+  if (res.statusCode !== 200 || !etat?.actif || etat.round <= roundAvant) return;
+  const resultat = decompterStatutsMobs();
+  if (!resultat.success) return;
+  io.emit('mobUpdated', { type: 'statusUpdate' });
+  io.emit('sceneUpdated');
+  emitMapState();
+});
 app.post('/api/initiative/precedent', (req, res) =>
   appliquer(req, res, etat => initiative.avancerVivant(etat, initiative.precedent, estHorsJeu)));
 app.post('/api/initiative/retirer', (req, res) =>
@@ -69,8 +87,11 @@ app.post('/api/initiative/deplacer', (req, res) =>
   appliquer(req, res, etat => initiative.deplacer(etat, req.body?.id, req.body?.position)));
 app.post('/api/initiative/cacher', (req, res) =>
   appliquer(req, res, etat => initiative.basculerCache(etat, req.body?.id)));
-app.post('/api/initiative/terminer', (req, res) =>
-  appliquer(req, res, () => ({ success: true, etat: initiative.ETAT_VIDE })));
+app.post('/api/initiative/terminer', (req, res) => {
+  const enCombat = getInitiative()?.actif === true;
+  appliquer(req, res, () => ({ success: true, etat: initiative.ETAT_VIDE }));
+  noterSiActif('🏁 Combat terminé', enCombat && res.statusCode === 200);
+});
 
 module.exports = instanceIo => {
   io = instanceIo;

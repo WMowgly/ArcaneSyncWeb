@@ -12,10 +12,6 @@
   <style>
     /* V2.4 — Même habillage que la carte MJ : panneaux clairs à fin liseré,
        police système lisible, Uncial Antiqua réservée aux titres. */
-    :root{
-      --parchemin:#fdf6e3; --panneau:#fffaf0; --bord:#8b5e3c; --bord-clair:#d9c8a9;
-      --encre:#3b2f1e; --actif:#e6d9b8; --danger:#9b2c2c;
-    }
     body{
       margin:0; padding:0 0 16px; background:var(--parchemin); color:var(--encre);
       font-family:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',sans-serif;
@@ -26,9 +22,9 @@
     .scene-container{width:100%;max-width:1900px;margin:0 auto;padding:0 10px;box-sizing:border-box}
     .tableau-tete{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:8px 2px 10px}
     .tableau-tete h1{font-size:1.15rem;white-space:nowrap}
-    .role-badge{font-size:11.5px;padding:2px 9px;border-radius:10px;background:#efe4cd;border:1px solid var(--bord-clair)}
+    .role-badge{font-size:11.5px;padding:2px 9px;border-radius:10px;background:var(--actif);border:1px solid var(--bord-clair)}
     #choix-ecran[hidden]{display:none}
-    .statut{margin-left:auto;font-size:11.5px;padding:3px 10px;border-radius:11px;background:#f1e7d0;
+    .statut{margin-left:auto;font-size:11.5px;padding:3px 10px;border-radius:11px;background:var(--actif);
       border:1px solid var(--bord-clair);white-space:nowrap;max-width:46ch;overflow:hidden;text-overflow:ellipsis}
 
     .scene-layout{display:grid;grid-template-columns:minmax(0,1fr) 258px;gap:10px;align-items:start}
@@ -36,10 +32,10 @@
       box-shadow:0 1px 3px rgba(59,47,30,.12);box-sizing:border-box;min-width:0}
 
     button,select,input{font-family:inherit;font-size:12px;color:var(--encre);
-      border:1px solid var(--bord);border-radius:5px;padding:5px 7px;background:#fffdf6}
+      border:1px solid var(--bord);border-radius:5px;padding:5px 7px;background:var(--panneau)}
     button{cursor:pointer;white-space:nowrap}
     button:hover:not(:disabled){background:var(--actif)}
-    button.danger{background:#f7e2e2;border-color:var(--danger);color:#7a2222}
+    button.danger{background:var(--danger-fond);border-color:var(--danger);color:var(--danger)}
     button[hidden]{display:none}
 
     /* Barre d'outils : boutons carrés et nuancier, comme sur la carte MJ. */
@@ -59,7 +55,7 @@
     .espace{flex:1 1 auto}
 
     .scene-canvas-wrap{width:100%;overflow:hidden;border:1px solid var(--bord-clair);border-radius:6px;
-      background:#fff;position:relative;touch-action:none}
+      background:var(--champ);position:relative;touch-action:none}
     #scene-canvas{display:block;width:100%;height:auto;cursor:grab;touch-action:none}
     .hint{font-size:11px;opacity:.75;line-height:1.35;margin:6px 0 0}
 
@@ -74,34 +70,34 @@
     .entity-groupe-corps{display:grid;gap:5px;margin-top:5px}
     .groupe-nom{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     /* V2.4 — Sous-liste d'une rencontre déployée, dans MOB. */
-    .entity-groupe.sous-groupe{min-width:0;padding-left:7px;border-left:2px solid #c9a96e}
-    .sous-groupe > .entity-groupe-titre{margin:2px 0 0;font-size:11.5px;color:#7d3f3f}
+    .entity-groupe.sous-groupe{min-width:0;padding-left:7px;border-left:2px solid var(--bord-clair)}
+    .sous-groupe > .entity-groupe-titre{margin:2px 0 0;font-size:11.5px;color:var(--danger)}
     /* V2.6 — Créatures mortes, rangées à part (repliées par défaut). */
-    .entity-groupe.sous-groupe.mortes{border-left-color:#a99b88}
-    .sous-groupe.mortes > .entity-groupe-titre{color:#6b5a45}
-    .badge.etat-rencontre{background:#f3e6cf;color:#7d3f3f}
+    .entity-groupe.sous-groupe.mortes{border-left-color:var(--bord-clair)}
+    .sous-groupe.mortes > .entity-groupe-titre{color:var(--encre-douce)}
+    .badge.etat-rencontre{background:var(--actif);color:var(--danger)}
     /* Boutons sur une seconde ligne : le nom de la rencontre reste lisible. */
     .sous-groupe > .entity-groupe-titre{flex-wrap:wrap;row-gap:3px}
     .groupe-actions{display:flex;gap:4px;flex:1 0 100%;padding-left:16px}
     .groupe-actions button{margin:0;padding:1px 8px;font-size:10.5px;line-height:1.4}
-    .badge{display:inline-block;padding:1px 6px;border-radius:8px;background:#efe4cd;font-size:10px}
-    .badge.hidden-badge{background:#f7e2e2;color:#7a2222}
+    .badge{display:inline-block;padding:1px 6px;border-radius:8px;background:var(--actif);font-size:10px}
+    .badge.hidden-badge{background:var(--danger-fond);color:var(--danger)}
     .badge.etat-statut{background:#efe0f3;color:#5b2d6b}
-    .badge.etat-grave{background:#f7e2e2;color:#7a2222;font-weight:700}
+    .badge.etat-grave{background:var(--danger-fond);color:var(--danger);font-weight:700}
     .entity-item{min-width:0;border:1px solid var(--bord-clair);border-left:4px solid #3f6287;border-radius:6px;
-      padding:6px 8px 7px;background:#fffdf6;font-size:11.5px}
-    .entity-item.mob{border-left-color:#7d3f3f}
-    .entity-item.cache{border-style:dashed;border-left-style:solid;background:#faf6ee}
+      padding:6px 8px 7px;background:var(--panneau);font-size:11.5px}
+    .entity-item.mob{border-left-color:var(--danger)}
+    .entity-item.cache{border-style:dashed;border-left-style:solid;background:var(--panneau)}
     .entity-item.mort{opacity:.62}
     .entity-item.actif{border-color:#d4af37;border-left-color:#d4af37;background:#fff6d9;box-shadow:0 0 0 2px rgba(212,175,55,.35)}
     .entite-nom{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .entity-item.actif .entite-nom::before{content:'▶ ';color:#9a7410}
     .jauge{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:5px;margin-top:4px}
-    .jauge-nom{font-size:10.5px;font-weight:700;color:#5c3b21}
-    .jauge-barre{position:relative;height:15px;border:1px solid #8b5e3c;border-radius:8px;background:#e9e2d2;overflow:hidden}
+    .jauge-nom{font-size:10.5px;font-weight:700;color:var(--encre-douce)}
+    .jauge-barre{position:relative;height:15px;border:1px solid var(--bord);border-radius:8px;background:var(--actif);overflow:hidden}
     .jauge-remplie{position:absolute;inset:0 auto 0 0}
     .jauge-mana .jauge-remplie{background:linear-gradient(to right,#3c5e8b,#5485bc)}
-    .jauge-texte{position:absolute;inset:0;text-align:center;line-height:13px;font-size:11px;font-weight:700;color:#fff;
+    .jauge-texte{position:absolute;inset:0;text-align:center;line-height:13px;font-size:11px;font-weight:700;color:var(--sur-accent);
       text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000}
     .entite-etats{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
     .entity-item{cursor:pointer}
@@ -125,18 +121,20 @@
     .modal .row{display:flex;gap:5px}
     .modal .row>*{flex:1 1 0;min-width:0}
     .modal .full{width:100%;box-sizing:border-box}
-    .modal-res{border:1px solid var(--bord-clair);border-radius:7px;padding:9px;margin-bottom:9px;background:#fffdf6}
+    .modal-res{border:1px solid var(--bord-clair);border-radius:7px;padding:9px;margin-bottom:9px;background:var(--panneau)}
     .modal-res h4{margin:0 0 6px;font-size:12px;font-family:inherit;font-weight:600}
-    .modal-jauge{height:12px;border:1px solid var(--encre);border-radius:3px;background:#fff;overflow:hidden;margin-bottom:6px}
+    .modal-jauge{height:12px;border:1px solid var(--encre);border-radius:3px;background:var(--champ);overflow:hidden;margin-bottom:6px}
     .modal-jauge>div{height:100%;transition:width .2s}
     .modal-pas{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
     .modal-pas button{flex:1 1 0;padding:4px 0;font-size:11px}
     .modal-actions{display:flex;gap:8px;margin-top:12px}
     .modal-actions button{flex:1 1 0;padding:8px 0}
-    .modal-actions .primary{background:#e9dcbc;font-weight:600}
+    .modal-actions .primary{background:var(--actif);font-weight:600}
     .statut-liste{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px}
     .statut-pastille{font-size:11px;padding:4px 9px;border-radius:11px}
-    .statut-pastille.actif{background:#f7e2e2;border-color:var(--danger);color:#7a2222;font-weight:600}
+    .statut-pastille.actif{background:var(--danger-fond);border-color:var(--danger);color:var(--danger);font-weight:600}
+    .statut-duree{display:flex;align-items:center;gap:6px;margin:0 0 9px;font-size:12px;font-weight:400}
+    .statut-duree input{width:80px}
 
     /* La liste des participants est réservée au MJ : joueurs et spectateurs
        ne voient que le tableau, sur toute la largeur. */
@@ -544,7 +542,7 @@
         const etats=[
           ...(mort ? ['<span class="badge etat-grave">💀 Mort</span>'] : []),
           ...(origine ? [`<span class="badge etat-rencontre">⚔️ ${escapeHtml(origine)}</span>`] : []),
-          ...(entity?.statuts||[]).map(s=>`<span class="badge ${s.id==='agonie'?'etat-grave':'etat-statut'}">${escapeHtml(s.nom||s.id)}</span>`),
+          ...(entity?.statuts||[]).map(s=>`<span class="badge ${s.id==='agonie'?'etat-grave':'etat-statut'}"${s.tours?` title="Encore ${s.tours} round(s)"`:''}>${escapeHtml(s.nom||s.id)}${s.tours?` (${s.tours})`:''}</span>`),
           ...(token.visibleToPlayers===false ? ['<span class="badge hidden-badge">🙈 Caché aux joueurs</span>'] : [])
         ];
         // Actions du MJ, comme sur la carte : PV / PM, Voir, Cacher / Montrer
@@ -808,10 +806,12 @@
       const entite=entityForToken(token) || {};
       const estMob=token.type==='mob';
       const appliques=new Set((entite.statuts||[]).map(s=>s.id));
+      // V2.7 : durée restante en rounds, à côté du nom (« Poison (2) »).
+      const toursDe=new Map((entite.statuts||[]).map(s=>[s.id,s.tours]));
       const pastilles=!estMob ? '' : catalogueStatuts
         .filter(cat=>cat.id!=='agonie')
         .map(cat=>`<button type="button" class="statut-pastille${appliques.has(cat.id)?' actif':''}"
-            data-statut="${escapeHtml(cat.id)}" data-applique="${appliques.has(cat.id)}">${escapeHtml(cat.nom)}</button>`)
+            data-statut="${escapeHtml(cat.id)}" data-applique="${appliques.has(cat.id)}">${escapeHtml(cat.nom)}${toursDe.get(cat.id)?` (${toursDe.get(cat.id)})`:''}</button>`)
         .join('');
 
       const conteneur=document.getElementById('entity-modal');
@@ -821,7 +821,9 @@
           <div class="modal" role="dialog" aria-modal="true" aria-label="Propriétés du pion">
             <h2>${estMob?'👹':'👤'} ${escapeHtml(entite.nom||token.entityId)}</h2>
             <p class="modal-sous">${estMob ? `Créature de la partie active — ${escapeHtml(entite.statut||'vivant')}` : 'Personnage joueur'}</p>
-            ${estMob ? `<label style="margin-top:0">Statuts</label><div class="statut-liste">${pastilles}</div>` : ''}
+            ${estMob ? `<label style="margin-top:0">Statuts</label><div class="statut-liste">${pastilles}</div>
+              <label class="statut-duree">Durée d'un statut ajouté :
+                <input id="mod-duree" type="number" min="1" max="99" placeholder="sans fin"> rounds</label>` : ''}
             ${blocRessource('hp','Points de vie','#8b3e3c',entite.hp)}
             ${blocRessource('mana','Mana','#3c5e8b',entite.mana)}
             <label class="check"><input type="checkbox" id="mod-visible" ${token.visibleToPlayers!==false?'checked':''}> Visible par les joueurs et l'Écran</label>
@@ -865,7 +867,10 @@
       try{
         const response=dejaApplique
           ? await fetch(`${base}/${encodeURIComponent(statutId)}`,{method:'DELETE'})
-          : await fetch(base,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({statutId})});
+          : await fetch(base,{method:'POST',headers:{'Content-Type':'application/json'},
+              // V2.7 : durée facultative en rounds (vide : sans fin).
+              body:JSON.stringify({statutId,...(parseInt(document.getElementById('mod-duree')?.value,10)>0
+                ? {tours:parseInt(document.getElementById('mod-duree').value,10)} : {})})});
         const data=await response.json().catch(()=>({}));
         if(!response.ok) throw new Error(data.message||'Statut non modifié.');
         await loadScene();

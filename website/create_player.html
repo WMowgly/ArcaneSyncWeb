@@ -12,8 +12,8 @@
        sections courtes deux par deux, listes de sorts filtrables. */
     body {
       background-size: cover;
-      background-color: #fdf6e3;
-      color: #3b2f1e;
+      background-color: var(--parchemin);
+      color: var(--encre);
       margin: 0;
       padding: 40px;
     }
@@ -23,30 +23,29 @@
     }
     .section {
       position: relative;
-      background: rgba(255, 248, 220, 0.9);
-      border: 4px solid #8b5e3c;
-      border-radius: 12px;
+      background: var(--panneau);
+      border: 1px solid var(--bord-clair);
+      border-radius: 10px;
       padding: 38px 20px 20px;
       margin: 0 auto 26px;
       max-width: 1500px;
       box-sizing: border-box;
-      box-shadow: 0 0 10px #3b2f1e99;
+      box-shadow: 0 1px 4px rgba(59, 47, 30, .14);
       overflow: hidden;
     }
     .section h2 {
       position: absolute;
       top: -20px;
       left: 20px;
-      background: rgba(255, 248, 220, 0.95);
+      background: var(--panneau);
       padding: 0 10px;
       font-size: 20px;
-      color: #5c3b21;
-      border: 2px solid #8b5e3c;
+      color: var(--encre-douce);
+      border: 1px solid var(--bord-clair);
       border-radius: 8px;
-      box-shadow: 2px 2px 4px #00000040;
       z-index: 2;
     }
-    .section h3 { margin: 10px 0 0; font-size: 17px; color: #5c3b21; }
+    .section h3 { margin: 10px 0 0; font-size: 17px; color: var(--encre-douce); }
     .grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -60,20 +59,20 @@
     label {
       font-weight: bold;
       margin-bottom: 5px;
-      color: #3b2f1e;
+      color: var(--encre);
     }
     input, textarea, select {
       padding: 6px 10px;
       font-size: 16px;
-      background: #fefae0;
-      border: 2px solid #8b5e3c;
+      background: var(--champ);
+      border: 2px solid var(--bord);
       border-radius: 6px;
       box-shadow: inset 0 0 4px #8b5e3c44;
       box-sizing: border-box;
       width: 100%;
-      color: #3b2f1e;
+      color: var(--encre);
     }
-    input[readonly] { background: transparent; border: 2px dashed #c9b28c; box-shadow: none; }
+    input[readonly] { background: transparent; border: 2px dashed var(--bord-clair); box-shadow: none; }
     textarea { resize: vertical; height: 110px; }
     textarea.textarea-courte { height: 80px; }
 
@@ -88,11 +87,21 @@
 
     .weapons-table { width: 100%; }
     .competences-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    .competences-table th, .competences-table td { border: 1px solid #8b5e3c; padding: 8px; text-align: left; }
+    .competences-table th, .competences-table td { border: 1px solid var(--bord); padding: 8px; text-align: left; }
     .competences-table th { background-color: rgba(139, 94, 60, 0.2); }
     .competences-vide { opacity: .7; font-style: italic; }
 
     .status-text { margin-top: 5px; font-size: 0.9em; font-style: italic; }
+    /* V2.7 — Champs obligatoires et vérification avant l'enregistrement. */
+    .requis { color: var(--danger); font-weight: 700; }
+    .creation-legende { margin: 6px 0 10px; font-size: 13px; opacity: .8; }
+    .creation-erreurs {
+      max-width: 520px; margin: 0 auto 8px; padding: 10px 14px; text-align: left;
+      border: 1px solid var(--danger); border-radius: 8px; background: var(--danger-fond); color: var(--danger);
+    }
+    .creation-erreurs[hidden] { display: none; }
+    .creation-erreurs ul { margin: 6px 0 0; padding-left: 20px; }
+    .page-fiche .error { border-color: var(--danger) !important; box-shadow: 0 0 0 2px var(--danger-fond); }
     #player_armor { font-weight: bold; }
 
     .sort-row {
@@ -113,7 +122,7 @@
       gap: 10px;
       padding: 0 15px 4px;
       font-size: 13px;
-      color: #6b5135;
+      color: var(--encre-douce);
     }
     .sort-entetes.sans-niveau { grid-template-columns: 2fr 1fr auto; }
     .filtre-type-ligne { display: flex; justify-content: flex-end; margin: -6px 0 6px; }
@@ -121,18 +130,18 @@
     .filtre-type-ligne select { width: auto; font-size: 13px; padding: 3px 8px; }
 
     .add-btn {
-      background: #8b5e3c;
-      color: #fefae0;
+      background: var(--accent);
+      color: var(--sur-accent);
       border: none;
       padding: 8px 16px;
       border-radius: 4px;
       cursor: pointer;
       margin-top: 10px;
     }
-    .add-btn:hover { background: #5c3b21; }
+    .add-btn:hover { background: var(--accent-fonce); }
     .delete-btn {
       background: #d32f2f;
-      color: #fefae0;
+      color: var(--sur-accent);
       border: none;
       padding: 4px 8px;
       border-radius: 4px;
@@ -141,8 +150,8 @@
     }
     .delete-btn:hover { background: #b71c1c; }
     .description-btn {
-      background: #8b5e3c;
-      color: #fefae0;
+      background: var(--accent);
+      color: var(--sur-accent);
       border: none;
       padding: 2px 6px;
       border-radius: 4px;
@@ -150,7 +159,7 @@
       font-size: 12px;
       margin-left: 8px;
     }
-    .description-btn:hover { background: #5c3b21; }
+    .description-btn:hover { background: var(--accent-fonce); }
     .description-content {
       display: none;
       margin-top: 8px;
@@ -166,15 +175,15 @@
     #save_player_creation {
       padding: 10px 30px;
       font-size: 18px;
-      background: #8b5e3c;
-      color: #fefae0;
-      border: 2px solid #5c3b21;
+      background: var(--accent);
+      color: var(--sur-accent);
+      border: 2px solid var(--bord);
       border-radius: 8px;
       cursor: pointer;
       box-shadow: 2px 2px 4px #3b2f1e66;
       margin: 20px 0;
     }
-    #save_player_creation:hover { background: #5c3b21; }
+    #save_player_creation:hover { background: var(--accent-fonce); }
     #save_player_creation:disabled { opacity: .6; cursor: wait; }
 
     @media (max-width: 900px) {
@@ -200,7 +209,7 @@
   <div class="section">
     <h2>Informations Générales</h2>
     <div class="grid">
-      <div class="field"><label for="player_name">Nom</label><input id="player_name" type="text"></div>
+      <div class="field"><label for="player_name">Nom <span class="requis" title="Champ obligatoire">*</span></label><input id="player_name" type="text" required></div>
       <div class="field"><label for="player_class">Classe</label><select id="player_class"></select></div>
       <div class="field"><label for="player_race">Race</label><select id="player_race"></select></div>
       <div class="field"><label for="player_level">Niveau</label><input id="player_level" type="number" min="1" value="1"></div>
@@ -211,24 +220,24 @@
     <div class="section">
       <h2>Statistiques</h2>
       <div class="grid">
-        <div class="field"><label for="stat_force">Force</label><input id="stat_force" type="number"></div>
-        <div class="field"><label for="stat_dexterite">Dextérité</label><input id="stat_dexterite" type="number"></div>
-        <div class="field"><label for="stat_magie">Magie</label><input id="stat_magie" type="number"></div>
-        <div class="field"><label for="stat_constitution">Constitution</label><input id="stat_constitution" type="number"></div>
-        <div class="field"><label for="stat_charisme">Charisme</label><input id="stat_charisme" type="number"></div>
-        <div class="field"><label for="stat_perception">Perception</label><input id="stat_perception" type="number"></div>
-        <div class="field"><label for="stat_chance">Chance</label><input id="stat_chance" type="number"></div>
-        <div class="field"><label for="stat_intelligence">Intelligence</label><input id="stat_intelligence" type="number"></div>
+        <div class="field"><label for="stat_force">Force</label><input id="stat_force" type="number" value="0"></div>
+        <div class="field"><label for="stat_dexterite">Dextérité</label><input id="stat_dexterite" type="number" value="0"></div>
+        <div class="field"><label for="stat_magie">Magie</label><input id="stat_magie" type="number" value="0"></div>
+        <div class="field"><label for="stat_constitution">Constitution</label><input id="stat_constitution" type="number" value="0"></div>
+        <div class="field"><label for="stat_charisme">Charisme</label><input id="stat_charisme" type="number" value="0"></div>
+        <div class="field"><label for="stat_perception">Perception</label><input id="stat_perception" type="number" value="0"></div>
+        <div class="field"><label for="stat_chance">Chance</label><input id="stat_chance" type="number" value="0"></div>
+        <div class="field"><label for="stat_intelligence">Intelligence</label><input id="stat_intelligence" type="number" value="0"></div>
       </div>
     </div>
 
     <div class="section">
       <h2>Survie et Défense</h2>
       <div class="grid grid-2">
-        <div class="field"><label for="player_hp">Vie (max)</label><input id="player_hp" type="number" min="0"></div>
+        <div class="field"><label for="player_hp">Vie (max) <span class="requis" title="Champ obligatoire">*</span></label><input id="player_hp" type="number" min="1" required></div>
         <div class="field"><label for="player_mana">Mana (max)</label><input id="player_mana" type="number" min="0"></div>
-        <div class="field"><label for="def_bonus_vie">Vie bonus</label><input id="def_bonus_vie" type="number" min="0"></div>
-        <div class="field"><label for="def_intox">Intox.</label><input id="def_intox" type="number" min="0"></div>
+        <div class="field"><label for="def_bonus_vie">Vie bonus</label><input id="def_bonus_vie" type="number" min="0" value="0"></div>
+        <div class="field"><label for="def_intox">Intox.</label><input id="def_intox" type="number" min="0" value="0"></div>
       </div>
     </div>
   </div>
@@ -324,6 +333,9 @@
   </div>
 
   <div style="text-align: center;">
+    <!-- V2.7 : ce qui manque est listé ici, avant l'enregistrement. -->
+    <div id="creation-erreurs" class="creation-erreurs" role="alert" hidden></div>
+    <p class="creation-legende"><span class="requis">*</span> champ obligatoire</p>
     <button id="save_player_creation" type="button">Sauvegarder</button>
   </div>
 
@@ -389,7 +401,7 @@
       const duraMax = parseInt(document.getElementById('eq_durabilite').value) || 0;
       const [etat, couleur, effet] = duraMax > 0
         ? ['Armure Neuve', '#2e7d32', 'Protection maximale']
-        : ["Absence d'armure", '#000000', 'Plus aucune protection'];
+        : ["Absence d'armure", 'var(--encre)', 'Plus aucune protection'];
       const champ = document.getElementById('player_armor');
       champ.value = etat;
       champ.style.color = couleur;
@@ -556,11 +568,27 @@
       const valeur = id => document.getElementById(id).value;
       const nombre = id => Math.max(0, parseInt(valeur(id)) || 0);
 
-      for (const id of ['player_name', 'player_class', 'player_race', 'player_level']) {
-        if (!valeur(id).trim()) {
-          alert('Veuillez remplir le nom, la classe, la race et le niveau.');
-          return;
-        }
+      // V2.7 : ce qui manque est listé dans la page, les champs sont soulignés.
+      const erreurs = [];
+      const signaler = (id, message) => { erreurs.push([id, message]); };
+      if (!valeur('player_name').trim()) signaler('player_name', 'Indiquez le nom du personnage.');
+      if (!valeur('player_class')) signaler('player_class', 'Choisissez une classe.');
+      if (!valeur('player_race')) signaler('player_race', 'Choisissez une race.');
+      if ((parseInt(valeur('player_level')) || 0) < 1) signaler('player_level', 'Le niveau commence à 1.');
+      if (nombre('player_hp') < 1) signaler('player_hp', 'Indiquez la vie maximale (au moins 1).');
+      const constitution = parseInt(valeur('stat_constitution')) || 0;
+      if (constitution > 0 && nombre('def_intox') > constitution) {
+        signaler('def_intox', `L'intoxication ne peut pas dépasser la Constitution (${constitution}).`);
+      }
+      document.querySelectorAll('.page-fiche .error').forEach(champ => champ.classList.remove('error'));
+      const boite = document.getElementById('creation-erreurs');
+      boite.hidden = erreurs.length === 0;
+      if (erreurs.length) {
+        boite.innerHTML = `<strong>À compléter avant d'enregistrer :</strong><ul>${
+          erreurs.map(([, message]) => `<li>${echapper(message)}</li>`).join('')}</ul>`;
+        erreurs.forEach(([id]) => document.getElementById(id).classList.add('error'));
+        document.getElementById(erreurs[0][0]).focus();
+        return;
       }
 
       // À la création, chaque valeur actuelle part de son maximum.

@@ -22,36 +22,36 @@
     .modif-entete { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 4px 6px; }
     .modif-entete h1 { margin: 0; font-size: 1.4rem; text-align: left; flex: 1; }
     .modif-entete a {
-      text-decoration: none; padding: 7px 14px; border: 2px solid #8b5e3c;
-      border-radius: 8px; background: #fff4d6; color: #5c3b21; font-weight: 600;
+      text-decoration: none; padding: 7px 14px; border: 2px solid var(--bord);
+      border-radius: 8px; background: var(--panneau); color: var(--encre-douce); font-weight: 600;
     }
     .onglets { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 12px; }
     .onglets button {
       font: inherit; font-weight: 600; padding: 8px 14px; cursor: pointer;
-      border: 2px solid #8b5e3c; border-radius: 8px; background: #fefae0; color: #5c3b21;
+      border: 2px solid var(--bord); border-radius: 8px; background: var(--champ); color: var(--encre-douce);
     }
-    .onglets button.actif { background: #8b5e3c; color: #fefae0; }
+    .onglets button.actif { background: var(--accent); color: var(--sur-accent); }
     .onglets .compte { font-weight: 400; opacity: .8; }
 
     .modif-grille { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.6fr); gap: 14px; align-items: start; }
     @media (max-width: 900px) { .modif-grille { grid-template-columns: 1fr; } }
     .panneau {
-      background: #fefae0; border: 2px solid #8b5e3c; border-radius: 10px; padding: 12px;
+      background: var(--champ); border: 2px solid var(--bord); border-radius: 10px; padding: 12px;
     }
     .filtres { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
     .filtres input, .filtres select { flex: 1 1 140px; }
     .panneau input, .panneau select, .panneau textarea {
-      font: inherit; padding: 6px 8px; border: 1px solid #8b5e3c; border-radius: 6px;
-      background: #fffef8; color: #3b2f1e; box-sizing: border-box; width: 100%;
+      font: inherit; padding: 6px 8px; border: 1px solid var(--bord); border-radius: 6px;
+      background: var(--champ); color: var(--encre); box-sizing: border-box; width: 100%;
     }
     .panneau input[type="checkbox"] { width: auto; }
     .liste { max-height: 68vh; overflow-y: auto; display: grid; gap: 4px; }
     .liste button {
       font: inherit; text-align: left; cursor: pointer; padding: 7px 9px;
-      border: 1px solid #c9b28c; border-radius: 6px; background: #fffef8; color: #3b2f1e;
+      border: 1px solid var(--bord-clair); border-radius: 6px; background: var(--champ); color: var(--encre);
     }
-    .liste button:hover { border-color: #8b5e3c; }
-    .liste button.actif { background: #f0e2c4; border-color: #8b5e3c; }
+    .liste button:hover { border-color: var(--bord); }
+    .liste button.actif { background: var(--actif); border-color: var(--bord); }
     .liste strong { display: block; }
     .liste small { opacity: .75; }
     .liste-vide { opacity: .7; margin: 6px 2px; }
@@ -67,20 +67,20 @@
     .rencontre-entete { font-size: 12px; font-weight: 600; opacity: .75; }
     .rencontre-ligne select, .rencontre-ligne input { width: 100%; box-sizing: border-box; }
     .rencontre-ligne button, .rencontre-ajouter {
-      margin: 0; padding: 6px 10px; border: 1px solid #8b5e3c; border-radius: 6px; box-shadow: none;
-      background: #fff4d6; color: #5c3b21; font: inherit; font-size: 14px; cursor: pointer;
+      margin: 0; padding: 6px 10px; border: 1px solid var(--bord); border-radius: 6px; box-shadow: none;
+      background: var(--panneau); color: var(--encre-douce); font: inherit; font-size: 14px; cursor: pointer;
     }
-    .rencontre-ligne button:hover, .rencontre-ajouter:hover { background: #f0e2c4; }
-    .rencontre-ligne button { color: #7a2222; border-color: #9b2c2c; background: #f7e2e2; padding: 6px 0; }
+    .rencontre-ligne button:hover, .rencontre-ajouter:hover { background: var(--actif); }
+    .rencontre-ligne button { color: var(--danger); border-color: var(--danger); background: var(--danger-fond); padding: 6px 0; }
     .rencontre-ajouter { justify-self: start; margin-top: 2px; }
     .formulaire .case { flex-direction: row; align-items: center; gap: 8px; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
     .actions button {
       font: inherit; font-weight: 600; padding: 8px 14px; cursor: pointer;
-      border: 2px solid #8b5e3c; border-radius: 8px; background: #fefae0; color: #5c3b21;
+      border: 2px solid var(--bord); border-radius: 8px; background: var(--champ); color: var(--encre-douce);
     }
-    .actions .principal { background: #8b5e3c; color: #fefae0; }
-    .actions .danger { border-color: #9b2c2c; color: #9b2c2c; }
+    .actions .principal { background: var(--accent); color: var(--sur-accent); }
+    .actions .danger { border-color: var(--danger); color: var(--danger); }
     .actions button:disabled { opacity: .45; cursor: not-allowed; }
     #statut { min-height: 1.3em; margin: 10px 0 0; }
     .editeur-vide { opacity: .7; }

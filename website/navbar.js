@@ -69,7 +69,11 @@ document.addEventListener('DOMContentLoaded', () => {
     <style>
       .navbar-container {
         width: 100%;
-        background-color: #333;
+      }
+
+      /* V2.7 : menu ⚙️ Options (thèmes), à droite. */
+      .navbar-options {
+        margin-left: auto;
       }
 
       .navbar {
@@ -141,9 +145,12 @@ document.addEventListener('DOMContentLoaded', () => {
         <span class="navbar-toggle" id="js-navbar-toggle">&#9776;</span>
       </div>
       <div class="navbar-links" id="js-menu" data-interface="${iface}">${liens}</div>
+      <div class="navbar-options" id="js-options"></div>
     </div>
   `;
   document.body.insertBefore(navbar, document.body.firstChild);
+  // Thème de cet appareil ; le MJ règle aussi celui de l'Écran.
+  window.ArcaneOutils?.monterOptions(document.getElementById('js-options'), { themeEcran: iface === 'mj' });
 
   // Toggle menu on small screens
   document.getElementById('js-navbar-toggle').addEventListener('click', () => {

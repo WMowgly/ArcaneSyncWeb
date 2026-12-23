@@ -6,11 +6,12 @@
   <title>Écran — ArcaneSync</title>
   <link rel="icon" type="image/png" href="img/icon.png">
   <link rel="stylesheet" href="polices/polices.css">
+  <!-- V2.7 : couleurs du thème, choisi par le MJ pour l'Écran. -->
+  <link rel="stylesheet" href="themes.css">
   <script src="/socket.io/socket.io.js"></script>
   <style>
     /* Écran partagé de la table : affichage seul, plein cadre.
        Deux vues : la carte (ce que voit le groupe) et le tableau blanc. */
-    :root { --parchemin: #fdf6e3; --encre: #3b2f1e; --bord: #8b5e3c; }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
     body {
@@ -20,7 +21,7 @@
     }
     .ecran-barre {
       display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-      padding: 6px 12px; background: var(--bord); color: #fefae0;
+      padding: 6px 12px; background: var(--barre); color: var(--sur-accent);
     }
     .ecran-barre h1 {
       margin: 0 8px 0 0; font-family: 'Uncial Antiqua', cursive;
@@ -28,12 +29,12 @@
     }
     .ecran-barre button, .ecran-barre a, .ecran-barre .vue-indicateur {
       font: inherit; font-size: 14px; padding: 5px 12px; border-radius: 6px;
-      border: 1px solid #fefae0; background: transparent; color: #fefae0;
+      border: 1px solid #fefae0; background: transparent; color: var(--sur-accent);
       cursor: pointer; text-decoration: none;
     }
     /* La vue est choisie par le MJ : l'Écran ne fait que l'indiquer. */
     .ecran-barre .vue-indicateur { cursor: default; opacity: .55; }
-    .ecran-barre .vue-indicateur.actif { background: #fefae0; color: var(--encre); font-weight: 600; opacity: 1; }
+    .ecran-barre .vue-indicateur.actif { background: var(--champ); color: var(--encre); font-weight: 600; opacity: 1; }
     #ecran-titre { flex: 1; font-size: 14px; opacity: .9; }
     #ecran-statut { font-size: 13px; }
 
@@ -63,8 +64,8 @@
     #initiative[hidden] { display: none; }
     #initiative h2 { margin: 0 0 6px; font-family: 'Uncial Antiqua', cursive; font-size: 17px; font-weight: 400; }
     #initiative ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-    #initiative li { padding: 5px 8px; border-radius: 6px; border: 1px solid #e0cfa9; background: #fffdf6; font-size: 15px; }
-    #initiative li.courant { border: 2px solid var(--bord); background: #f3e3c8; font-weight: 700; }
+    #initiative li { padding: 5px 8px; border-radius: 6px; border: 1px solid var(--bord-clair); background: var(--panneau); font-size: 15px; }
+    #initiative li.courant { border: 2px solid var(--bord); background: var(--actif); font-weight: 700; }
     #initiative li.courant::before { content: '▶ '; }
     #initiative li.hors-jeu { opacity: .5; text-decoration: line-through; }
     #initiative-cache { margin: 6px 0 0; font-size: 13px; font-style: italic; opacity: .8; }
@@ -86,26 +87,26 @@
     :root { --largeur-groupe: 250px; }
     #groupe {
       flex: 0 0 var(--largeur-groupe); display: flex; flex-direction: column; gap: 10px;
-      padding: 10px; overflow-y: auto; background: #f3e9d2; border-left: 3px solid var(--bord);
+      padding: 10px; overflow-y: auto; background: var(--panneau); border-left: 3px solid var(--bord);
     }
     #groupe[hidden] { display: none; }
     .pj {
       flex: 0 0 auto; min-width: 0; padding: 6px 10px 8px;
-      border: 2px solid #d9c8a9; border-radius: 10px; background: #fffdf6;
+      border: 2px solid var(--bord-clair); border-radius: 10px; background: var(--panneau);
     }
     .pj.actif { border-color: #d4af37; background: #fff6d9; box-shadow: 0 0 0 3px rgba(212, 175, 55, .45); }
     .pj-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
     .pj-nom { font-weight: 700; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pj.actif .pj-nom::before { content: '▶ '; color: #9a7410; }
-    .pj-agonie { flex: 0 0 auto; font-size: 14px; font-weight: 700; color: #9b2c2c; }
+    .pj-agonie { flex: 0 0 auto; font-size: 14px; font-weight: 700; color: var(--danger); }
     .pj-barre {
       position: relative; height: 24px; margin-top: 5px; overflow: hidden;
-      border: 2px solid var(--bord); border-radius: 12px; background: #e9e2d2;
+      border: 2px solid var(--bord); border-radius: 12px; background: var(--actif);
     }
     .pj-remplie { position: absolute; inset: 0 auto 0 0; }
     .pj-texte {
       position: absolute; inset: 0; text-align: center; line-height: 20px;
-      font-size: 16px; font-weight: 700; color: #fff;
+      font-size: 16px; font-weight: 700; color: var(--sur-accent);
       text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
     }
 
@@ -206,9 +207,18 @@
         const cadre = document.createElement('iframe');
         cadre.src = 'tableau.html?role=viewer&embed=1';
         cadre.title = 'Tableau blanc';
+        cadre.addEventListener('load', appliquerThemeEcran);
         conteneur.appendChild(cadre);
       }
       if (vue === 'carte') renderer.resize();
+    }
+
+    // V2.7 : thème choisi par le MJ pour l'Écran, tableau intégré compris
+    // (le thème propre à cet appareil ne compte pas ici).
+    function appliquerThemeEcran() {
+      ArcaneOutils.appliquerTheme(reglages.theme);
+      const doc = document.querySelector('#vue-tableau iframe')?.contentDocument;
+      if (doc?.documentElement) ArcaneOutils.appliquerTheme(reglages.theme, doc.documentElement);
     }
 
     // Le serveur envoie la vue à la connexion, puis à chaque choix du MJ.
@@ -284,6 +294,7 @@
     const MESSAGE_RIDEAU_PAR_DEFAUT = 'La partie reprend dans un instant…';
     socket.on('ecranReglages', (nouveaux = {}) => {
       reglages = { ...reglages, ...nouveaux };
+      appliquerThemeEcran();
       document.getElementById('rideau').hidden = reglages.rideau !== true;
       // V2.6 : message choisi par le MJ (texte seul), sinon celui par défaut.
       document.getElementById('rideau-message').textContent = reglages.rideauMessage || MESSAGE_RIDEAU_PAR_DEFAUT;

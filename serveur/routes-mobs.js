@@ -57,7 +57,7 @@ app.get('/api/statuses',(req,res)=>res.json(getStatutsJoueurDisponibles()));
 // ------------------------------------------------------------------
 app.post('/api/mobs/:id/statuses', (req, res) => {
   if (refuserSiPasMj(req, res)) return;
-  const result = ajouterStatutMob(req.params.id, req.body?.statutId);
+  const result = ajouterStatutMob(req.params.id, req.body?.statutId, req.body?.tours);
   if (!result.success) return res.status(400).json({ message: result.message });
 
   io.emit('mobUpdated', { type: 'statusUpdate', mobId: req.params.id });

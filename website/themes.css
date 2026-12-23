@@ -1,0 +1,100 @@
+/* themes.css
+   ---------------------------------------------------------------------------
+   V2.7 — Couleurs de l'interface, par thème. Les pages n'écrivent plus ces
+   couleurs en dur : elles utilisent ces variables. Le thème d'un appareil se
+   choisit dans ⚙️ Options (outils-communs.js) ; celui de l'Écran, par le MJ.
+
+   --sur-accent : texte posé sur l'accent (boutons bruns, barre de navigation,
+   chiffres des jauges) ; il reste clair dans tous les thèmes.
+   --------------------------------------------------------------------------- */
+:root {
+  --parchemin: #fdf6e3;     /* fond de page */
+  --panneau: #fffaf0;       /* panneaux, cartes */
+  --champ: #fefae0;         /* champs de saisie */
+  --bord: #8b5e3c;
+  --bord-clair: #d9c8a9;
+  --encre: #3b2f1e;         /* texte */
+  --encre-douce: #5c3b21;   /* texte secondaire */
+  --actif: #e6d9b8;         /* survol, élément choisi */
+  --danger: #9b2c2c;
+  --danger-fond: #f7e2e2;
+  --accent: #8b5e3c;        /* boutons principaux */
+  --accent-fonce: #5c3b21;
+  --sur-accent: #fefae0;
+  --barre: #8b5e3c;         /* barre de navigation */
+  --titre: #3b2f1e;
+  --piste: #e0e0e0;         /* fond vide des jauges */
+  --champ-partie: #eef3fa;  /* fiche : valeur de la partie en cours (bleuté) */
+  color-scheme: light;
+}
+
+:root[data-theme="nuit"] {
+  --piste: #3a3128;
+  --champ-partie: #1f2a36;
+  --parchemin: #17130e;
+  --panneau: #221c15;
+  --champ: #2b231a;
+  --bord: #b08a5a;
+  --bord-clair: #4a3c2b;
+  --encre: #eee3cc;
+  --encre-douce: #d2bf9a;
+  --actif: #3a2f22;
+  --danger: #ef8a7d;
+  --danger-fond: #4a2320;
+  --accent: #8a6238;
+  --accent-fonce: #6e4c2a;
+  --sur-accent: #fbf3e0;
+  --barre: #2c2218;
+  --titre: #f2dfb3;
+  color-scheme: dark;
+}
+
+:root[data-theme="divin"] {
+  --piste: #e9e5da;
+  --champ-partie: #eef3fa;
+  --parchemin: #f6f7f9;
+  --panneau: #ffffff;
+  --champ: #fbfaf5;
+  --bord: #b8964f;
+  --bord-clair: #e3d8bd;
+  --encre: #3a3428;
+  --encre-douce: #6f5d34;
+  --actif: #f2ead6;
+  --danger: #a63d3d;
+  --danger-fond: #f8e4e1;
+  --accent: #b08d47;
+  --accent-fonce: #8c6d30;
+  --sur-accent: #ffffff;
+  --barre: #b08d47;
+  --titre: #9a7a35;
+  color-scheme: light;
+}
+
+:root[data-theme="steampunk"] {
+  --piste: #3a3f46;
+  --champ-partie: #243140;
+  --parchemin: #1b1f23;
+  --panneau: #262a30;
+  --champ: #2f343b;
+  --bord: #b07a45;
+  --bord-clair: #4b4036;
+  --encre: #e8dcc4;
+  --encre-douce: #c8b48c;
+  --actif: #3a3a3c;
+  --danger: #f08a75;
+  --danger-fond: #4a2a24;
+  --accent: #8c5a2b;
+  --accent-fonce: #6d4520;
+  --sur-accent: #f6ead2;
+  --barre: #2e2419;
+  --titre: #9ee39e;
+  color-scheme: dark;
+}
+
+/* Champs : texte et fond du thème (les navigateurs ne les héritent pas). */
+input, select, textarea { color: var(--encre); background-color: var(--champ); }
+
+/* Thèmes sombres : la carte et le tableau (dessinés en couleurs claires)
+   sont un peu assombris, pour ne pas éblouir dans une pièce tamisée. */
+:root[data-theme="nuit"] canvas,
+:root[data-theme="steampunk"] canvas { filter: brightness(.82); }

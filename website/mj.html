@@ -41,10 +41,10 @@
     .mj-header h1 { margin: 0; font-size: 1.45rem; text-align: left; flex: 1 1 auto; }
     .mj-cta {
       display: inline-block; text-decoration: none; white-space: nowrap;
-      padding: 9px 16px; border: 2px solid #8b5e3c; border-radius: 8px;
-      background: #fff4d6; color: #5c3b21; font-weight: 600;
+      padding: 9px 16px; border: 2px solid var(--bord); border-radius: 8px;
+      background: var(--panneau); color: var(--encre-douce); font-weight: 600;
     }
-    .mj-cta:hover { background: #f0e2c4; }
+    .mj-cta:hover { background: var(--actif); }
     /* Choix de ce qu'affiche l'Écran partagé : choix-ecran.js (V2.4). */
 
     /* Neutralisation de la largeur fixe et des effets de vignette. */
@@ -57,6 +57,44 @@
       box-shadow: 0 2px 4px rgba(139, 94, 60, 0.2);
     }
     .mj-page section.card > h2 { margin-top: 0; font-size: 1.1rem; }
+
+    /* V2.7 — Sommaire fixé en haut de page, sections repliables (état mémorisé). */
+    .mj-sommaire {
+      position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 6px;
+      margin: 0 0 12px; padding: 6px 4px; background: var(--parchemin); border-bottom: 1px solid var(--bord-clair);
+    }
+    .mj-sommaire a {
+      padding: 4px 11px; border: 1px solid var(--bord-clair); border-radius: 14px; background: var(--panneau);
+      color: var(--encre-douce); font: 600 13px 'Segoe UI', system-ui, sans-serif; text-decoration: none; white-space: nowrap;
+    }
+    .mj-sommaire a:hover { background: var(--actif); }
+    .mj-page section.card { scroll-margin-top: 52px; }
+    .mj-page section.card > h2.section-titre { cursor: pointer; user-select: none; }
+    .mj-page section.card > h2.section-titre::before { content: '▾ '; font-size: .8em; opacity: .7; }
+    .mj-page section.card.repliee > h2.section-titre::before { content: '▸ '; }
+    .mj-page section.card.repliee > h2 { margin-bottom: 0; }
+    .mj-page section.card.repliee > :not(h2) { display: none !important; }
+
+    /* V2.7 — Journal de partie. */
+    .journal-aide { margin: 0 0 8px; font-size: .9em; opacity: .8; }
+    .journal-liste {
+      margin: 0; padding: 0; list-style: none; max-height: 360px; overflow-y: auto;
+      border: 1px solid var(--bord-clair); border-radius: 8px; background: var(--champ);
+    }
+    .journal-liste li {
+      display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--bord-clair);
+      font: 14px 'Segoe UI', system-ui, sans-serif;
+    }
+    .journal-liste li:last-child { border-bottom: 0; }
+    .journal-liste time { flex: 0 0 auto; font-variant-numeric: tabular-nums; opacity: .7; }
+    .journal-texte { flex: 1 1 auto; min-width: 0; }
+    .journal-source {
+      flex: 0 0 auto; padding: 0 7px; border-radius: 8px; background: var(--actif); font-size: .8em; color: var(--encre-douce);
+    }
+    .journal-liste li.annulee .journal-texte { text-decoration: line-through; opacity: .6; }
+    .journal-liste li.journal-mort, .journal-liste li.journal-combat { font-weight: 600; }
+    .journal-liste li.journal-vide { opacity: .7; font-style: italic; }
+    .journal-liste button { margin: 0; padding: 2px 9px; font-size: .85em; }
     .mj-page section.card > p  { margin-top: 0; opacity: .85; }
 
     /* Bandeau superieur : les deux panneaux courts occupent la largeur
@@ -83,8 +121,8 @@
       position: relative;
       width: 100%;
       height: 25px;
-      background: #e0e0e0;
-      border: 2px solid #8b5e3c;
+      background: var(--piste);
+      border: 2px solid var(--bord);
       border-radius: 12px;
       overflow: hidden;
       box-shadow: inset 0 2px 4px rgba(139, 94, 60, 0.2);
@@ -111,7 +149,7 @@
       width: 100%;
       text-align: center;
       line-height: 25px;
-      color: #fefae0;
+      color: var(--sur-accent);
       font-weight: bold;
       text-shadow: 
         -1px -1px 0 #000,
@@ -121,13 +159,14 @@
       z-index: 1;
       font-family: 'Uncial Antiqua', cursive;
     }
+    /* V2.7 : fin liseré, comme les panneaux de la carte MJ. */
     .card {
-      background: #fefae0;
-      border: 2px solid #8b5e3c;
+      background: var(--panneau);
+      border: 1px solid var(--bord-clair);
       border-radius: 8px;
-      padding: 15px;
+      padding: 13px;
       margin: 10px;
-      box-shadow: 0 2px 4px rgba(139, 94, 60, 0.2);
+      box-shadow: 0 1px 4px rgba(59, 47, 30, .12);
     }
   
     /* ===============================================================
@@ -154,9 +193,9 @@
       max-width: none;
       margin-top: 15px;
       padding: clamp(12px, 2vw, 22px);
-      border: 2px solid #8b5e3c;
+      border: 2px solid var(--bord);
       border-radius: 8px;
-      background: #fff4d6;
+      background: var(--panneau);
       overflow: hidden;
     }
 
@@ -187,9 +226,9 @@
     #mob-management .mob-form-grid textarea {
       font-family: 'Uncial Antiqua', cursive;
       padding: 8px 10px;
-      border: 2px solid #8b5e3c;
+      border: 2px solid var(--bord);
       border-radius: 6px;
-      background: #fefae0;
+      background: var(--champ);
       resize: vertical;
     }
 
@@ -210,11 +249,11 @@
     #mob-management .active-mob-card {
       width: 100%;
       min-width: 0;
-      border: 2px solid #8b5e3c;
+      border: 2px solid var(--bord);
       border-radius: 8px;
       padding: 12px;
       margin: 10px 0;
-      background: #fefae0;
+      background: var(--champ);
       overflow-wrap: anywhere;
     }
 
@@ -275,7 +314,7 @@
       padding: 4px 9px;
       border-radius: 6px;
       font-weight: bold;
-      border: 1px solid #8b5e3c;
+      border: 1px solid var(--bord);
     }
     #mob-management .mob-status.dead { text-decoration: line-through; opacity: 0.8; }
     /* Les commandes des cartes mobs reprennent celles des joueurs : la
@@ -292,31 +331,31 @@
     }
     /* V2.4 — Mobs d'une même rencontre : bloc repliable nommé comme elle. */
     .mobs-rencontre {
-      border: 1px solid #c9a96e; border-left: 5px solid #7d3f3f; border-radius: 8px;
-      padding: 4px 10px 10px; background: #fbf1da;
+      border: 1px solid var(--bord-clair); border-left: 5px solid var(--danger); border-radius: 8px;
+      padding: 4px 10px 10px; background: var(--panneau);
     }
     .mobs-rencontre > summary {
       display: flex; align-items: baseline; gap: 10px; padding: 5px 0;
       cursor: pointer; list-style: none; user-select: none;
     }
     .mobs-rencontre > summary::-webkit-details-marker { display: none; }
-    .mobs-rencontre > summary::before { content: '▾'; display: inline-block; width: 12px; color: #7d3f3f; transition: transform .15s; }
+    .mobs-rencontre > summary::before { content: '▾'; display: inline-block; width: 12px; color: var(--danger); transition: transform .15s; }
     .mobs-rencontre:not([open]) > summary::before { transform: rotate(-90deg); }
-    .mobs-rencontre-nom { font-family: 'Uncial Antiqua', serif; font-size: 1.05em; color: #7d3f3f; }
-    .mobs-rencontre-compte { font-size: .85em; color: #6b5a45; }
+    .mobs-rencontre-nom { font-family: 'Uncial Antiqua', serif; font-size: 1.05em; color: var(--danger); }
+    .mobs-rencontre-compte { font-size: .85em; color: var(--encre-douce); }
     .mobs-rencontre > .mobs-grille { margin-top: 6px; }
     /* V2.6 — Boutons d'un bloc (dans son en-tête), et créatures mortes à part. */
     .mobs-rencontre > summary { flex-wrap: wrap; }
     .mobs-rencontre-actions { margin-left: auto; display: flex; gap: 6px; }
     #mob-management .mobs-rencontre-actions button {
-      margin: 0; padding: 3px 10px; border: 1px solid #8b5e3c; border-radius: 6px;
-      background: #fffdf6; color: #5c3b21; font: 600 .85em 'Segoe UI', system-ui, sans-serif; box-shadow: none; cursor: pointer;
+      margin: 0; padding: 3px 10px; border: 1px solid var(--bord); border-radius: 6px;
+      background: var(--panneau); color: var(--encre-douce); font: 600 .85em 'Segoe UI', system-ui, sans-serif; box-shadow: none; cursor: pointer;
     }
-    #mob-management .mobs-rencontre-actions button:hover { background: #f0e2c4; }
-    #mob-management .mobs-rencontre-actions button.danger { background: #f7e2e2; border-color: #a52a2a; color: #7a2222; }
-    .mobs-rencontre.mobs-mortes { border-left-color: #a99b88; background: #f6f1e6; }
-    .mobs-rencontre.mobs-mortes .mobs-rencontre-nom { color: #6b5a45; }
-    .active-mob-origine { margin: 4px 0 0; font-size: .85em; font-weight: 600; color: #7d3f3f; }
+    #mob-management .mobs-rencontre-actions button:hover { background: var(--actif); }
+    #mob-management .mobs-rencontre-actions button.danger { background: var(--danger-fond); border-color: var(--danger); color: var(--danger); }
+    .mobs-rencontre.mobs-mortes { border-left-color: var(--bord-clair); background: var(--panneau); }
+    .mobs-rencontre.mobs-mortes .mobs-rencontre-nom { color: var(--encre-douce); }
+    .active-mob-origine { margin: 4px 0 0; font-size: .85em; font-weight: 600; color: var(--danger); }
     #mob-management #active-mobs-list .active-mob-card { margin: 0; }
     #mob-management .active-mob-card.dead .stat-bar { opacity: .6; }
     .active-mob-head {
@@ -347,60 +386,60 @@
     .initiative-aide { margin: 0 0 8px; opacity: .85; }
     .initiative-table-wrap { overflow-x: auto; }
     .initiative-table { width: 100%; border-collapse: collapse; }
-    .initiative-table th, .initiative-table td { border-bottom: 1px solid #e0cfa9; padding: 5px 8px; text-align: left; }
-    .initiative-table th { font-size: .85em; color: #6b5135; }
+    .initiative-table th, .initiative-table td { border-bottom: 1px solid var(--bord-clair); padding: 5px 8px; text-align: left; }
+    .initiative-table th { font-size: .85em; color: var(--encre-douce); }
     .initiative-table input[type="number"] { width: 80px; margin: 0; }
     /* Cases à cocher à leur taille (le style général des champs les étirait). */
     .initiative-table input[type="checkbox"] {
       width: 18px; height: 18px; margin: 0; padding: 0; background: none; box-shadow: none; accent-color: #8b5e3c; cursor: pointer;
     }
-    .initiative-table .initiative-mob { color: #7a2222; }
+    .initiative-table .initiative-mob { color: var(--danger); }
     .initiative-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .initiative-actions button, .initiative-ordre button {
-      margin: 0; padding: 7px 14px; border: 1px solid #8b5e3c; border-radius: 6px;
-      background: #fff4d6; color: #5c3b21; font: inherit; cursor: pointer; width: auto; height: auto;
+      margin: 0; padding: 7px 14px; border: 1px solid var(--bord); border-radius: 6px;
+      background: var(--panneau); color: var(--encre-douce); font: inherit; cursor: pointer; width: auto; height: auto;
     }
-    .initiative-actions .initiative-principal { background: #8b5e3c; color: #fefae0; font-weight: 600; }
-    .initiative-actions .initiative-danger { border-color: #8b3e3c; color: #7a2222; background: #f7e2e2; }
+    .initiative-actions .initiative-principal { background: var(--accent); color: var(--sur-accent); font-weight: 600; }
+    .initiative-actions .initiative-danger { border-color: #8b3e3c; color: var(--danger); background: var(--danger-fond); }
     .initiative-round { margin: 0 0 6px; font-size: 1.1em; }
     .initiative-ordre { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 5px; }
     .initiative-ordre li {
       display: flex; align-items: center; gap: 8px; padding: 6px 10px;
-      border: 1px solid #e0cfa9; border-radius: 7px; background: #fffdf6;
+      border: 1px solid var(--bord-clair); border-radius: 7px; background: var(--panneau);
     }
-    .initiative-ordre li.courant { border: 2px solid #8b5e3c; background: #f3e3c8; font-weight: 600; }
+    .initiative-ordre li.courant { border: 2px solid var(--bord); background: var(--actif); font-weight: 600; }
     /* V2.4 : créature morte, sautée par « Suivant ». */
     .initiative-ordre li.hors-jeu { opacity: .55; }
     .initiative-ordre li.hors-jeu .nom { text-decoration: line-through; }
-    .initiative-ordre .valeur { min-width: 34px; text-align: center; font-weight: 700; color: #5c3b21; }
+    .initiative-ordre .valeur { min-width: 34px; text-align: center; font-weight: 700; color: var(--encre-douce); }
     .initiative-ordre .nom { flex: 1; }
-    .initiative-ordre .cache { font-size: .8em; color: #7a2222; }
+    .initiative-ordre .cache { font-size: .8em; color: var(--danger); }
     /* V2.4 — Rencontre d'une créature : étiquette teintée (une teinte par rencontre). */
     .etiquette-rencontre {
       display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 9px;
-      background: var(--teinte, #7d3f3f); color: #fff; font-size: .78em; font-weight: 600;
+      background: var(--teinte, #7d3f3f); color: var(--sur-accent); font-size: .78em; font-weight: 600;
       white-space: nowrap; vertical-align: 1px; text-decoration: none;
     }
     .initiative-ordre button { padding: 3px 8px; font-size: .85em; }
     /* Encoche ⠿ : on la saisit pour déplacer la ligne (souris ou doigt). */
     .poignee {
       display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
-      width: 22px; height: 30px; border-radius: 5px; border: 1px solid #c9b28c; background: #efe4cd;
-      color: #8b5e3c; font-size: 16px; line-height: 1; cursor: grab; user-select: none; touch-action: none;
+      width: 22px; height: 30px; border-radius: 5px; border: 1px solid var(--bord-clair); background: var(--actif);
+      color: var(--bord); font-size: 16px; line-height: 1; cursor: grab; user-select: none; touch-action: none;
     }
-    .poignee:hover { background: #e3d2ad; border-color: #8b5e3c; }
-    .glisse .poignee { cursor: grabbing; background: #8b5e3c; color: #fefae0; }
+    .poignee:hover { background: var(--actif); border-color: var(--bord); }
+    .glisse .poignee { cursor: grabbing; background: var(--accent); color: var(--sur-accent); }
     body.reordonnement { user-select: none; cursor: grabbing; }
     .initiative-ordre li.glisse, .initiative-table tr.glisse { opacity: .5; }
-    .initiative-ordre li.drop-avant { box-shadow: 0 -3px 0 #8b5e3c; }
-    .initiative-ordre li.drop-apres { box-shadow: 0 3px 0 #8b5e3c; }
-    .initiative-table tr.drop-avant > td { box-shadow: inset 0 3px 0 #8b5e3c; }
-    .initiative-table tr.drop-apres > td { box-shadow: inset 0 -3px 0 #8b5e3c; }
+    .initiative-ordre li.drop-avant { box-shadow: 0 -3px 0 var(--bord); }
+    .initiative-ordre li.drop-apres { box-shadow: 0 3px 0 var(--bord); }
+    .initiative-table tr.drop-avant > td { box-shadow: inset 0 3px 0 var(--bord); }
+    .initiative-table tr.drop-apres > td { box-shadow: inset 0 -3px 0 var(--bord); }
     .initiative-table .cellule-poignee { width: 30px; padding-right: 0; }
-    .initiative-ordre-manuel { margin: 8px 0 0; padding: 6px 10px; border-radius: 6px; background: #fff4d6; border: 1px dashed #8b5e3c; }
+    .initiative-ordre-manuel { margin: 8px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panneau); border: 1px dashed var(--bord); }
     .initiative-ordre-manuel button {
-      margin: 0 0 0 8px; padding: 3px 10px; border: 1px solid #8b5e3c; border-radius: 6px;
-      background: #fffdf6; color: #5c3b21; font: inherit; cursor: pointer; width: auto; height: auto;
+      margin: 0 0 0 8px; padding: 3px 10px; border: 1px solid var(--bord); border-radius: 6px;
+      background: var(--panneau); color: var(--encre-douce); font: inherit; cursor: pointer; width: auto; height: auto;
     }
     .initiative-ordre .deplacer { display: inline-flex; gap: 2px; }
     .initiative-ordre .deplacer button { padding: 1px 6px; font-size: .75em; }
@@ -410,13 +449,13 @@
     /* Repos court / long */
     .repos-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin: -6px 0 10px; }
     .repos-actions button, .repos-boutons button {
-      margin: 0; padding: 7px 14px; border: 1px solid #8b5e3c; border-radius: 6px;
-      background: #fff4d6; color: #5c3b21; font: inherit; cursor: pointer; width: auto; height: auto;
+      margin: 0; padding: 7px 14px; border: 1px solid var(--bord); border-radius: 6px;
+      background: var(--panneau); color: var(--encre-douce); font: inherit; cursor: pointer; width: auto; height: auto;
     }
-    .repos-actions button[aria-pressed="true"] { background: #8b5e3c; color: #fefae0; }
+    .repos-actions button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); }
     .repos-panneau {
       text-align: left; margin: 0 0 14px; padding: 12px 14px;
-      border: 2px solid #8b5e3c; border-radius: 10px; background: #fffdf6;
+      border: 2px solid var(--bord); border-radius: 10px; background: var(--panneau);
     }
     .repos-panneau h3 { margin: 0 0 8px; }
     .repos-panneau h4 { margin: 0 0 6px; font-size: .95em; }
@@ -431,16 +470,17 @@
     .repos-joueurs { display: grid; gap: 4px; }
     .repos-joueurs label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
     .repos-joueurs input { width: auto; margin: 0; }
-    .repos-joueurs .a-terre { color: #7a2222; font-size: .85em; }
+    .repos-joueurs .a-terre { color: var(--danger); font-size: .85em; }
     .repos-boutons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .repos-boutons .repos-principal { background: #8b5e3c; color: #fefae0; font-weight: 600; }
+    .repos-boutons .repos-principal { background: var(--accent); color: var(--sur-accent); font-weight: 600; }
     .repos-resultat { margin-top: 8px; }
     .repos-resultat ul { margin: 4px 0 0; padding-left: 18px; }
 
     /* V1.8.1 — Gestion rapide directement dans les cartes joueurs */
+    /* V2.7 : cartes plus compactes, quatre par ligne sur grand écran. */
     #joueurs-list {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
       gap: 12px;
       width: 100%;
     }
@@ -469,7 +509,7 @@
     }
     .gm-etiquette {
       display: flex; align-items: center; justify-content: center;
-      height: 34px; border-radius: 6px; color: #fefae0; font-weight: 700; font-size: 13px;
+      height: 34px; border-radius: 6px; color: var(--sur-accent); font-weight: 700; font-size: 13px;
       text-shadow: 0 1px 1px #00000080;
     }
     .gm-ressource-actions button,
@@ -483,9 +523,9 @@
       border-radius: 6px;
     }
     .gm-ressource-actions input { width: 100%; text-align: center; font-weight: 600; }
-    .gm-ressource-actions .gm-moins { background: #f3dcd8; border: 1px solid #8b3e3c; color: #7a2222; }
+    .gm-ressource-actions .gm-moins { background: var(--danger-fond); border: 1px solid #8b3e3c; color: var(--danger); }
     .gm-ressource-actions .gm-plus { background: #dcebd9; border: 1px solid #3f7d4a; color: #2e5e36; }
-    .gm-ressource-actions .gm-max { background: #fefae0; border: 1px solid #8b5e3c; color: #5c3b21; font-size: 14px; }
+    .gm-ressource-actions .gm-max { background: var(--champ); border: 1px solid var(--bord); color: var(--encre-douce); font-size: 14px; }
     .gm-ressource-actions button:hover { filter: brightness(0.95); }
     .gm-player-card-message {
       margin: 7px 0 0;
@@ -497,11 +537,11 @@
     /* V1.9.1 — notes publiques et séparation des espaces privés */
     .gm-public-notes { margin:20px; }
     .gm-public-note-card {
-      border:1px solid #8b5e3c;
+      border:1px solid var(--bord);
       border-radius:8px;
       padding:10px;
       margin:8px 0;
-      background:#fff8dc;
+      background:var(--panneau);
     }
     .gm-public-note-editor {
       display:grid;
@@ -517,13 +557,13 @@
     .gm-public-note-actions { display:flex; gap:8px; flex-wrap:wrap; }
     .gm-personal-notes {
       margin-top:12px;
-      border-top:1px solid #8b5e3c;
+      border-top:1px solid var(--bord);
       padding-top:10px;
     }
     .gm-personal-notes-view {
       padding:10px;
-      background:#fff8dc;
-      border:1px solid #8b5e3c;
+      background:var(--panneau);
+      border:1px solid var(--bord);
       border-radius:8px;
       white-space:pre-wrap;
       min-height:40px;
@@ -545,6 +585,16 @@
       <a class="mj-cta" href="map.html">🗺️ Ouvrir la carte de jeu</a>
       <div id="choix-ecran"></div>
     </header>
+
+    <!-- V2.7 : sommaire fixé en haut ; chaque section se replie par son titre. -->
+    <nav class="mj-sommaire" aria-label="Sections de la page">
+      <a href="#players-management">👥 Joueurs</a>
+      <a href="#mob-management">👹 Mobs</a>
+      <a href="#initiative-management">⚔️ Initiative</a>
+      <a href="#journal-management">📜 Journal</a>
+      <a href="#session-management">🗂️ Partie</a>
+      <a href="#public-notes-management">📢 Notes</a>
+    </nav>
 
     <!-- Ordre de la page : ce qui sert pendant la partie d'abord
          (joueurs, puis mobs), l'administration ensuite. -->
@@ -683,6 +733,14 @@
       <p id="initiative-statut" class="initiative-statut"></p>
     </section>
 
+    <!-- V2.7 : journal de partie (MJ seulement). -->
+    <section class="card" id="journal-management">
+      <h2>📜 Journal de partie</h2>
+      <p class="journal-aide">Les derniers événements, du plus récent au plus ancien. « ↶ Annuler » remet la valeur d'avant un changement de PV ou de mana.</p>
+      <ol id="journal-liste" class="journal-liste"></ol>
+      <p id="journal-statut" class="initiative-statut" aria-live="polite"></p>
+    </section>
+
     <!-- Administration : deux panneaux courts côte à côte. -->
     <div class="mj-top">
   <section class="card" id="session-management">
@@ -721,6 +779,40 @@
   </div><!-- /.mj-page -->
 
   <script src="navbar.js"></script>
+  <script>
+    // V2.7 — Page MJ plus courte : chaque section se replie par son titre
+    // (état mémorisé dans ce navigateur) ; le sommaire ouvre la section visée.
+    (() => {
+      const CLE = 'arcanesync.mj.sectionsRepliees';
+      let repliees = new Set();
+      try { repliees = new Set(JSON.parse(localStorage.getItem(CLE)) || []); } catch (_) { /* stockage indisponible */ }
+      const basculer = (section, replier) => {
+        section.classList.toggle('repliee', replier);
+        section.querySelector(':scope > h2').setAttribute('aria-expanded', String(!replier));
+        if (replier) repliees.add(section.id); else repliees.delete(section.id);
+        try { localStorage.setItem(CLE, JSON.stringify([...repliees])); } catch (_) { /* stockage indisponible */ }
+      };
+      document.querySelectorAll('.mj-page section.card[id]').forEach(section => {
+        const titre = section.querySelector(':scope > h2');
+        if (!titre) return;
+        titre.classList.add('section-titre');
+        titre.tabIndex = 0;
+        titre.setAttribute('role', 'button');
+        section.classList.toggle('repliee', repliees.has(section.id));
+        titre.setAttribute('aria-expanded', String(!repliees.has(section.id)));
+        titre.addEventListener('click', () => basculer(section, !section.classList.contains('repliee')));
+        titre.addEventListener('keydown', event => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          basculer(section, !section.classList.contains('repliee'));
+        });
+      });
+      document.querySelectorAll('.mj-sommaire a').forEach(lien => lien.addEventListener('click', () => {
+        const section = document.querySelector(lien.getAttribute('href'));
+        if (section?.classList.contains('repliee')) basculer(section, false);
+      }));
+    })();
+  </script>
   <script type="module">
     import { showMJPopup } from './popupmj.js';
 
@@ -767,7 +859,7 @@
       if (duraCurrent === 0) {
         return { 
           etat: "Absence d'armure", 
-          couleur: '#000000',
+          couleur: 'var(--encre)',
           effet: 'Plus aucune protection'
         };
       } else if (duraCurrent >= ((duraMax/3)*2)+1) {
@@ -985,7 +1077,7 @@
             <p>Intox: ${escapeHtml(joueur.intox ?? 0)} / ${Number(joueur?.stats?.constitution) > 0 ? escapeHtml(joueur.stats.constitution) : '—'}</p>
             <p>
               <span style="color: ${armorState.couleur}">${escapeHtml(armorState.etat)}</span><br>
-              <small style="color:#000; font-size:.8em;">${escapeHtml(armorState.effet)}</small>
+              <small style="color:var(--encre); font-size:.8em;">${escapeHtml(armorState.effet)}</small>
             </p>
 
             <details class="gm-personal-notes">
@@ -1471,6 +1563,46 @@
     socket.on('initiativeUpdated', () => chargerInitiative({ garderSaisies: true }));
     // Une créature qui meurt est signalée (et sera sautée) sans attendre le tour suivant.
     socket.on('mobUpdated', () => chargerInitiative({ garderSaisies: true }));
+
+    // ---------------------------------------------------------------
+    // V2.7 — Journal de partie : relu à chaque mise à jour (créature,
+    // personnage, initiative), regroupée par un court délai.
+    // ---------------------------------------------------------------
+    const SOURCES_JOURNAL = { mj: 'MJ', joueur: 'joueur', repos: 'repos', annulation: 'annulation' };
+    async function chargerJournal() {
+      const reponse = await fetch('/api/journal');
+      if (!reponse.ok) return;
+      const entrees = (await reponse.json()).slice(-100).reverse();
+      document.getElementById('journal-liste').innerHTML = entrees.length
+        ? entrees.map(e => {
+          const heure = new Date(e.le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+          const etiquettes = [e.source ? SOURCES_JOURNAL[e.source] : '', e.annulee ? 'annulé' : ''].filter(Boolean)
+            .map(t => `<span class="journal-source">${escapeHtml(t)}</span>`).join('');
+          const bouton = e.type === 'ressource' && !e.annulee
+            ? `<button type="button" data-annuler="${escapeHtml(e.id)}" title="Remettre la valeur d'avant">↶ Annuler</button>` : '';
+          return `<li class="journal-${escapeHtml(e.type)}${e.annulee ? ' annulee' : ''}"><time>${heure}</time>
+            <span class="journal-texte">${escapeHtml(e.texte)}</span>${etiquettes}${bouton}</li>`;
+        }).join('')
+        : '<li class="journal-vide">Rien pour l\'instant : dégâts, soins, statuts et combats apparaîtront ici.</li>';
+    }
+    document.getElementById('journal-liste').addEventListener('click', async event => {
+      const bouton = event.target.closest('[data-annuler]');
+      if (!bouton) return;
+      bouton.disabled = true;
+      const reponse = await fetch(`/api/journal/${encodeURIComponent(bouton.dataset.annuler)}/annuler`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+      }).catch(() => null);
+      const resultat = await reponse?.json().catch(() => ({}));
+      document.getElementById('journal-statut').textContent = reponse?.ok ? '' : (resultat?.message || 'Annulation impossible.');
+      chargerJournal().catch(() => {});
+    });
+    let minuterieJournal = null;
+    const planifierJournal = () => {
+      clearTimeout(minuterieJournal);
+      minuterieJournal = setTimeout(() => chargerJournal().catch(() => {}), 300);
+    };
+    ['mobUpdated', 'sessionPlayerUpdate', 'sessionUpdated', 'initiativeUpdated'].forEach(evenement => socket.on(evenement, planifierJournal));
+    chargerJournal().catch(() => {});
     chargerInitiative();
 
     document.getElementById('public-note-save')?.addEventListener('click', savePublicNoteMJ);

@@ -18,42 +18,42 @@
   const STYLE = `
     .choix-ecran {
       display: inline-flex; align-items: center; white-space: nowrap;
-      border: 2px solid #8b5e3c; border-radius: 8px; overflow: hidden; background: #fff4d6;
+      border: 2px solid var(--bord); border-radius: 8px; overflow: hidden; background: var(--panneau);
       font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px;
     }
-    .choix-ecran span { padding: 0 9px; font-weight: 600; color: #5c3b21; }
+    .choix-ecran span { padding: 0 9px; font-weight: 600; color: var(--encre-douce); }
     .choix-ecran button {
-      margin: 0; padding: 6px 11px; border: 0; border-left: 1px solid #8b5e3c; border-radius: 0;
-      background: transparent; color: #5c3b21; font: inherit; cursor: pointer;
+      margin: 0; padding: 6px 11px; border: 0; border-left: 1px solid var(--bord); border-radius: 0;
+      background: transparent; color: var(--encre-douce); font: inherit; cursor: pointer;
     }
-    .choix-ecran button:hover { background: #f0e2c4; }
-    .choix-ecran button[aria-pressed="true"] { background: #8b5e3c; color: #fefae0; font-weight: 600; }
+    .choix-ecran button:hover { background: var(--actif); }
+    .choix-ecran button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); font-weight: 600; }
     .choix-ecran button.choix-rideau { border-left-width: 3px; }
     .choix-ecran button.choix-rideau[aria-pressed="true"] { background: #3b2f1e; color: #f4d58d; }
     .choix-ecran button.choix-rideau-message { padding: 6px 9px; }
     /* V2.6 — Menu du message du rideau (posé sur la page, sous le bouton ✎). */
     .rideau-menu {
       position: fixed; z-index: 1000; width: min(330px, calc(100vw - 16px)); box-sizing: border-box;
-      padding: 10px 12px 12px; border: 2px solid #8b5e3c; border-radius: 9px; background: #fffdf6;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, .28); color: #3b2f1e;
+      padding: 10px 12px 12px; border: 2px solid var(--bord); border-radius: 9px; background: var(--panneau);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .28); color: var(--encre);
       font: 13px 'Segoe UI', system-ui, sans-serif; text-align: left;
     }
     .rideau-menu[hidden] { display: none; }
-    .rideau-menu strong { display: block; margin-bottom: 6px; color: #5c3b21; }
+    .rideau-menu strong { display: block; margin-bottom: 6px; color: var(--encre-douce); }
     .rideau-modeles { display: grid; gap: 4px; margin-bottom: 8px; }
     .rideau-menu button {
-      margin: 0; padding: 5px 9px; border: 1px solid #c9a96e; border-radius: 6px; background: #fff4d6;
-      color: #3b2f1e; font: inherit; text-align: left; cursor: pointer; box-shadow: none;
+      margin: 0; padding: 5px 9px; border: 1px solid var(--bord-clair); border-radius: 6px; background: var(--panneau);
+      color: var(--encre); font: inherit; text-align: left; cursor: pointer; box-shadow: none;
     }
-    .rideau-menu button:hover { background: #f0e2c4; }
-    .rideau-menu button[aria-pressed="true"] { border-color: #8b5e3c; background: #f3e3c8; font-weight: 600; }
+    .rideau-menu button:hover { background: var(--actif); }
+    .rideau-menu button[aria-pressed="true"] { border-color: var(--bord); background: var(--actif); font-weight: 600; }
     .rideau-menu input {
       width: 100%; box-sizing: border-box; margin: 0 0 8px; padding: 6px 8px;
-      border: 1px solid #8b5e3c; border-radius: 6px; font: inherit; background: #fff;
+      border: 1px solid var(--bord); border-radius: 6px; font: inherit; background: var(--champ);
     }
     .rideau-menu-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
     .rideau-menu-actions button { text-align: center; }
-    .rideau-menu-actions button.principal { background: #8b5e3c; border-color: #8b5e3c; color: #fefae0; font-weight: 600; }`;
+    .rideau-menu-actions button.principal { background: var(--accent); border-color: var(--bord); color: var(--sur-accent); font-weight: 600; }`;
 
   // Messages tout prêts ('' : message par défaut de l'Écran).
   const MESSAGE_PAR_DEFAUT = 'La partie reprend dans un instant…';

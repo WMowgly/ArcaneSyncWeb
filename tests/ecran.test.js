@@ -81,6 +81,15 @@ async function main() {
       `Message du rideau : une ligne, espaces resserrés, enregistré (${JSON.stringify(r.donnees.rideauMessage)}).`);
     r = await appel('POST', '/api/ecran', { rideauMessage: 'x'.repeat(300) }, { mj: true });
     verifier(r.donnees.rideauMessage.length === 120, 'Message du rideau : 120 caractères au plus.');
+    // Thème de l'Écran (V2.7) : choisi par le MJ parmi les thèmes connus.
+    verifier((await appel('GET', '/api/ecran')).donnees.theme === 'parchemin', 'Thème de l\'Écran : Parchemin par défaut.');
+    verifier((await appel('POST', '/api/ecran', { theme: 'nuit' })).statut === 403, 'Thème de l\'Écran : réservé au MJ.');
+    verifier((await appel('POST', '/api/ecran', { theme: 'fluo' }, { mj: true })).statut === 400, 'Thème inconnu refusé.');
+    r = await appel('POST', '/api/ecran', { theme: 'nuit' }, { mj: true });
+    verifier(r.donnees.theme === 'nuit' && JSON.parse(require('fs').readFileSync(bacDonnees.chemin('session.json'), 'utf8')).ecranTheme === 'nuit',
+      'Thème de l\'Écran enregistré dans la partie.');
+    await appel('POST', '/api/ecran', { theme: 'parchemin' }, { mj: true });
+
     r = await appel('POST', '/api/ecran', { rideauMessage: '', rideau: true }, { mj: true });
     verifier(r.donnees.rideauMessage === '' && r.donnees.rideau === true, 'Message remis par défaut et rideau baissé en une demande.');
     await appel('POST', '/api/ecran', { rideau: false }, { mj: true });

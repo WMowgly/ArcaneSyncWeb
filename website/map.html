@@ -10,15 +10,7 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="mj-code.js"></script>
   <style>
-    :root{
-      --parchemin:#fdf6e3;
-      --panneau:#fffaf0;
-      --bord:#8b5e3c;
-      --bord-clair:#d9c8a9;
-      --encre:#3b2f1e;
-      --actif:#e6d9b8;
-      --danger:#9b2c2c;
-    }
+    /* Couleurs : variables du thème (themes.css). */
     *{box-sizing:border-box}
 
     /* Police décorative réservée aux titres : le reste de l'interface
@@ -57,11 +49,11 @@
     .combat-barre{display:flex;align-items:center;gap:6px;align-self:center;flex:0 1 auto;min-width:0;
       padding:3px 6px;border:1px solid #d4af37;border-radius:7px;background:#fff6d9;font-size:12.5px}
     .combat-barre[hidden]{display:none}
-    .combat-round{white-space:nowrap;color:#5c3b21}
+    .combat-round{white-space:nowrap;color:var(--encre-douce)}
     .combat-barre button{margin:0;padding:4px 9px;font-size:12px}
     .combat-barre .combat-actif{font-weight:700;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    #combat-suivant{background:#8b5e3c;border-color:#8b5e3c;color:#fefae0;font-weight:700}
-    #combat-suivant:hover{background:#74492b}
+    #combat-suivant{background:var(--accent);border-color:var(--bord);color:var(--sur-accent);font-weight:700}
+    #combat-suivant:hover{background:var(--accent-fonce)}
     #active-map-name{font-size:12px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     /* V1.13.10 : le bandeau doit etre impossible a manquer — on regarde
        une carte qui n’est PAS celle du MJ, et l’edition est bloquee. */
@@ -72,7 +64,7 @@
     #vue-joueur-barre button{font-size:11px;padding:2px 8px;background:#f5ecd8;
       color:#3c5e8b;border:0;border-radius:8px;cursor:pointer;font-weight:600}
     #map-status{margin-left:auto;font-size:11.5px;padding:3px 10px;border-radius:11px;
-      background:#f1e7d0;border:1px solid var(--bord-clair);white-space:nowrap;
+      background:var(--actif);border:1px solid var(--bord-clair);white-space:nowrap;
       max-width:46ch;overflow:hidden;text-overflow:ellipsis}
 
     .map-layout{
@@ -90,22 +82,22 @@
     .panel+.panel,.panel+details.box,details.box+details.box,details.box+.panel{margin-top:8px}
 
     details.box{background:var(--panneau);border:1px solid var(--bord);border-radius:8px;overflow:hidden}
-    details.box>summary{cursor:pointer;padding:7px 9px;background:#f4ead3;
+    details.box>summary{cursor:pointer;padding:7px 9px;background:var(--panneau);
       font-family:'Uncial Antiqua',cursive;font-size:12.5px;list-style:none;user-select:none}
     details.box>summary::-webkit-details-marker{display:none}
     details.box>summary::before{content:'▸  '}
     details.box[open]>summary::before{content:'▾  '}
-    details.box>summary:hover{background:#efe1c4}
+    details.box>summary:hover{background:var(--panneau)}
     details.box .body{padding:9px;border-top:1px solid var(--bord-clair)}
 
     button,select,input,textarea{
       font-family:inherit;font-size:12px;color:var(--encre);
-      border:1px solid var(--bord);border-radius:5px;padding:5px 7px;background:#fffdf6}
+      border:1px solid var(--bord);border-radius:5px;padding:5px 7px;background:var(--panneau)}
     button{cursor:pointer;white-space:nowrap}
     button:hover:not(:disabled){background:var(--actif)}
     button:disabled{opacity:.45;cursor:not-allowed}
-    button.primary{background:#e9dcbc;font-weight:600}
-    button.danger{background:#f7e2e2;border-color:var(--danger);color:#7a2222}
+    button.primary{background:var(--actif);font-weight:600}
+    button.danger{background:var(--danger-fond);border-color:var(--danger);color:var(--danger)}
     .nuancier{display:flex;gap:6px;flex-wrap:wrap;margin:3px 0 2px}
     .nuancier button{width:24px;height:24px;padding:0;border-radius:50%;
       border:2px solid #fffdf6;box-shadow:0 0 0 1px var(--bord)}
@@ -144,9 +136,9 @@
       box-shadow:0 8px 28px rgba(30,24,14,.4);padding:14px 16px 16px}
     .modal h2{font-size:15px;margin-bottom:2px}
     .modal .modal-sous{font-size:11.5px;opacity:.7;margin:0 0 10px}
-    .modal-res{border:1px solid var(--bord-clair);border-radius:7px;padding:9px;margin-bottom:9px;background:#fffdf6}
+    .modal-res{border:1px solid var(--bord-clair);border-radius:7px;padding:9px;margin-bottom:9px;background:var(--panneau)}
     .modal-res h4{margin:0 0 6px;font-size:12px;font-family:inherit;font-weight:600}
-    .modal-jauge{height:12px;border:1px solid var(--encre);border-radius:3px;background:#fff;overflow:hidden;margin-bottom:6px}
+    .modal-jauge{height:12px;border:1px solid var(--encre);border-radius:3px;background:var(--champ);overflow:hidden;margin-bottom:6px}
     .modal-jauge>div{height:100%;transition:width .2s}
     .modal-pas{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
     .modal-pas button{flex:1 1 0;padding:4px 0;font-size:11px}
@@ -154,7 +146,9 @@
     .modal-actions button{flex:1 1 0;padding:8px 0}
     .statut-liste{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px}
     .statut-pastille{font-size:11px;padding:4px 9px;border-radius:11px}
-    .statut-pastille.actif{background:#f7e2e2;border-color:var(--danger);color:#7a2222;font-weight:600}
+    .statut-duree{display:flex;align-items:center;gap:6px;margin:0 0 9px;font-size:12px;font-weight:400}
+    .statut-duree input{width:80px}
+    .statut-pastille.actif{background:var(--danger-fond);border-color:var(--danger);color:var(--danger);font-weight:600}
     .modal-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:3px 10px;font-size:11px;opacity:.8;margin:0 0 10px}
 
     .canvas-panel{padding:9px;display:flex;flex-direction:column;min-height:0;height:100%}
@@ -167,7 +161,7 @@
     /* Le conteneur prend toute la hauteur restante ; la carte y est
        centrée. Au-delà de l'échelle d'ajustement, c'est lui qui défile. */
     .canvas-wrap{
-      border:1px solid var(--bord);border-radius:6px;background:#fff;
+      border:1px solid var(--bord);border-radius:6px;background:var(--champ);
       flex:1;min-height:0;overflow:auto;touch-action:none;
       display:flex;align-items:center;justify-content:center;
     }
@@ -175,13 +169,13 @@
 
     /* Onglets de la colonne droite */
     .onglets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin-bottom:8px;border-bottom:1px solid var(--bord-clair);padding-bottom:6px}
-    .renc-resume{font-size:11px;color:#5c3b21;margin-top:3px}
+    .renc-resume{font-size:11px;color:var(--encre-douce);margin-top:3px}
     .renc-notes{font-size:10.5px;opacity:.75;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .renc-outils{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
     .renc-outils label.check{margin:0}
     .onglet{flex:1 1 0;padding:5px 2px;font-size:10.5px;text-align:center;overflow:hidden;text-overflow:ellipsis}
     .onglet.actif{background:var(--actif);box-shadow:inset 0 0 0 2px var(--bord);font-weight:600}
-    .best-item{border:1px solid var(--bord-clair);border-radius:6px;padding:6px 7px;background:#fffdf6}
+    .best-item{border:1px solid var(--bord-clair);border-radius:6px;padding:6px 7px;background:var(--panneau)}
     .best-tete{display:flex;align-items:baseline;gap:5px}
     .best-tete strong{font-size:12px;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .best-icone{font-size:15px;flex:0 0 auto}
@@ -196,28 +190,28 @@
     #entity-list{max-height:62vh}
     /* V2.4 — Fiches de la liste « Sur la carte » : nom lisible, jauges PV et
        Mana chiffrées, états en pastilles, boutons nommés. */
-    .entity-item{border:1px solid var(--bord-clair);border-left:4px solid #3f6287;border-radius:6px;padding:6px 8px 7px;background:#fffdf6;font-size:11.5px}
-    .entity-item.mob{border-left-color:#7d3f3f}
-    .entity-item.cache{border-style:dashed;border-left-style:solid;background:#faf6ee}
+    .entity-item{border:1px solid var(--bord-clair);border-left:4px solid #3f6287;border-radius:6px;padding:6px 8px 7px;background:var(--panneau);font-size:11.5px}
+    .entity-item.mob{border-left-color:var(--danger)}
+    .entity-item.cache{border-style:dashed;border-left-style:solid;background:var(--panneau)}
     .entity-item.mort{opacity:.62}
     .entity-item.selection{outline:2px solid #2b4c7e;outline-offset:1px}
     .entity-item.actif{border-color:#d4af37;border-left-color:#d4af37;background:#fff6d9;box-shadow:0 0 0 2px rgba(212,175,55,.35)}
     .entite-tete{display:flex;align-items:baseline;gap:6px}
     .entite-nom{flex:1 1 auto;min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .entity-item.actif .entite-nom::before{content:'▶ ';color:#9a7410}
-    .entite-pos{flex:0 0 auto;font-size:10.5px;color:#7a6650}
+    .entite-pos{flex:0 0 auto;font-size:10.5px;color:var(--encre-douce)}
     .entity-item{min-width:0}
     .jauge{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:5px;margin-top:4px}
-    .jauge-nom{font-size:10.5px;font-weight:700;color:#5c3b21}
-    .jauge-barre{position:relative;height:15px;border:1px solid #8b5e3c;border-radius:8px;background:#e9e2d2;overflow:hidden}
+    .jauge-nom{font-size:10.5px;font-weight:700;color:var(--encre-douce)}
+    .jauge-barre{position:relative;height:15px;border:1px solid var(--bord);border-radius:8px;background:var(--actif);overflow:hidden}
     .jauge-remplie{position:absolute;inset:0 auto 0 0}
     .jauge-mana .jauge-remplie{background:linear-gradient(to right,#3c5e8b,#5485bc)}
-    .jauge-texte{position:absolute;inset:0;text-align:center;line-height:13px;font-size:11px;font-weight:700;color:#fff;
+    .jauge-texte{position:absolute;inset:0;text-align:center;line-height:13px;font-size:11px;font-weight:700;color:var(--sur-accent);
       text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000}
     .entite-etats{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
     .entite-etats .badge{margin:0}
     .badge.etat-statut{background:#efe0f3;color:#5b2d6b}
-    .badge.etat-grave{background:#f7e2e2;color:#7a2222;font-weight:700}
+    .badge.etat-grave{background:var(--danger-fond);color:var(--danger);font-weight:700}
     .entite-actions{display:flex;gap:4px;margin-top:6px}
     .entite-actions button{flex:1 1 0;min-width:0;padding:4px 2px;font-size:11px;overflow:hidden;text-overflow:ellipsis}
     .entite-actions button.icone{flex:0 0 30px}
@@ -229,18 +223,18 @@
     .entity-groupe-corps{display:grid;gap:5px;margin-top:5px}
     .groupe-nom{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     /* V2.4 — Sous-liste d'une rencontre déployée, dans MOB. */
-    .entity-groupe.sous-groupe{min-width:0;padding-left:7px;border-left:2px solid #c9a96e}
-    .sous-groupe > .entity-groupe-titre{margin:2px 0 0;font-size:11.5px;color:#7d3f3f}
+    .entity-groupe.sous-groupe{min-width:0;padding-left:7px;border-left:2px solid var(--bord-clair)}
+    .sous-groupe > .entity-groupe-titre{margin:2px 0 0;font-size:11.5px;color:var(--danger)}
     /* V2.6 — Créatures mortes, rangées à part (repliées par défaut). */
-    .entity-groupe.sous-groupe.mortes{border-left-color:#a99b88}
-    .sous-groupe.mortes > .entity-groupe-titre{color:#6b5a45}
-    .badge.etat-rencontre{background:#f3e6cf;color:#7d3f3f}
+    .entity-groupe.sous-groupe.mortes{border-left-color:var(--bord-clair)}
+    .sous-groupe.mortes > .entity-groupe-titre{color:var(--encre-douce)}
+    .badge.etat-rencontre{background:var(--actif);color:var(--danger)}
     /* Boutons sur une seconde ligne : le nom de la rencontre reste lisible. */
     .sous-groupe > .entity-groupe-titre{flex-wrap:wrap;row-gap:3px}
     .groupe-actions{display:flex;gap:4px;flex:1 0 100%;padding-left:16px}
     .groupe-actions button{margin:0;padding:1px 8px;font-size:10.5px;line-height:1.4}
-    .badge{display:inline-block;padding:1px 6px;border-radius:8px;background:#efe4cd;font-size:10px;margin:0 3px 2px 0}
-    .badge.hidden-badge{background:#f7e2e2;color:#7a2222}
+    .badge{display:inline-block;padding:1px 6px;border-radius:8px;background:var(--actif);font-size:10px;margin:0 3px 2px 0}
+    .badge.hidden-badge{background:var(--danger-fond);color:var(--danger)}
     .empty,#inspector-empty{font-size:11.5px;opacity:.65;margin:0}
 
     #inspector p{margin:0 0 6px}
@@ -1287,7 +1281,9 @@
         if (dejaApplique) {
           await api('DELETE', `${base}/${encodeURIComponent(statutId)}`);
         } else {
-          await api('POST', base, { statutId });
+          // V2.7 : durée facultative en rounds (vide : sans fin).
+          const tours = parseInt(document.getElementById('mod-duree')?.value, 10);
+          await api('POST', base, { statutId, ...(tours > 0 ? { tours } : {}) });
         }
         // La modale est un instantané : on la rouvre sur l'état à jour.
         ouvrirModaleEntite(token.id);
@@ -1359,11 +1355,13 @@
       // Pastilles cliquables des créatures (l'agonie, propre aux
       // personnages, n'est pas proposée).
       const appliques = new Set((entite.statuts || []).map(x => x.id));
+      // V2.7 : durée restante en rounds, à côté du nom (« Poison (2) »).
+      const toursDe = new Map((entite.statuts || []).map(x => [x.id, x.tours]));
       const pastilles = !estMob ? '' : catalogueStatuts
         .filter(cat => cat.id !== 'agonie')
         .map(cat => `<button type="button" class="statut-pastille${appliques.has(cat.id) ? ' actif' : ''}"
                data-statut="${escapeHtml(cat.id)}" data-applique="${appliques.has(cat.id)}"
-               ${cat.id === 'agonie' ? 'disabled title="Automatique à 0 PV"' : ''}>${escapeHtml(cat.nom)}</button>`)
+               ${cat.id === 'agonie' ? 'disabled title="Automatique à 0 PV"' : ''}>${escapeHtml(cat.nom)}${toursDe.get(cat.id) ? ` (${toursDe.get(cat.id)})` : ''}</button>`)
         .join('');
 
       const conteneur = document.getElementById('entity-modal');
@@ -1375,7 +1373,9 @@
             <p class="modal-sous">${estMob ? 'Créature de la partie active' : 'Personnage joueur'}</p>
 
             ${estMob ? `<label style="margin-top:0">Statuts</label>
-            <div class="statut-liste">${pastilles}</div>` : ''}
+            <div class="statut-liste">${pastilles}</div>
+            <label class="statut-duree">Durée d'un statut ajouté :
+              <input id="mod-duree" type="number" min="1" max="99" placeholder="sans fin"> rounds</label>` : ''}
 
             <div class="modal-stats">
               ${statuts ? `<span>${statuts}</span>` : ''}
@@ -2095,7 +2095,7 @@
         const etats = [
           ...(mort ? ['<span class="badge etat-grave">💀 Mort</span>'] : []),
           ...(origine ? [`<span class="badge etat-rencontre">⚔️ ${escapeHtml(origine)}</span>`] : []),
-          ...(entite.statuts || []).map(s => `<span class="badge ${s.id === 'agonie' ? 'etat-grave' : 'etat-statut'}">${escapeHtml(s.nom || s.id)}</span>`),
+          ...(entite.statuts || []).map(s => `<span class="badge ${s.id === 'agonie' ? 'etat-grave' : 'etat-statut'}"${s.tours ? ` title="Encore ${s.tours} round(s)"` : ''}>${escapeHtml(s.nom || s.id)}${s.tours ? ` (${s.tours})` : ''}</span>`),
           ...(token.visibleToPlayers ? [] : ['<span class="badge hidden-badge">🙈 Caché aux joueurs</span>'])
         ];
         const choisi = renderer.state.selectedId === token.id;

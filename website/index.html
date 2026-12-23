@@ -6,7 +6,12 @@
         <title>ArcaneSync</title>
         <link rel="stylesheet" href="style.css"/>
         <link rel="icon" type="image/png" href="img/icon.png">
+        <script src="outils-communs.js"></script>
         <style>
+            /* V2.7 : menu ⚙️ Options (thème) en haut à droite de l'accueil. */
+            .options-accueil { position: absolute; top: 14px; right: 16px; }
+            .options-accueil .options-bouton { color: var(--encre); border-color: var(--bord); }
+            @media (max-width: 600px) { .options-accueil { position: static; align-self: flex-end; } }
             /* Accueil : choix de l'interface, une par rôle à la table. */
             .page-index .choix-interface { text-decoration: none; }
             .page-index .choix-interface button { height: 100%; }
@@ -25,8 +30,8 @@
             .rejoindre {
                 display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px;
                 max-width: min(640px, calc(100vw - 32px)); box-sizing: border-box;
-                margin-top: 10px; padding: 14px 18px; border: 2px solid #8b5e3c; border-radius: 12px;
-                background: #fffdf6; font-family: 'Segoe UI', system-ui, sans-serif;
+                margin-top: 10px; padding: 14px 18px; border: 2px solid var(--bord); border-radius: 12px;
+                background: var(--panneau); font-family: 'Segoe UI', system-ui, sans-serif;
             }
             .rejoindre[hidden] { display: none; }
             .rejoindre-qr { line-height: 0; border-radius: 6px; overflow: hidden; }
@@ -35,12 +40,13 @@
             .rejoindre h2 { margin: 0 0 6px; font-family: 'Uncial Antiqua', cursive; font-size: 20px; font-weight: 400; }
             .rejoindre p { margin: 0 0 8px; font-size: 14px; }
             .rejoindre-adresse { font-size: 22px !important; font-weight: 700; overflow-wrap: anywhere; }
-            .rejoindre-adresse a { color: #5c3b21; }
+            .rejoindre-adresse a { color: var(--encre-douce); }
             .rejoindre select { font: inherit; font-size: 14px; padding: 3px 6px; max-width: 100%; }
             .rejoindre small { display: block; opacity: .75; }
         </style>
     </head>
     <body class="page-index">
+        <div class="options-accueil" id="options-accueil"></div>
         <h1>ArcaneSync</h1>
         <p>Choisissez votre interface</p>
         <div class="button-container">
@@ -128,6 +134,9 @@
                     if (lien.dataset.interface === 'mj') location.href = lien.href;
                 });
             });
+
+            // Thème de cet appareil (celui de l'Écran se règle depuis les pages MJ).
+            window.ArcaneOutils.monterOptions(document.getElementById('options-accueil'));
 
             document.getElementById('changer-code-mj').addEventListener('click', event => {
                 event.preventDefault();

@@ -1,6 +1,6 @@
 {
   "id": "session_active",
-  "lastSaved": "2026-11-11T16:54:33.692Z",
+  "lastSaved": "2026-12-23T16:30:58.930Z",
   "players": {
     "char_d2721b53731f417da61f2709b44f684b": {
       "id": "char_d2721b53731f417da61f2709b44f684b",
@@ -40,7 +40,7 @@
         "chance": 0,
         "intelligence": 0
       },
-      "lastSaved": "2026-11-02T12:41:01.439Z",
+      "lastSaved": "2026-12-23T16:30:58.929Z",
       "personalNotes": "",
       "privateMessages": [
         {
@@ -1087,6 +1087,7 @@
   "ecranSuivreActif": false,
   "ecranRideau": false,
   "ecranRideauMessage": "🎲 Le MJ prépare la suite…",
+  "ecranTheme": "nuit",
   "initiative": {
     "actif": false,
     "round": 1,
@@ -1122,5 +1123,67 @@
         "valeur": 0
       }
     }
-  }
+  },
+  "journal": [
+    {
+      "id": "e536bb45-4fe9-4c88-94d2-90beb06bca5d",
+      "le": "2026-12-23T16:30:49.771Z",
+      "type": "ressource",
+      "ressource": "hp",
+      "cible": {
+        "kind": "player",
+        "id": "char_d2721b53731f417da61f2709b44f684b",
+        "nom": "Jayce"
+      },
+      "avant": 28,
+      "apres": 27,
+      "source": "joueur",
+      "texte": "Jayce : PV 28 → 27 (−1)"
+    },
+    {
+      "id": "530c09d2-0ce9-4f1e-8a7b-60da16a6706e",
+      "le": "2026-12-23T16:30:50.426Z",
+      "type": "ressource",
+      "ressource": "hp",
+      "cible": {
+        "kind": "player",
+        "id": "char_d2721b53731f417da61f2709b44f684b",
+        "nom": "Jayce"
+      },
+      "avant": 27,
+      "apres": 28,
+      "source": "joueur",
+      "texte": "Jayce : PV 27 → 28 (+1)"
+    },
+    {
+      "id": "de347486-fcc5-4c0e-9cd4-0a2b4d7f0b01",
+      "le": "2026-12-23T16:30:57.203Z",
+      "type": "ressource",
+      "ressource": "hp",
+      "cible": {
+        "kind": "player",
+        "id": "char_d2721b53731f417da61f2709b44f684b",
+        "nom": "Jayce"
+      },
+      "avant": 28,
+      "apres": 27,
+      "source": "mj",
+      "texte": "Jayce : PV 28 → 27 (−1)"
+    },
+    {
+      "id": "b5b484c3-c8f7-4f3d-ad01-f48d33750d78",
+      "le": "2026-12-23T16:30:58.929Z",
+      "type": "ressource",
+      "ressource": "hp",
+      "cible": {
+        "kind": "player",
+        "id": "char_d2721b53731f417da61f2709b44f684b",
+        "nom": "Jayce"
+      },
+      "avant": 27,
+      "apres": 28,
+      "source": "mj",
+      "texte": "Jayce : PV 27 → 28 (+1)"
+    }
+  ]
 }

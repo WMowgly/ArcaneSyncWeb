@@ -37,7 +37,9 @@ const {
   setEcranReglages,
   getReglesRepos,
   setReglesRepos,
-  appliquerRepos
+  appliquerRepos,
+  getJournal,
+  annulerEntreeJournal
 } = require('../session');
 const { roleDepuisRequete, refuserSiPasMj, sansDonneesPrivees } = require('./acces');
 const { emitMapState } = require('./diffusion-carte');
@@ -184,6 +186,32 @@ app.delete('/api/session/public-notes/:id',(req,res)=>{
 // ------------------------------------------------------------------
 // ÉCRAN PARTAGÉ : le MJ choisit ce qu'il affiche (carte ou tableau blanc).
 // ------------------------------------------------------------------
+
+// V2.7 — Journal de partie : lecture et annulation d'un changement de PV ou
+// de mana, réservées au MJ. Les pages suivent les signaux habituels
+// (mobUpdated, sessionPlayerUpdate, initiativeUpdated) pour le relire.
+app.get('/api/journal', (req, res) => {
+  if (refuserSiPasMj(req, res)) return;
+  res.json(getJournal());
+});
+
+app.post('/api/journal/:id/annuler', (req, res) => {
+  if (refuserSiPasMj(req, res)) return;
+  const resultat = annulerEntreeJournal(req.params.id);
+  if (!resultat.success) return res.status(resultat.introuvable ? 404 : 400).json({ message: resultat.message });
+  const { kind, id } = resultat.cible;
+  if (kind === 'player') {
+    const joueurSession = sansDonneesPrivees(getSessionPlayerById(id));
+    io.emit('sessionPlayerUpdate', { type: 'update', player: joueurSession?.nom, playerId: id, session: joueurSession, source: 'mj' });
+    io.emit('sessionUpdated', { type: 'playerUpdate', playerId: id });
+  } else {
+    io.emit('mobUpdated', { type: 'updated', mobId: id });
+  }
+  io.emit('sceneUpdated');
+  emitMapState();
+  res.json({ message: 'Changement annulé.' });
+});
+
 app.get('/api/ecran', (req, res) => {
   res.json({ vue: getEcranVue(), ...getEcranReglages() });
 });
@@ -195,7 +223,7 @@ app.post('/api/ecran', (req, res) => {
   if (refuserSiPasMj(req, res)) return;
   const { vue, ...reste } = req.body || {};
   const partiel = {};
-  ['masquerMorts', 'groupe', 'cadrage', 'suivreActif', 'rideau', 'rideauMessage'].forEach(cle => {
+  ['masquerMorts', 'groupe', 'cadrage', 'suivreActif', 'rideau', 'rideauMessage', 'theme'].forEach(cle => {
     if (reste[cle] !== undefined) partiel[cle] = reste[cle];
   });
   if (vue === undefined && !Object.keys(partiel).length) {
@@ -478,7 +506,7 @@ app.post('/api/session/player', (req, res) => {
   }
 
   // 2) Puis l'état de jeu, borné par les maximums de la fiche.
-  if (!sauvegarderEtatSession(id, etat)) {
+  if (!sauvegarderEtatSession(id, etat, roleDepuisRequete(req) === 'mj' ? 'mj' : 'joueur')) {
     return res.status(500).json({
       message: "Impossible de sauvegarder l'état de session."
     });
