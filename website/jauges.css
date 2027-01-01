@@ -1,0 +1,15 @@
+/* jauges.css — V2.8 : jauges de PV et de mana (ArcaneOutils.jauge).
+   Un trait tous les 10 points. La vie bonus s'ajoute au bout de la jauge, à la
+   même échelle : elle part avant les vrais PV. */
+:root { --vie-bonus: #7b4a86; }
+:root[data-theme="nuit"], :root[data-theme="steampunk"] { --vie-bonus: #b48cc8; }
+.jauge { --angle: 90deg; --trait: 2px; display: flex; gap: var(--trait); width: 100%; height: 10px; }
+.jauge > span, .jauge i { background: linear-gradient(var(--angle), var(--fond) var(--trait), transparent 0), repeating-linear-gradient(var(--angle), var(--trait-couleur) 0 var(--trait), var(--fond) var(--trait) var(--pas)); }
+.jauge > span { --trait-couleur: var(--encre-douce); position: relative; flex: var(--max, 1) 1 0; overflow: hidden; --fond: var(--piste); }
+.jauge i { --trait-couleur: var(--parchemin); position: absolute; inset: 0; --fond: var(--jauge-couleur, var(--pv)); clip-path: inset(0 calc(100% - var(--part)) 0 0); transition: clip-path .4s ease; }
+.jauge.mana i { --fond: var(--mana); }
+.jauge > .jauge-bonus { --trait-couleur: var(--parchemin); flex: var(--bonus) 1 0; min-width: 3px; --fond: var(--vie-bonus); }
+.jauge.verticale { --angle: 0deg; flex-direction: column-reverse; }
+.jauge.verticale i { clip-path: inset(calc(100% - var(--part)) 0 0 0); }
+.vie-bonus { color: var(--vie-bonus); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .jauge i { transition: none; } }

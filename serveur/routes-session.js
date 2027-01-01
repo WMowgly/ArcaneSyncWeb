@@ -43,7 +43,7 @@ const {
 } = require('../session');
 const { roleDepuisRequete, refuserSiPasMj, sansDonneesPrivees } = require('./acces');
 const { emitMapState } = require('./diffusion-carte');
-const { separerDefinitionEtEtat } = require('../etat-personnage');
+const { variationValide, separerDefinitionEtEtat } = require('../etat-personnage');
 
 const app = express.Router();
 let io = null;
@@ -473,6 +473,10 @@ app.post('/api/session/player', (req, res) => {
   if (nouvellesDonnees.mana !== undefined &&
       (typeof nouvellesDonnees.mana !== 'object' || Array.isArray(nouvellesDonnees.mana))) {
     return res.status(400).json({ message: 'Le Mana du joueur est invalide.' });
+  }
+
+  if (!variationValide(nouvellesDonnees.hp) || !variationValide(nouvellesDonnees.mana)) {
+    return res.status(400).json({ message: 'Dégâts, soin ou mana : un nombre entier.' });
   }
 
   if (nouvellesDonnees.armure !== undefined &&

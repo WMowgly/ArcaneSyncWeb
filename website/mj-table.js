@@ -88,21 +88,21 @@ function ressource(c, cle) {
 
 function jauge(c, cle, nom) {
   const { max, actuel } = ressource(c, cle);
+  const bonus = cle === 'hp' ? nombre(c.fiche.bonus_vie) : 0;
   const visee = (cibles.get(c.cle) || 'hp') === cle;
   return `<button type="button" class="rang-jauge ${cle}${cle === 'hp' && max && actuel / max < .35 ? ' bas' : ''}" data-cible="${cle}" aria-pressed="${visee}"
-    title="− et + changent ${cle === 'hp' ? 'les PV' : 'le mana'}"><span>${nom}</span><b>${actuel} / ${max}</b>
-    <i><i style="width:${max ? actuel / max * 100 : 0}%"></i></i></button>`;
+    title="− et + changent ${cle === 'hp' ? 'les PV' : 'le mana'}"><span>${nom}</span><b>${actuel}${bonus ? `<span class="vie-bonus"> +${bonus}</span>` : ''}/${max}</b>
+    ${ArcaneOutils.jauge({ actuel, max, bonus, classe: cle })}</button>`;
 }
 
 function rang(c, { valeur = null, courant = false } = {}) {
   const f = c.fiche, mort = c.kind === 'mob' && estMort(f);
-  const note = [courant ? 'C\'est son tour' : '', mort ? 'Mort' : '', c.kind === 'player' && ressource(c, 'hp').actuel === 0 && ressource(c, 'hp').max ? 'À terre' : '',
-    c.kind === 'player' && nombre(f.bonus_vie) ? `Vie bonus : ${nombre(f.bonus_vie)}` : ''].filter(Boolean).join(', ');
+  const note = [courant ? 'C\'est son tour' : '', mort ? 'Mort' : '', c.kind === 'player' && ressource(c, 'hp').actuel === 0 && ressource(c, 'hp').max ? 'À terre' : ''].filter(Boolean).join(', ');
   const nom = c.cle === choisi ? 'aria-pressed="true"' : 'aria-pressed="false"';
   return `<li class="rang ${c.kind === 'mob' ? 'adversaire' : ''}${mort ? ' mort' : ''}${courant ? ' courant' : ''}" data-cle="${e(c.cle)}">
     ${valeur === null ? '' : `<span class="rang-valeur">${valeur}</span>`}
     <div class="rang-nom"><button type="button" data-seuils ${nom} title="Voir ses seuils">${e(f.nom)}</button>${note ? `<small>${note}</small>` : ''}
-      ${c.kind === 'mob' && !mort ? '<button type="button" class="rang-reserve" data-reserve="1" title="Le retirer du combat sans le supprimer : la télé ne le compte plus">Mettre en réserve</button>' : ''}</div>
+      ${c.kind === 'mob' && !mort ? '<button type="button" class="rang-reserve" data-reserve="1" title="Le retirer du combat sans le supprimer">Mettre en réserve</button>' : ''}</div>
     ${jauge(c, 'hp', 'PV')}${jauge(c, 'mana', 'Mana')}
     <div class="rang-commandes">
       <input type="number" min="1" max="9999" inputmode="numeric" value="${quantites.get(c.cle) ?? 1}" aria-label="Quantité pour ${e(f.nom)}">
@@ -143,7 +143,7 @@ function dessinerCombat() {
     html = liste(rangs, 'Personne dans l\'ordre du tour.') + (restants.length ? `<h3>Hors de l'ordre du tour</h3>${liste(restants.map(c => rang(c)))}` : '');
   } else html = separees(enJeu);
 
-  html += reserve.length ? `<details class="combat-reserve" ${reserveOuverte ? 'open' : ''}><summary>En réserve, pas comptés sur la télé (${reserve.length})</summary>
+  html += reserve.length ? `<details class="combat-reserve" ${reserveOuverte ? 'open' : ''}><summary>En réserve, hors du combat (${reserve.length})</summary>
     <ul>${reserve.map(c => `<li data-cle="${e(c.cle)}"><span>${e(c.fiche.nom)}</span><span class="doux">${ressource(c, 'hp').actuel} / ${ressource(c, 'hp').max} PV</span>
       <button type="button" data-reserve="0">Faire entrer</button></li>`).join('')}</ul></details>` : '';
   zone.innerHTML = html;
@@ -188,16 +188,19 @@ function dessinerJournal() {
     : '<li class="combat-vide">Rien pour l\'instant.</li>';
 }
 
-/** − et + : la valeur vient d'être lue, le serveur la borne de nouveau. */
+/** − et + : le serveur reçoit la variation et retire la vie bonus en premier. */
 async function changer(c, sens, quantite) {
   const cle = cibles.get(c.cle) || 'hp';
   const { max, actuel } = ressource(c, cle);
-  const current = Math.max(0, Math.min(max, actuel + sens * quantite));
-  if (current === actuel) return;
-  c.fiche[cle] = { ...c.fiche[cle], current };   // deux clics rapides s'additionnent
+  const variation = sens * Math.round(quantite);
+  const avant = { actuel, max, bonus: cle === 'hp' ? nombre(c.fiche.bonus_vie) : 0 };
+  const apres = ArcaneOutils.varier(avant, variation);
+  if (apres.actuel === avant.actuel && apres.bonus === avant.bonus) return;
+  c.fiche[cle] = { ...c.fiche[cle], current: apres.actuel };   // deux clics rapides s'additionnent
+  if (cle === 'hp') c.fiche.bonus_vie = apres.bonus;
   dessinerCombat();
-  if (c.kind === 'player') await appel('POST', '/api/session/player', { id: c.fiche.id, nouvellesDonnees: { [cle]: { current } } });
-  else await appel('PUT', `/api/mobs/${encodeURIComponent(c.fiche.id)}`, { [cle]: { current } });
+  if (c.kind === 'player') await appel('POST', '/api/session/player', { id: c.fiche.id, nouvellesDonnees: { [cle]: { variation } } });
+  else await appel('PUT', `/api/mobs/${encodeURIComponent(c.fiche.id)}`, { [cle]: { variation } });
 }
 
 $('combat-listes').addEventListener('input', event => {
@@ -236,7 +239,7 @@ $('combat-journal').addEventListener('click', event => {
   if (annuler) essayer(() => appel('POST', `/api/journal/${encodeURIComponent(annuler)}/annuler`));
 });
 $('combat-terminer').addEventListener('click', () => {
-  if (!confirm('Terminer le combat ?\n\nLes créatures mortes sont retirées, les autres passent en réserve. La télé n\'affiche plus d\'adversaire.')) return;
+  if (!confirm('Terminer le combat ?\n\nLes créatures mortes sont retirées, les autres passent en réserve.')) return;
   essayer(async () => { await appel('POST', '/api/combat/terminer'); await charger(); });
 });
 
@@ -314,7 +317,7 @@ function dessinerCampement(c) {
     <div><h3>Améliorations communes</h3>${cases('communes', c.ameliorations.communes)}
       <h3>Améliorations de classe</h3><p class="doux">Actives seulement au camp principal.</p>${cases('classes', c.ameliorations.classes) || '<p class="combat-vide">Aucune pour les classes du groupe.</p>'}</div>
     <div><h3>Confiance du groupe</h3>${c.niveaux.map(n => `<div class="camp-rang${n.atteint ? '' : ' a-venir'}${n.actuel ? ' actuel' : ''}"><b class="camp-chiffre">${n.chiffre}</b><div><b>${e(n.nom)}</b>
-        ${n.choix.length ? `<div class="camp-choix">${n.choix.map(x => `<button type="button" data-niveau="${n.niveau}" data-choix="${x.id}" aria-pressed="${x.pris}" ${n.atteint ? '' : 'disabled'}>${e(x.nom)}</button>`).join('')}</div>`
+        ${n.choix.length ? `<div class="camp-choix">${n.choix.map(x => `<button type="button" data-niveau="${n.niveau}" data-choix="${x.id}" aria-pressed="${x.pris}" ${n.atteint ? '' : 'disabled'}>${e(x.nom)}<small>${e(x.effet)}</small></button>`).join('')}</div>`
           : '<span class="doux">Pas encore d\'amélioration de groupe</span>'}</div></div>`).join('')}
       <div class="camp-niveaux">${suivant ? `<button type="button" data-confiance="${suivant.niveau}">Passer au niveau ${suivant.chiffre}</button>` : ''}
         ${precedent ? `<button type="button" data-confiance="${precedent.niveau}">Revenir au niveau ${precedent.chiffre}</button>` : ''}</div></div>

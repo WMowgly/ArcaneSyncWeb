@@ -11,13 +11,11 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 .doux { color: var(--encre-douce); }
 .tele { display: flex; flex-direction: column; gap: 3.4rem; width: 192rem; height: 108rem; margin: 0 auto; padding: 4.4rem 6rem 3rem; }
 
-/* --- En-tête : la vue, les adversaires, le stress --------------------------- */
+/* --- En-tête : la vue, le stress --------------------------- */
 .tele-tete { display: flex; align-items: center; gap: 6rem; height: 8.4rem; }
 .tele-vues { display: flex; gap: 4rem; }
 .tele-vues span { padding-bottom: .6rem; border-bottom: .5rem solid transparent; color: var(--encre-douce); font: 700 4.6rem/1.2 var(--police-titre); }
 .tele-vues [aria-current] { border-color: var(--tour); color: var(--encre); }
-.tele-adversaires { display: flex; align-items: center; gap: 1.8rem; padding-left: 6rem; border-left: 1px solid var(--bord); font-weight: 600; font-size: 3.2rem; line-height: 1.15; }
-.tele-adversaires b { font: 700 9.2rem/.9 var(--police-titre); }
 .tele-stress { display: flex; align-items: center; gap: 2.8rem; margin-left: auto; text-align: right; }
 .tele-stress b { display: block; font: 700 3.4rem/1.25 var(--police-titre); }
 .tele-stress span { display: block; font-size: 2.8rem; }
@@ -33,18 +31,19 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 .tele-nom h2 { overflow: hidden; font-size: 3.8rem; text-overflow: ellipsis; white-space: nowrap; }
 .tele-nom p { margin-top: .6rem; font-size: 2.8rem; }
 .tele-vie { display: flex; gap: 1.4rem; }
-.tele-jauge { display: flex; align-items: flex-end; flex: none; height: 28.6rem; background: var(--piste); }
-.tele-jauge i { width: 100%; transition: height .6s ease; }
-.tele-jauge.pv { width: 13rem; }
-.tele-jauge.mana { width: 4rem; }
-.tele-jauge.mana i { background: var(--mana); }
-.pv-bon i { background: var(--reussite); } .pv-moyen i { background: var(--tour); } .pv-bas i { background: var(--pv); }
+.tele-vie .jauge { --trait: .4rem; flex: none; width: 13rem; height: 28.6rem; }
+.tele-vie .jauge.mana { width: 5rem; }
+.pv-bon { --jauge-couleur: var(--reussite); } .pv-moyen { --jauge-couleur: var(--tour); } .pv-bas { --jauge-couleur: var(--pv); }
 .tele-chiffres { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding-left: 1.4rem; white-space: nowrap; }
 .tele-etat { font-weight: 700; font-size: 4.2rem; line-height: 1.2; }
 .pv-bon .tele-etat { color: var(--reussite); } .pv-moyen .tele-etat { color: var(--moyen); } .pv-bas .tele-etat { color: var(--danger); }
-.tele-pv { font: 700 14.4rem/1 var(--police-titre); }
-.pv-bas .tele-pv { color: var(--danger); }
-.tele-mana b { color: var(--mana-texte, var(--mana)); font: 700 5rem/1 var(--police-titre); }
+.tele-pv, .tele-mana { display: flex; align-items: baseline; gap: .5rem; font: 700 4rem/1 var(--police-titre); }
+.tele-pv b { font-size: 11.6rem; line-height: 1.15; }
+.tele-pv .vie-bonus { font-size: 5rem; }
+.tele-pv span:last-child, .tele-mana span { color: var(--encre-douce); }
+.pv-bas .tele-pv b { color: var(--danger); }
+.tele-mana { font-size: 3.2rem; }
+.tele-mana b { color: var(--mana-texte, var(--mana)); font-size: 5rem; }
 :root[data-theme="nuit"] { --mana-texte: #6a9fc4; --mana: #6a9fc4; }
 :root[data-theme="steampunk"] { --mana-texte: #6fa3c8; }
 
@@ -55,7 +54,7 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 .tele-armure > div { min-width: 0; }
 .tele-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.8rem; margin: 1.2rem 0 0; font-size: 2.8rem; }
 .tele-stats div { display: flex; justify-content: space-between; gap: .6rem; padding: .4rem 0; border-bottom: 1px solid var(--bord-clair); }
-.tele-stats div:nth-child(-n+2) { border-bottom: 2px solid var(--bord); }
+.tele-stats div:first-child { grid-column: 1 / -1; border-bottom: 2px solid var(--bord); }
 .tele-stats dt { color: var(--encre-douce); white-space: nowrap; }
 .tele-stats dd { margin: 0; font-weight: 700; white-space: nowrap; }
 
@@ -63,9 +62,11 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 .serre { column-gap: 2.6rem; }
 .serre .tele-joueur { padding-right: 2.6rem; }
 .serre .tele-nom h2 { font-size: 3.4rem; }
-.serre .tele-jauge.pv { width: 7.6rem; } .serre .tele-jauge.mana { width: 2.6rem; }
+.serre .tele-vie { gap: 1rem; } .serre .tele-vie .jauge { width: 7rem; } .serre .tele-vie .jauge.mana { width: 2.8rem; }
+.serre .tele-chiffres { padding-left: .8rem; }
 .serre .tele-etat { font-size: 3.4rem; }
-.serre .tele-pv { font-size: 11.2rem; line-height: 1.05; }
+.serre .tele-pv { gap: .3rem; font-size: 3.2rem; } .serre .tele-pv b { font-size: 8.4rem; } .serre .tele-pv .vie-bonus { font-size: 3.8rem; }
+.serre .tele-mana { font-size: 2.8rem; } .serre .tele-mana b { font-size: 4.2rem; }
 .serre .tele-armure { gap: 1.2rem; }
 .serre .tele-armure .armure-dessin { height: 13.6rem; }
 .serre .tele-armure .stade { font-size: 2.8rem; line-height: 3.2rem; }
@@ -75,22 +76,27 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 .tele-vide { font-size: 3.6rem; }
 
 /* --- Campement ------------------------------------------------------------------ */
-.tele-campement { flex: 1; min-height: 0; display: grid; grid-template-columns: 47rem minmax(0, 1fr) 44rem; column-gap: 7rem; }
-.tele-campement h2 { margin-bottom: 1.6rem; font-size: 3.4rem; }
-.camp-niveau { display: flex; align-items: center; gap: 2.2rem; min-height: 10rem; padding: 0 1.8rem; border-top: 1px solid var(--bord-clair); font-size: 2.8rem; line-height: 1.25; }
-.camp-niveau > b { width: 5.8rem; font: 700 4.2rem/1 var(--police-titre); }
+.tele-campement { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 60rem; column-gap: 4.4rem; font-size: 2.8rem; line-height: 1.15; }
+.tele-campement h2 { margin-bottom: 1rem; font-size: 3.4rem; }
+.camp-niveau { display: flex; gap: 1.6rem; padding: 1rem 1.6rem 1.1rem; border-top: 1px solid var(--bord-clair); }
+.camp-niveau > b { width: 5.4rem; font: 700 4.2rem/1 var(--police-titre); }
+.camp-niveau > div { flex: 1; min-width: 0; }
 .camp-niveau strong { display: block; font-size: 3.2rem; line-height: 1.2; }
-.camp-niveau.a-venir { color: var(--encre-douce); } .camp-niveau.a-venir strong { font-weight: 400; }
-.camp-niveau.actuel { min-height: 13.2rem; background: var(--tour); color: #17130f; }
-.camp-niveau.atteint:not(.actuel) span { color: var(--encre-douce); }
-.camp-amelioration { display: flex; align-items: baseline; gap: 2rem; padding: 1.2rem 0; border-top: 1px solid var(--bord-clair); color: var(--encre-douce); font-size: 2.8rem; line-height: 1.25; }
-.camp-amelioration p { flex: 1; } .camp-amelioration strong { display: block; font-size: 3.2rem; line-height: 1.2; }
+.camp-niveau em { color: var(--moyen); font-weight: 600; font-size: 2.8rem; font-style: normal; }
+.camp-niveau.a-venir { color: var(--encre-douce); }
+.camp-niveau.actuel { box-shadow: inset .8rem 0 0 var(--tour); background: var(--tour-fond); }
+.camp-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem; margin-top: .4rem; }
+.camp-options p { padding-left: 1.2rem; border-left: .4rem solid transparent; }
+.camp-options b { display: block; }
+.camp-options .pris { border-color: var(--reussite); } .camp-options .pris b { color: var(--reussite); }
+.camp-options .ecarte { color: var(--encre-douce); opacity: .85; }
+.camp-amelioration { display: flex; align-items: center; gap: 1.6rem; margin-bottom: .5rem; padding: .7rem 1.4rem; border-left: .6rem solid var(--bord-clair); color: var(--encre-douce); }
+.camp-amelioration p { flex: 1; } .camp-amelioration strong { display: block; font-size: 3rem; line-height: 1.2; }
+.camp-amelioration strong span { font-weight: 400; font-size: 2.8rem; }
 .camp-amelioration > b { white-space: nowrap; }
-.camp-amelioration.en-place strong { color: var(--encre); } .camp-amelioration.en-place > b { color: var(--reussite); }
-.camp-reveil { padding: 1.5rem 0; border-top: 1px solid var(--bord-clair); font-size: 2.8rem; }
-.camp-reveil strong { display: block; font: 700 3.4rem/1.2 var(--police-titre); }
-.camp-repos { margin-top: 2.4rem; }
-.camp-serre .camp-amelioration { padding: .8rem 0; }
+.camp-amelioration.en-place { border-color: var(--reussite); background: var(--reussite-fond); color: var(--encre); }
+.camp-amelioration.en-place strong, .camp-amelioration.en-place > b { color: var(--reussite); }
+.camp-amelioration + h2 { margin-top: 2.2rem; } .camp-note { margin-bottom: .8rem; }
 
 /* --- Rideau ------------------------------------------------------------------------- */
 .tele-rideau { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3rem; padding: 0 12rem; text-align: center;
@@ -101,4 +107,3 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 .tele-coupure { position: fixed; right: 3rem; bottom: 2.4rem; z-index: 5; padding: 1rem 2.4rem; background: var(--danger-fond); color: var(--danger); font-weight: 600; font-size: 2.8rem; }
 .tele-retour { position: fixed; left: 2rem; bottom: 2rem; z-index: 6; padding: 8px 16px; border: 1px solid var(--bord); border-radius: 6px; background: var(--panneau); color: var(--encre); font-size: 18px; text-decoration: none; opacity: 0; transition: opacity .2s; }
 .souris .tele-retour, .tele-retour:focus { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .tele-jauge i { transition: none; } }

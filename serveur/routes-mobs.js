@@ -30,6 +30,7 @@ const {
 } = require('../mob');
 const { refuserSiPasMj } = require('./acces');
 const { emitMapState } = require('./diffusion-carte');
+const { appliquerVariations, variationValide } = require('../etat-personnage');
 
 const app = express.Router();
 let io = null;
@@ -106,7 +107,8 @@ app.put('/api/mobs/:id', (req, res) => {
     const current = getSessionMobById(req.params.id);
     if (!current) return res.status(404).json({ message: 'Mob introuvable dans la partie active.' });
 
-    const requested = req.body || {};
+    if (!variationValide(req.body?.hp) || !variationValide(req.body?.mana)) return res.status(400).json({ message: 'Dégâts, soin ou mana : un nombre entier.' });
+    const requested = appliquerVariations(current, req.body || {});
     const merged = {
       ...current,
       ...requested,

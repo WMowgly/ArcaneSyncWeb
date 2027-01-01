@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css"/>
   <script src="/socket.io/socket.io.js"></script>
   <link rel="stylesheet" href="jets.css"/>
+  <link rel="stylesheet" href="jauges.css"/>
   <link rel="stylesheet" href="armures.css"/>
   <link rel="stylesheet" href="jeu.css"/>
   <script src="fonctions.js"></script>
@@ -24,12 +25,10 @@
     <div class="jeu-identite"><h1 id="jeu-nom">Personnage</h1><span id="jeu-classe"></span></div>
     <div class="jeu-rapide">
       <button type="button" class="ressource" data-ressource="hp" aria-haspopup="dialog">
-        <span class="ressource-nom">PV</span><span class="ressource-texte">– / –</span>
-        <span class="ressource-jauge"><span class="ressource-remplie"></span></span>
+        <span class="ressource-nom">PV</span><span class="ressource-texte">–/–</span><span class="ressource-jauge"></span>
       </button>
       <button type="button" class="ressource" data-ressource="mana" aria-haspopup="dialog">
-        <span class="ressource-nom">Mana</span><span class="ressource-texte">– / –</span>
-        <span class="ressource-jauge"><span class="ressource-remplie"></span></span>
+        <span class="ressource-nom">Mana</span><span class="ressource-texte">–/–</span><span class="ressource-jauge"></span>
       </button>
     </div>
     <p id="etat-enregistrement" class="etat-enregistrement" aria-live="polite"></p>
@@ -188,17 +187,19 @@
     const pave = { cle: 'hp', texte: '' };
     const maximum = cle => ArcaneOutils.maximumEnJeu(cle, etatServeur?.[cle]?.max, stress);
     const actuel = cle => Math.min(maximum(cle), nombre(etatServeur?.[cle]?.current));
-    const apres = sens => Math.max(0, Math.min(maximum(pave.cle), actuel(pave.cle) + sens * nombre(pave.texte)));
+    const bonusDe = cle => (cle === 'hp' ? nombre(etatServeur?.bonus_vie) : 0);
+    const apres = sens => ArcaneOutils.varier({ actuel: actuel(pave.cle), max: maximum(pave.cle), bonus: bonusDe(pave.cle) }, sens * nombre(pave.texte));
+    const valeurTexte = ({ actuel: a, bonus }) => (bonus ? `${a} +${bonus}` : `${a}`);
 
     function dessinerPave() {
       const n = nombre(pave.texte);
       $('clavier-nombre').textContent = n;
       $('clavier').querySelectorAll('[data-choix]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.choix === pave.cle)));
       $('clavier').querySelectorAll('[data-sens]').forEach(b => { b.textContent = SENS[pave.cle][b.dataset.sens]; b.disabled = !n; });
-      const a = actuel(pave.cle);
+      const a = valeurTexte({ actuel: actuel(pave.cle), bonus: bonusDe(pave.cle) });
       $('clavier-apercu').textContent = n
-        ? `${SENS[pave.cle]['-1']} : ${a} devient ${apres(-1)}. ${SENS[pave.cle][1]} : ${a} devient ${apres(1)}.`
-        : `${pave.cle === 'hp' ? 'PV' : 'Mana'} : ${a} sur ${maximum(pave.cle)}`;
+        ? `${SENS[pave.cle]['-1']} : ${a} devient ${valeurTexte(apres(-1))}. ${SENS[pave.cle][1]} : ${a} devient ${valeurTexte(apres(1))}.`
+        : `${pave.cle === 'hp' ? 'PV' : 'Mana'} : ${a}/${maximum(pave.cle)}`;
     }
     function ouvrirPave(cle) {
       if (!etatServeur) return;
@@ -206,19 +207,20 @@
       dessinerPave();
       $('clavier').showModal();
     }
-    async function enregistrerRessource(cle, valeur) {
+    /** `envoi` : { variation } pour des dégâts ou un soin, { current } pour « Max ». */
+    async function enregistrerRessource(cle, { actuel: valeur, bonus }, envoi) {
       $('clavier').close();
       const avant = etatServeur;
       // Affiché tout de suite ; la réponse du serveur fait foi.
-      etatServeur = { ...avant, [cle]: { ...avant[cle], current: valeur } };
+      etatServeur = { ...avant, [cle]: { ...avant[cle], current: valeur }, ...(cle === 'hp' ? { bonus_vie: bonus } : {}) };
       applySessionState(etatServeur);
-      await enregistrer({ [cle]: { current: valeur } });
+      await enregistrer({ [cle]: envoi });
     }
     function setupPave() {
       document.querySelectorAll('.ressource').forEach(b => b.addEventListener('click', () => ouvrirPave(b.dataset.ressource)));
       const taper = touche => {
         if (touche === 'effacer') pave.texte = '';
-        else if (touche === 'max') return enregistrerRessource(pave.cle, maximum(pave.cle));
+        else if (touche === 'max') return enregistrerRessource(pave.cle, { actuel: maximum(pave.cle), bonus: bonusDe(pave.cle) }, { current: maximum(pave.cle) });
         else pave.texte = String(nombre(pave.texte + touche)).slice(0, 3);
         dessinerPave();
       };
@@ -226,7 +228,7 @@
         const b = event.target.closest('button');
         if (b?.dataset.touche) taper(b.dataset.touche);
         if (b?.dataset.choix) { pave.cle = b.dataset.choix; dessinerPave(); }
-        if (b?.dataset.sens) enregistrerRessource(pave.cle, apres(Number(b.dataset.sens)));
+        if (b?.dataset.sens) enregistrerRessource(pave.cle, apres(Number(b.dataset.sens)), { variation: Number(b.dataset.sens) * nombre(pave.texte) });
       });
       $('clavier').addEventListener('keydown', event => {
         if (/^\d$/.test(event.key)) taper(event.key);
@@ -240,11 +242,11 @@
       $('jeu-classe').textContent = [joueur.classe, joueur.niveau ? `niv. ${joueur.niveau}` : ''].filter(Boolean).join(', ');
       document.querySelectorAll('.ressource').forEach(bloc => {
         const cle = bloc.dataset.ressource;
-        const max = maximum(cle), valeur = actuel(cle);
-        bloc.querySelector('.ressource-remplie').style.width = `${max > 0 ? valeur / max * 100 : 0}%`;
-        bloc.querySelector('.ressource-texte').innerHTML = `<b>${valeur}</b> / ${max}`;
+        const max = maximum(cle), valeur = actuel(cle), bonus = bonusDe(cle);
+        bloc.querySelector('.ressource-jauge').innerHTML = ArcaneOutils.jauge({ actuel: valeur, max, bonus, classe: cle });
+        bloc.querySelector('.ressource-texte').innerHTML = `<b>${valeur}</b>${bonus ? `<span class="vie-bonus"> +${bonus}</span>` : ''}/${max}`;
         bloc.classList.toggle('bas', max > 0 && valeur / max < .35);
-        bloc.setAttribute('aria-label', `${cle === 'hp' ? 'PV' : 'Mana'} : ${valeur} sur ${max}. Modifier.`);
+        bloc.setAttribute('aria-label', `${cle === 'hp' ? 'PV' : 'Mana'} : ${valeur} sur ${max}${bonus ? `, plus ${bonus} de vie bonus` : ''}. Modifier.`);
       });
     }
 
@@ -531,7 +533,7 @@
       const titre = event.source === 'repos'
         ? (event.repos === 'long' ? 'Repos long' : 'Repos court')
         : event.source === 'stress' ? 'Le stress du groupe pèse sur vous' : 'Le MJ a modifié votre personnage';
-      const pv = changements.find(c => c.libelle === 'PV');
+      const pv = changements.find(c => c.libelle === 'PV') || changements.find(c => c.libelle === 'Vie bonus');
       const boite = document.getElementById('notification-jeu');
       boite.className = `notification-jeu${pv ? (pv.b < pv.a ? ' perte' : ' gain') : ''}`;
       boite.innerHTML = `<span class="fermer" aria-hidden="true">×</span><strong>${titre}</strong><ul>${

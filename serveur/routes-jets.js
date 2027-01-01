@@ -15,6 +15,7 @@ const { normaliserMob } = require('../mob');
 const session = require('../session');
 const { roleDepuisRequete, playerIdDepuisRequete, refuserSiPasMj, sansDonneesPrivees } = require('./acces');
 const { emitMapState } = require('./diffusion-carte');
+const { appliquerVariations } = require('../etat-personnage');
 
 const app = express.Router();
 let io = null;
@@ -254,11 +255,11 @@ app.post('/api/jets/:id/appliquer', (req, res) => {
   const cible = kind === 'mob' ? session.getSessionMobById(cibleId) : kind === 'player' ? session.getSessionPlayerById(cibleId) : null;
   if (!cible) return res.status(404).json({ message: 'Cible introuvable dans la partie.' });
 
-  const avant = Number(cible.hp?.current) || 0;
-  const current = sens === 'soin' ? avant + montant : Math.max(0, avant - montant);
+  const variation = { hp: { variation: sens === 'soin' ? montant : -montant } };   // la vie bonus part en premier
+  const mobTouche = kind === 'mob' ? appliquerVariations(cible, variation) : null;
   const fait = kind === 'mob'
-    ? session.sauvegarderMobSession(normaliserMob({ ...cible, hp: { ...cible.hp, current } }, { id: cible.id }))
-    : session.sauvegarderEtatSession(cibleId, { hp: { current } }, 'mj');
+    ? session.sauvegarderMobSession(normaliserMob({ ...cible, ...mobTouche, hp: { ...cible.hp, ...mobTouche.hp } }, { id: cible.id }))
+    : session.sauvegarderEtatSession(cibleId, variation, 'mj');
   if (!fait) return res.status(500).json({ message: 'Impossible de modifier les PV.' });
   session.noterApplicationJet(jet.id, { nom: cible.nom, montant, sens });
 

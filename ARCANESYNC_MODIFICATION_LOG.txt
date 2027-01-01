@@ -5717,20 +5717,31 @@ CARTE, TABLEAU BLANC ET ÉCRAN RETIRÉS POUR LE MOMENT (fonctions.js)
       dans fonctions.js, ou ARCANESYNC_CARTE=1 pour un seul lancement.
 
 À LA TABLE : TÉLÉ, TÉLÉPHONES, PAGE DU MJ
-    - tele.html : une colonne par joueur présent (PV, mana, armure, stats),
-      nombre d'adversaires debout sans nom ni PV, stress. Vues Campement et
+    - tele.html : une colonne par joueur présent (PV, mana, armure, stats)
+      et stress du groupe. Vues Campement et
       Rideau, choisies par le MJ.
     - Interface de Jeu pour téléphone : PV et mana toujours en haut, pavé de
       saisie, onglets Jouer, Personnage, Sac et notes ; trois colonnes sur PC.
       Un sort se déclare réussi (tout le mana) ou raté (la moitié).
     - Page MJ par onglets ; combat sur un seul écran : PV et mana, stress,
       armures, seuils, journal. L'ordre du tour est une option, éteinte par
-      défaut, visible du MJ seul. Créatures en réserve : pas comptées.
+      défaut, visible du MJ seul. Créatures en réserve.
       « Terminer le combat » retire les mortes et met les autres en réserve.
     - Usure des armures : 1er dommage au 4e coup (moyenne) ou au 7e (lourde),
       puis stades réglés par le MJ.
     - Campement : confiance, améliorations, prochain réveil. Le repos long
       remet l'intoxication à 0 et donne les PV bonus du camp.
+
+RETOURS SUR LA TÉLÉ
+    - Plus de nombre d'adversaires. PV et mana en « 21 +8/29 », jauges
+      graduées tous les 10, vie bonus au bout de la jauge (jauges.css).
+    - Dégâts et soins s'envoient en variation ({ hp: { variation: -7 } }) :
+      le serveur retire la vie bonus avant les vrais PV, pour les personnages
+      et les créatures (etat-personnage.js). Le journal la suit et l'annule.
+    - Armures : un dessin d'ensemble par état (intacte, moyennement, gravement
+      endommagée) ; détruite, il ne reste que la silhouette.
+    - Campement : avantages de chaque palier de confiance, campement de base et
+      améliorations de classe séparés, achats en vert, plus de réveil.
 
 JETS DE DÉS RETIRÉS POUR LE MOMENT (fonctions.js)
     - Les dés se lancent à la table. Code conservé : JETS_DE_DES à true dans
@@ -5742,7 +5753,7 @@ DONNÉES DE LA PARTIE (session.json)
 
 VALIDATION
 - npm test : 25 suites                                         : PASS
-- npm run test:e2e : 25 scénarios / 444 contrôles              : PASS
+- npm run test:e2e : 25 scénarios / 446 contrôles              : PASS
     Nouveaux : jets.test.js, table.test.js, e2e/jets, e2e/table.
 ======================================================================
 FIN VERSION V2.8

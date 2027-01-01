@@ -54,13 +54,13 @@ module.exports = {
     await poser('de1', 95); await poser('de2', 80);
     await page.capture('jet-sort-fenetre.png');
     await clic(`${fenetre} [data-j="valider"]`);
-    verifier(await contient(`${fenetre} .jet-bilan`, 'Échec') && await page.attendre(`document.querySelector('[data-ressource="mana"] .ressource-texte').textContent === '${50 - cout / 2} / 50'`, 20),
+    verifier(await contient(`${fenetre} .jet-bilan`, 'Échec') && await page.attendre(`document.querySelector('[data-ressource="mana"] .ressource-texte').textContent === '${50 - cout / 2}/50'`, 20),
       'joueur : sort raté, la moitié du mana est dépensée');
     await clic(`${fenetre} [data-j="fermer"]`);
 
     // --- Stress (réglé par le MJ), en direct ------------------------------------------------------------------
     await api('PUT', '/api/stress', { niveau: 3 }, mj);
-    verifier(await contient('#etat-table', 'Pression') && await page.attendre("document.querySelector('.ressource-texte').textContent === '27 / 27'", 20),
+    verifier(await contient('#etat-table', 'Pression') && await page.attendre("document.querySelector('.ressource-texte').textContent === '27/27'", 20),
       'joueur : en Pression, 27 PV au plus, en direct');
     await clic('[data-jet-stat="force"]');
     verifier(await contient(`${fenetre} .jet-seuil`, '45 ou moins'), 'joueur : le stress retire 15 au seuil');
@@ -93,9 +93,9 @@ module.exports = {
     // --- Page MJ ---------------------------------------------------------------------------------------------------
     await page.ouvrir('mj.html');
     verifier(await page.attendre("document.querySelector('#stress-niveaux [aria-pressed=\"true\"]')?.textContent.includes('Pression')", 30), 'MJ : niveau de stress affiché');
-    verifier(await contient('#joueurs-list', '20 / 27'), 'MJ : les PV max baissés par le stress sont affichés');
+    verifier(await contient('#joueurs-list', '20/27'), 'MJ : les PV max baissés par le stress sont affichés');
     await clic('#stress-niveaux [data-niveau="1"]');
-    verifier(await contient('#stress-effet', '−5') && await contient('#joueurs-list', '20 / 30'), 'MJ : stress changé d\'un clic, maximums rétablis');
+    verifier(await contient('#stress-effet', '−5') && await contient('#joueurs-list', '20/30'), 'MJ : stress changé d\'un clic, maximums rétablis');
 
     await page.evaluer(`(() => { const s = document.getElementById('jet-qui'); s.value = 'mob:${ogre.id}'; s.dispatchEvent(new Event('change')); document.getElementById('jet-cache').checked = true; })()`);
     verifier(await page.evaluer("document.getElementById('jet-seuil').value === '70'"), 'MJ : le seuil vient de la créature');

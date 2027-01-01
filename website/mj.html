@@ -10,6 +10,7 @@
   <script src="mj-code.js"></script>
   <link rel="stylesheet" href="mj.css"/>
   <link rel="stylesheet" href="jets.css"/>
+  <link rel="stylesheet" href="jauges.css"/>
   <link rel="stylesheet" href="armures.css"/>
   <link rel="stylesheet" href="mj-table.css"/>
   <script src="fonctions.js"></script>
@@ -512,14 +513,14 @@
               <label><span class="gm-pastille gm-pastille-pv"></span>PV</label>
               <div class="stat-bar">
                 <div class="stat-bar-fill hp-bar" style="width: ${hpPercentage}%"></div>
-                <div class="stat-bar-text">${hpCurrent} / ${hpMax}</div>
+                <div class="stat-bar-text">${hpCurrent}${Number(joueur.bonus_vie) > 0 ? `<span class="vie-bonus"> +${Number(joueur.bonus_vie)}</span>` : ''}/${hpMax}</div>
               </div>
             </div>
             <div class="gm-ressource">
               <label><span class="gm-pastille gm-pastille-mana"></span>Mana</label>
               <div class="stat-bar">
                 <div class="stat-bar-fill mana-bar" style="width: ${manaPercentage}%"></div>
-                <div class="stat-bar-text">${manaCurrent} / ${manaMax}</div>
+                <div class="stat-bar-text">${manaCurrent}/${manaMax}</div>
               </div>
             </div>
             <div class="gm-commandes">
@@ -539,7 +540,7 @@
               </div>
             </div>
 
-            <p>Vie bonus : ${escapeHtml(joueur.bonus_vie ?? 0)}. Intoxication : ${escapeHtml(joueur.intox ?? 0)}${Number(joueur?.stats?.constitution) > 0 ? ` sur ${escapeHtml(joueur.stats.constitution)}` : ''}.</p>
+            <p>Intoxication : ${escapeHtml(joueur.intox ?? 0)}${Number(joueur?.stats?.constitution) > 0 ? ` sur ${escapeHtml(joueur.stats.constitution)}` : ''}.</p>
             <p>Armure ${escapeHtml(ArcaneArmures.libelle(joueur.armure))}${armure.categorie === 'aucune' ? '' : ` : <span class="ton-${armure.ton}">${escapeHtml(armure.nom.toLowerCase())}</span>`}</p>
 
             <details class="gm-personal-notes">
@@ -568,27 +569,23 @@
           card.querySelector('[data-a="damage-hp"]').addEventListener('click', async event => {
             event.stopPropagation();
             const amount = Math.max(1, Number(card.querySelector('[data-a="hp-amount"]').value) || 1);
-            const newHp = Math.max(0, hpCurrent - amount);
-            await updateGMPlayerResources(joueur, {hp: {current: newHp}}, messageElement);
+            await updateGMPlayerResources(joueur, {hp: {variation: -Math.round(amount)}}, messageElement);
           });
           card.querySelector('[data-a="heal-hp"]').addEventListener('click', async event => {
             event.stopPropagation();
             const amount = Math.max(1, Number(card.querySelector('[data-a="hp-amount"]').value) || 1);
-            const newHp = Math.min(hpMax, hpCurrent + amount);
-            await updateGMPlayerResources(joueur, {hp: {current: newHp}}, messageElement);
+            await updateGMPlayerResources(joueur, {hp: {variation: Math.round(amount)}}, messageElement);
           });
 
           card.querySelector('[data-a="drain-mana"]').addEventListener('click', async event => {
             event.stopPropagation();
             const amount = Math.max(1, Number(card.querySelector('[data-a="mana-amount"]').value) || 1);
-            const newMana = Math.max(0, manaCurrent - amount);
-            await updateGMPlayerResources(joueur, {mana: {current: newMana}}, messageElement);
+            await updateGMPlayerResources(joueur, {mana: {variation: -Math.round(amount)}}, messageElement);
           });
           card.querySelector('[data-a="restore-mana"]').addEventListener('click', async event => {
             event.stopPropagation();
             const amount = Math.max(1, Number(card.querySelector('[data-a="mana-amount"]').value) || 1);
-            const newMana = Math.min(manaMax, manaCurrent + amount);
-            await updateGMPlayerResources(joueur, {mana: {current: newMana}}, messageElement);
+            await updateGMPlayerResources(joueur, {mana: {variation: Math.round(amount)}}, messageElement);
           });
 
           // « Max » : la ressource revient d'un clic à son maximum.
@@ -1573,11 +1570,11 @@
                ligne de commandes par jauge, repérée par sa couleur. -->
           <div class="gm-ressource">
             <label><span class="gm-pastille gm-pastille-pv"></span>PV</label>
-            <div class="stat-bar"><div class="stat-bar-fill hp-bar" style="width:${pct}%"></div><div class="stat-bar-text">${cur} / ${max}</div></div>
+            <div class="stat-bar"><div class="stat-bar-fill hp-bar" style="width:${pct}%"></div><div class="stat-bar-text">${cur}${Number(m.bonus_vie)>0?`<span class="vie-bonus"> +${Number(m.bonus_vie)}</span>`:''}/${max}</div></div>
           </div>
           <div class="gm-ressource">
             <label><span class="gm-pastille gm-pastille-mana"></span>Mana</label>
-            <div class="stat-bar"><div class="stat-bar-fill mana-bar" style="width:${manaPct}%"></div><div class="stat-bar-text">${manaCur} / ${manaMax}</div></div>
+            <div class="stat-bar"><div class="stat-bar-fill mana-bar" style="width:${manaPct}%"></div><div class="stat-bar-text">${manaCur}/${manaMax}</div></div>
           </div>
 
           <div class="gm-commandes">
@@ -1627,17 +1624,16 @@
 
         c.querySelector('[data-a="damage"]').onclick=async()=>{
           const amount=Math.max(1,Number(c.querySelector('[data-a="hp-amount"]').value)||1);
-          const newHp=Math.max(0,cur-amount);
+          const reste=ArcaneOutils.varier({actuel:cur,max,bonus:Number(m.bonus_vie)||0},-amount);
           await updateMobResources(
-            {hp:{current:newHp}},
-            newHp===0?`${m.nom} est mort.`:`${amount} PV retirés à ${m.nom}.`
+            {hp:{variation:-Math.round(amount)}},
+            reste.actuel===0?`${m.nom} est mort.`:`${amount} PV retirés à ${m.nom}.`
           );
         };
         c.querySelector('[data-a="heal"]').onclick=async()=>{
           const amount=Math.max(1,Number(c.querySelector('[data-a="hp-amount"]').value)||1);
-          const newHp=Math.min(max,cur+amount);
           await updateMobResources(
-            {hp:{current:newHp}},
+            {hp:{variation:Math.round(amount)}},
             `${amount} PV ajoutés à ${m.nom}.`
           );
         };

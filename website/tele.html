@@ -7,6 +7,7 @@
   <link rel="icon" type="image/png" href="img/icon.png">
   <link rel="stylesheet" href="polices/polices.css">
   <link rel="stylesheet" href="themes.css">
+  <link rel="stylesheet" href="jauges.css">
   <link rel="stylesheet" href="armures.css">
   <link rel="stylesheet" href="tele.css">
   <script src="/socket.io/socket.io.js"></script>
@@ -18,7 +19,6 @@
   <main class="tele" id="tele">
     <header class="tele-tete">
       <div class="tele-vues"><span id="vue-joueurs">Joueurs</span><span id="vue-campement">Campement</span></div>
-      <div class="tele-adversaires" id="tele-adversaires" hidden></div>
       <div class="tele-stress" id="tele-stress"></div>
     </header>
     <div id="tele-corps"></div>
@@ -33,7 +33,6 @@
     const STATS = [['force', 'Force'], ['dexterite', 'Dextérité'], ['magie', 'Magie'], ['constitution', 'Constitution'],
       ['charisme', 'Charisme'], ['perception', 'Perception'], ['chance', 'Chance'], ['intelligence', 'Intelligence']];
     const nombre = v => Math.max(0, Math.round(Number(v) || 0));
-    const part = (v, max) => (max ? Math.min(100, v / max * 100) : 0);
 
     function etatDeSante(pv, max) {
       if (!max) return ['', ''];
@@ -60,15 +59,17 @@
       const pv = nombre(joueur.hp?.current), pvMax = nombre(joueur.hp?.max);
       const mana = nombre(joueur.mana?.current), manaMax = nombre(joueur.mana?.max);
       const [classe, sante] = etatDeSante(pv, pvMax);
-      const lignes = [['Vie bonus', nombre(joueur.bonus_vie)], ['Intox.', `${nombre(joueur.intox)} / ${nombre(joueur.stats?.constitution)}`],
+      const bonus = nombre(joueur.bonus_vie);
+      const lignes = [['Intoxication', `${nombre(joueur.intox)} / ${nombre(joueur.stats?.constitution)}`],
         ...STATS.map(([cle, nom]) => [nom, Math.max(0, nombre(joueur.stats?.[cle]) - malus)])];
       return `<section class="tele-joueur ${classe}" data-id="${e(joueur.id)}">
         <div class="tele-nom"><h2>${e(joueur.nom)}</h2><p class="doux">${e(joueur.classe)}${joueur.niveau ? `, niveau ${e(joueur.niveau)}` : ''}</p></div>
         <div class="tele-vie">
-          <div class="tele-jauge pv"><i style="height:${part(pv, pvMax)}%"></i></div>
-          <div class="tele-jauge mana"><i style="height:${part(mana, manaMax)}%"></i></div>
-          <div class="tele-chiffres"><div><p class="tele-etat">${sante || '&nbsp;'}</p><p class="tele-pv">${pv}</p><p class="doux">PV sur ${pvMax}</p></div>
-            <p class="tele-mana doux"><b>${mana}</b> mana sur ${manaMax}</p></div>
+          ${ArcaneOutils.jauge({ actuel: pv, max: pvMax, bonus, classe: 'hp verticale' })}
+          ${ArcaneOutils.jauge({ actuel: mana, max: manaMax, classe: 'mana verticale' })}
+          <div class="tele-chiffres"><div><p class="tele-etat">${sante || '&nbsp;'}</p>
+              <p class="tele-pv"><b>${pv}</b>${bonus ? `<span class="vie-bonus"> +${bonus}</span>` : ''}<span>/${pvMax} PV</span></p></div>
+            <p class="tele-mana"><b>${mana}</b><span>/${manaMax} mana</span></p></div>
         </div>
         ${armure(joueur)}
         <dl class="tele-stats">${lignes.map(([nom, valeur]) => `<div><dt>${nom}</dt><dd>${valeur}</dd></div>`).join('')}</dl>
@@ -76,7 +77,7 @@
     }
 
     function dessinerJoueurs(t) {
-      const avecNote = !t.adversaires && t.note && t.joueurs.length < 4;
+      const avecNote = t.note && t.joueurs.length < 4;
       const colonnes = Math.max(1, t.joueurs.length) + (avecNote ? 1 : 0);
       const corps = $('tele-corps');
       corps.className = `tele-joueurs${colonnes > 3 ? ' serre' : ''}`;
@@ -88,17 +89,18 @@
 
     function dessinerCampement({ campement: c }) {
       const corps = $('tele-corps');
-      const ameliorations = [...c.ameliorations.communes, ...c.ameliorations.classes];
-      corps.className = `tele-campement${ameliorations.length > 7 ? ' camp-serre' : ''}`;
+      const groupe = (titre, liste, note = '') => (liste.length ? `<h2>${titre}</h2>${note ? `<p class="doux camp-note">${note}</p>` : ''}${liste.map(a =>
+        `<div class="camp-amelioration${a.enPlace ? ' en-place' : ''}"><p><strong>${e(a.nom)}${a.classe ? ` <span>${e(a.classe)}</span>` : ''}</strong>${e(a.effet)}</p>
+          <b>${a.enPlace ? 'Acheté' : `${a.prix} PO`}</b></div>`).join('')}` : '');
+      corps.className = 'tele-campement';
       corps.innerHTML = `<section><h2>Confiance du groupe</h2>${c.niveaux.map(n => {
-          const pris = n.choix.find(x => x.pris);
+          const pris = n.choix.some(x => x.pris);
           return `<div class="camp-niveau ${n.atteint ? 'atteint' : 'a-venir'}${n.actuel ? ' actuel' : ''}"><b>${n.chiffre}</b>
-            <div><strong>${e(n.nom)}</strong>${n.atteint && pris ? `<span>${e(pris.nom)}</span>` : ''}</div></div>`;
+            <div><strong>${e(n.nom)}${n.atteint && n.choix.length && !pris ? ' <em>Choix à faire</em>' : ''}</strong>${n.choix.length ? `<div class="camp-options">${n.choix.map(x =>
+              `<p class="${x.pris && n.atteint ? 'pris' : pris && n.atteint ? 'ecarte' : ''}"><b>${e(x.nom)}</b>${e(x.effet)}</p>`).join('')}</div>` : `<p>${e(n.effet)}</p>`}</div></div>`;
         }).join('')}</section>
-        <section><h2>Améliorations</h2>${ameliorations.map(a => `<div class="camp-amelioration${a.enPlace ? ' en-place' : ''}">
-          <p><strong>${e(a.nom)}</strong>${a.classe ? `${e(a.classe)} : ` : ''}${e(a.effet)}</p><b>${a.enPlace ? 'En place' : `${a.prix} PO`}</b></div>`).join('')}</section>
-        <section><h2>Au prochain réveil</h2>${c.reveil.map(r => `<div class="camp-reveil"><strong>${e(r.texte)}</strong><span class="doux">${e(r.source)}</span></div>`).join('')}
-          <p class="camp-repos">Repos courts pris : <b>${c.reposCourts} sur ${c.reposCourtsMax}</b></p></section>`;
+        <section>${groupe('Campement de base', c.ameliorations.communes)}
+          ${groupe('Améliorations de classe', c.ameliorations.classes, c.principal ? '' : 'Sans effet ce soir : vous n\'êtes pas au camp principal.')}</section>`;
     }
 
     function dessiner(t) {
@@ -112,10 +114,6 @@
         if (t.vue === vue) $(`vue-${vue}`).setAttribute('aria-current', 'page');
         else $(`vue-${vue}`).removeAttribute('aria-current');
       });
-      const adversaires = $('tele-adversaires');
-      adversaires.hidden = t.vue !== 'joueurs' || !t.adversaires;
-      const s = t.adversaires > 1 ? 's' : '';
-      adversaires.innerHTML = `<b>${t.adversaires}</b><span>adversaire${s}<br>encore debout</span>`;
       const { niveau = 0, nom = '', malus = 0 } = t.stress || {};
       $('tele-stress').innerHTML = `<div><b>Stress : ${e(nom)}</b><span class="doux">${malus ? `−${malus}, déjà retiré des stats` : 'aucun malus'}</span></div>
         <div class="tele-barres" role="img" aria-label="Stress du groupe : ${niveau} sur 5">${[1, 2, 3, 4, 5].map(i =>

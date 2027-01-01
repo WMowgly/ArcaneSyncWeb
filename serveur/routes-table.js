@@ -23,21 +23,20 @@ function pourTele(joueur) {
 }
 
 /**
- * Télé : tout en une lecture. Des adversaires, seulement le nombre (ni nom,
- * ni PV) ; une créature en réserve n'est pas comptée.
+ * Télé : tout en une lecture. Rien sur les adversaires ; la note du MJ attend
+ * la fin du combat.
  */
 app.get('/api/tele', (req, res) => {
   const absents = session.getAbsents();
   const presents = getJoueurs().filter(joueur => !absents.includes(joueur.id));
-  const debout = Object.values(session.getSessionMobs()).filter(mob => mob.statut !== 'mort' && !mob.cache).length;
+  const combat = Object.values(session.getSessionMobs()).some(mob => mob.statut !== 'mort' && !mob.cache);
   const notes = [...session.getPublicNotes()].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
   res.json({
     ...session.getTele(),
     joueurs: presents.slice(0, JOUEURS_TELE).map(pourTele),
-    adversaires: debout,
     stress: session.getStress(),
     campement: session.decrireCampement(),
-    note: notes.length ? { titre: notes[0].title, texte: notes[0].content } : null
+    note: notes.length && !combat ? { titre: notes[0].title, texte: notes[0].content } : null
   });
 });
 
@@ -121,7 +120,7 @@ app.post('/api/session/player/:id/armure', (req, res) => {
 });
 
 // ------------------------------------------------------------------
-// Créatures : en réserve (pas comptées sur la télé) ou dans le combat.
+// Créatures : en réserve (hors du combat) ou dans le combat.
 // ------------------------------------------------------------------
 app.put('/api/mobs/:id/reserve', (req, res) => {
   if (refuserSiPasMj(req, res)) return;

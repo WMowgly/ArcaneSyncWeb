@@ -14,9 +14,9 @@ module.exports = {
     // --- Interface de jeu à 390 px --------------------------------------------------------
     await page.largeur(390);
     await page.ouvrir(`interface_jeu.html?PlayerId=${PLAYER}`);
-    await page.attendre(`document.querySelector('[data-ressource="hp"] .ressource-texte').textContent === '${max - 5} / ${max}'`, 40);
+    await page.attendre(`document.querySelector('[data-ressource="hp"] .ressource-texte').textContent === '${max - 5}/${max}'`, 40);
     verifier(await page.evaluer('document.documentElement.scrollWidth <= window.innerWidth'), 'téléphone : aucun défilement horizontal');
-    verifier(await page.evaluer(`document.querySelector('[data-ressource="hp"] .ressource-texte').textContent === '${max - 5} / ${max}'`),
+    verifier(await page.evaluer(`document.querySelector('[data-ressource="hp"] .ressource-texte').textContent === '${max - 5}/${max}'`),
       'téléphone : jauge PV à jour');
 
     // Pavé : le nombre, puis perdre ou gagner.
@@ -124,7 +124,7 @@ module.exports = {
     await api('POST', '/api/session/repos/long', {}, mj);
     verifier(await page.attendre("document.getElementById('notification-jeu').textContent.includes('Repos long')", 20),
       'notification : repos long signalé au joueur');
-    verifier(await page.attendre(`document.querySelector('[data-ressource="hp"] .ressource-texte').textContent === '${max} / ${max}'`, 20), 'repos : PV remis au maximum en direct');
+    verifier(await page.attendre(`document.querySelector('[data-ressource="hp"] .ressource-texte').textContent === '${max}/${max}'`, 20), 'repos : PV remis au maximum en direct');
 
     // --- Repos court depuis l'interface MJ ----------------------------------------------------------
     await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: { hp: { current: 1 } } }, mj);

@@ -74,19 +74,40 @@ async function appel(methode, route, corps, entetes = {}) {
       verifier((await appel(methode, route, corps)).statut === 403, `${route} : réservé au MJ.`);
     }
 
-    // Combat sans initiative : le nombre d'adversaires, jamais leurs PV.
+    // Combat sans initiative : la télé ne dit rien des adversaires.
     await appel('POST', '/api/combat/terminer', {}, MJ);
-    verifier((await tele()).adversaires === 0, 'Combat terminé : plus d\'adversaire compté.');
     const loup = (await appel('POST', '/api/mobs', { nom: 'Loup furtif', hp: { max: 10, current: 10 } }, MJ)).donnees.mob;
-    const ours = (await appel('POST', '/api/mobs', { nom: 'Ours', hp: { max: 30, current: 30 } }, MJ)).donnees.mob;
+    const ours = (await appel('POST', '/api/mobs', { nom: 'Ours', hp: { max: 30, current: 30 }, bonus_vie: 5 }, MJ)).donnees.mob;
     let vue = await tele();
-    verifier(vue.adversaires === 2 && !/Loup|Ours/.test(JSON.stringify(vue)), 'La télé reçoit un nombre, ni nom ni PV.');
+    verifier(!('adversaires' in vue) && !/Loup|Ours/.test(JSON.stringify(vue)), 'La télé ne reçoit rien sur les adversaires.');
     await appel('PUT', `/api/mobs/${loup.id}/reserve`, { reserve: true }, MJ);
-    verifier((await tele()).adversaires === 1, 'Une créature en réserve n\'est pas comptée.');
     await appel('PUT', `/api/mobs/${loup.id}`, { hp: { current: 8 } }, MJ);
-    verifier((await tele()).adversaires === 1, 'Blessée, elle reste en réserve.');
+    const mob = async id => (await appel('GET', '/api/mobs', undefined, MJ)).donnees.find(m => m.id === id);
+    verifier((await mob(loup.id)).cache === true, 'Blessée, une créature reste en réserve.');
+
+    // Vie bonus : toujours retirée avant les vrais PV (créature, puis personnage).
+    await appel('PUT', `/api/mobs/${ours.id}`, { hp: { variation: -8 } }, MJ);
+    let etatOurs = await mob(ours.id);
+    verifier(etatOurs.bonus_vie === 0 && etatOurs.hp.current === 27 && !('variation' in etatOurs.hp), 'Créature : 8 dégâts, 5 de vie bonus puis 3 PV.');
+    await appel('PUT', `/api/mobs/${ours.id}`, { hp: { variation: 99 } }, MJ);
+    etatOurs = await mob(ours.id);
+    verifier(etatOurs.hp.current === 30 && etatOurs.bonus_vie === 0, 'Créature : un soin s\'arrête au maximum.');
+    const pv = async (donnees, entetes) => {
+      const r = await appel('POST', '/api/session/player', { id: second.id, nouvellesDonnees: donnees }, entetes);
+      const j = (await appel('GET', `/api/session/player/${second.id}`)).donnees;
+      return `${r.statut} ${j.hp.current} +${j.bonus_vie}`;
+    };
+    verifier(await pv({ hp: { max: 30, current: 20 }, bonus_vie: 6 }, MJ) === '200 20 +6', 'Préparation des PV.');
+    verifier(await pv({ hp: { variation: -4 } }) === '200 20 +2', 'Dégâts du joueur : la vie bonus seule.');
+    verifier(await pv({ hp: { variation: -5 } }, MJ) === '200 17 +0', 'Dégâts du MJ : la fin de la vie bonus, puis les PV.');
+    const derniere = (await appel('GET', '/api/journal', undefined, MJ)).donnees;
+    const ligne = (derniere.journal || derniere).filter(l => l.type === 'ressource').pop();
+    verifier(/PV 20 \+2 → 17 \(−5\)/.test(ligne.texte), `Journal : ${ligne.texte}`);
+    await appel('POST', `/api/journal/${ligne.id}/annuler`, {}, MJ);
+    verifier(await pv({ hp: { variation: 50 } }, MJ) === '200 30 +2', 'Annuler rend la vie bonus ; un soin s\'arrête au maximum sans y toucher.');
+    verifier(await pv({ hp: { variation: -99 } }, MJ) === '200 0 +0', 'Jamais sous zéro.');
+    verifier(await pv({ hp: { variation: 'beaucoup' } }, MJ) === '400 0 +0', 'Variation invalide refusée.');
     await appel('PUT', `/api/mobs/${ours.id}`, { hp: { current: 0 } }, MJ);
-    verifier((await tele()).adversaires === 0, 'Un adversaire tombé n\'est plus compté.');
     const fin = (await appel('POST', '/api/combat/terminer', {}, MJ)).donnees;
     const restants = (await appel('GET', '/api/mobs', undefined, MJ)).donnees;
     verifier(fin.mortes >= 1 && !restants.some(m => m.id === ours.id) && restants.every(m => m.cache), 'Fin du combat : mortes retirées, autres en réserve.');

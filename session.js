@@ -8,7 +8,7 @@ const reposModele = require('./repos');
 const desModele = require('./des');
 const stressModele = require('./stress');
 const campementModele = require('./campement');
-const { bornerRessource, normaliserValeursPersonnage } = require('./etat-personnage');
+const { bornerRessource, appliquerVariations, normaliserValeursPersonnage } = require('./etat-personnage');
 
 const cheminFichier = cheminDonnees('session.json');
 
@@ -790,10 +790,15 @@ function entreesRessources(cible, avant, apres, source) {
   for (const [ressource, libelle] of [['hp', 'PV'], ['mana', 'Mana']]) {
     const a = Number(avant?.[ressource]?.current) || 0;
     const b = Number(apres?.[ressource]?.current) || 0;
-    if (a === b) continue;
+    // V2.8 : la vie bonus absorbe les dégâts, elle est donc suivie avec les PV.
+    const [bonusA, bonusB] = ressource === 'hp' ? [avant, apres].map(x => Number(x?.bonus_vie) || 0) : [0, 0];
+    if (a === b && bonusA === bonusB) continue;
+    const ecart = b + bonusB - a - bonusA;
+    const valeur = (pv, bonus) => (bonus ? `${pv} +${bonus}` : pv);
     entrees.push({
       type: 'ressource', ressource, cible, avant: a, apres: b, source,
-      texte: `${cible.nom} : ${libelle} ${a} → ${b} (${b > a ? '+' : '−'}${Math.abs(b - a)})`
+      ...(bonusA !== bonusB ? { bonusAvant: bonusA } : {}),
+      texte: `${cible.nom} : ${libelle} ${valeur(a, bonusA)} → ${valeur(b, bonusB)} (${ecart < 0 ? '−' : '+'}${Math.abs(ecart)})`
     });
   }
   return entrees;
@@ -824,15 +829,16 @@ function annulerEntreeJournal(entreeId) {
   if (entree.type !== 'ressource') return { success: false, message: 'Seuls les changements de PV et de mana peuvent être annulés.' };
   if (entree.annulee) return { success: false, message: 'Ce changement a déjà été annulé.' };
   const { kind, id } = entree.cible || {};
+  const bonus = entree.bonusAvant === undefined ? {} : { bonus_vie: entree.bonusAvant };
   let fait = false;
   if (kind === 'player' && session.players[id]) {
-    fait = sauvegarderEtatSession(id, { [entree.ressource]: { current: entree.avant } }, 'annulation');
+    fait = sauvegarderEtatSession(id, { [entree.ressource]: { current: entree.avant }, ...bonus }, 'annulation');
   } else if (kind === 'mob' && session.mobs?.[id]) {
     const mob = session.mobs[id];
     const ressource = { ...(mob[entree.ressource] || {}) };
     ressource.current = Math.max(0, Math.min(entree.avant, Number(ressource.max) || 0));
     const hp = entree.ressource === 'hp' ? ressource : mob.hp;
-    fait = sauvegarderMobSession({ ...mob, [entree.ressource]: ressource, statut: (Number(hp?.current) || 0) <= 0 ? 'mort' : 'vivant' }, 'annulation');
+    fait = sauvegarderMobSession({ ...mob, ...bonus, [entree.ressource]: ressource, statut: (Number(hp?.current) || 0) <= 0 ? 'mort' : 'vivant' }, 'annulation');
   } else {
     return { success: false, message: 'Ce personnage ou cette créature n\'est plus dans la partie.' };
   }
@@ -860,6 +866,8 @@ function sauvegarderEtatSession(id, nouvellesDonnees, source = 'mj') {
   if (!joueurSession) {
     return false;
   }
+
+  nouvellesDonnees = appliquerVariations(joueurSession, nouvellesDonnees);
 
   // V2.8 : maximums baissés tant que le groupe est en « Pression » (stress.js).
   const hp = stressModele.plafonner('hp',

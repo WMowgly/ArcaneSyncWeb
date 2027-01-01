@@ -43,6 +43,34 @@ function bornerRessource(ressource) {
   return borne;
 }
 
+/**
+ * V2.8 — Dégâts, soins et dépenses : { hp: { variation: -7 } } devient les
+ * nouvelles valeurs, d'après `etat` (personnage ou créature). Les dégâts
+ * retirent TOUJOURS la vie bonus avant les vrais PV ; un soin ne rend que de
+ * vrais PV. Une valeur absolue ({ hp: { current } }) reste une correction : elle
+ * ne touche pas à la vie bonus. Les maximums sont appliqués par l'appelant.
+ */
+function appliquerVariations(etat, donnees) {
+  const resultat = { ...donnees };
+  for (const cle of ['hp', 'mana']) {
+    if (donnees?.[cle]?.variation === undefined) continue;
+    const { variation, ...ressource } = donnees[cle];
+    let reste = nombre(variation);
+    if (cle === 'hp' && reste < 0) {
+      const bonus = Math.max(0, nombre(donnees.bonus_vie ?? etat?.bonus_vie));
+      const absorbe = Math.min(bonus, -reste);
+      if (absorbe) resultat.bonus_vie = bonus - absorbe;
+      reste += absorbe;
+    }
+    resultat[cle] = { ...ressource, current: Math.max(0, nombre(ressource.current ?? etat?.[cle]?.current) + reste) };
+  }
+  return resultat;
+}
+
+/** Une variation reçue d'une page : absente, ou un nombre entier raisonnable. */
+const variationValide = ressource => ressource?.variation === undefined
+  || (Number.isInteger(ressource.variation) && Math.abs(ressource.variation) <= 9999);
+
 /** Intoxication : nombre >= 0, bornée par la Constitution quand elle est positive. */
 function bornerIntox(intox, constitution) {
   const valeur = Math.max(0, nombre(intox));
@@ -89,7 +117,7 @@ function normaliserValeursPersonnage(personnage) {
 // (éditeur du MJ) : cette fonction le sépare, pour que chaque valeur aille
 // dans le bon fichier.
 //
-//   État de jeu : PV et mana actuels, durabilité et protection actuelles,
+//   État de jeu : PV et mana actuels (ou leur variation), durabilité et protection actuelles,
 //                 vie bonus, intoxication, jets de survie.
 //   Définition  : tout le reste (nom, statistiques, maximums, armure,
 //                 sorts, équipement, textes...).
@@ -100,11 +128,12 @@ const RESSOURCES_ARMURE = ['durabilite', 'protection'];
 
 const estObjet = valeur => valeur !== null && typeof valeur === 'object' && !Array.isArray(valeur);
 
-/** Sépare une ressource {current, max, ...} : current -> état, le reste -> définition. */
+/** Sépare une ressource {current, variation, max, ...} : current et variation -> état, le reste -> définition. */
 function separerRessource(ressource) {
-  const { current, ...reste } = ressource;
+  const { current, variation, ...reste } = ressource;
+  const etat = { ...(current !== undefined ? { current } : {}), ...(variation !== undefined ? { variation } : {}) };
   return {
-    etat: current !== undefined ? { current } : null,
+    etat: Object.keys(etat).length ? etat : null,
     definition: Object.keys(reste).length ? reste : null
   };
 }
@@ -148,4 +177,4 @@ function separerDefinitionEtEtat(donnees) {
   return { definition, etat };
 }
 
-module.exports = { nombre, bornerRessource, bornerIntox, normaliserValeursPersonnage, separerDefinitionEtEtat };
+module.exports = { nombre, bornerRessource, bornerIntox, appliquerVariations, variationValide, normaliserValeursPersonnage, separerDefinitionEtEtat };

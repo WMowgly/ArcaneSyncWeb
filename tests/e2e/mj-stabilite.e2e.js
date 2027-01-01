@@ -29,7 +29,7 @@ module.exports = {
     // Le MJ clique « − » deux fois : 7 puis encore 7.
     const avant = pvDe(premier.id).current;
     await page.evaluer(`document.querySelector('${carte} [data-a="damage-hp"]').click()`);
-    await page.attendre(`document.querySelector('${carte} .stat-bar-text').textContent.startsWith('${Math.max(0, avant - 7)} /')`, 20);
+    await page.attendre(`document.querySelector('${carte} .stat-bar-text').textContent.startsWith('${Math.max(0, avant - 7)}/')`, 20);
     verifier(await valeur(`${carte} [data-a="hp-amount"]`) === '7', 'joueurs : la quantité reste après le clic du MJ');
     await page.evaluer(`document.querySelector('${carte} [data-a="damage-hp"]').click()`);
     await page.attendre('false', 6);
@@ -38,10 +38,10 @@ module.exports = {
     // Mobs : même comportement.
     await page.evaluer(`document.querySelector('${carteMob} [data-a="hp-amount"]').value = '5'`);
     await page.evaluer(`document.querySelector('${carteMob} [data-a="damage"]').click()`);
-    await page.attendre(`document.querySelector('${carteMob} .stat-bar-text')?.textContent.startsWith('25 /')`, 20);
+    await page.attendre(`document.querySelector('${carteMob} .stat-bar-text')?.textContent.startsWith('25/')`, 20);
     verifier(await valeur(`${carteMob} [data-a="hp-amount"]`) === '5', 'mobs : la quantité reste après le clic du MJ');
     await page.evaluer(`document.querySelector('${carteMob} [data-a="damage"]').click()`);
-    verifier(await page.attendre(`document.querySelector('${carteMob} .stat-bar-text')?.textContent.startsWith('20 /')`, 20),
+    verifier(await page.attendre(`document.querySelector('${carteMob} .stat-bar-text')?.textContent.startsWith('20/')`, 20),
       'mobs : deux clics « − » retirent 2 × 5 PV');
   }
 };

@@ -26,6 +26,24 @@ window.ArcaneOutils = Object.freeze({
   },
 
   /**
+   * V2.8 — Dégâts (négatif) ou soin : la vie bonus part avant les vrais PV.
+   * Affichage immédiat seulement ; le serveur applique la même règle
+   * (appliquerVariations, etat-personnage.js) et fait foi.
+   */
+  varier({ actuel, max, bonus = 0 }, variation) {
+    const absorbe = variation < 0 ? Math.min(bonus, -variation) : 0;
+    return { actuel: Math.max(0, Math.min(max, actuel + variation + absorbe)), bonus: bonus - absorbe };
+  },
+
+  /** Jauge graduée tous les 10 (jauges.css) ; `classe` : 'hp', 'mana', 'verticale'. */
+  jauge({ actuel, max, bonus = 0, classe = '' }) {
+    const part = max > 0 ? Math.min(100, actuel / max * 100) : 0;
+    const pas = points => `${points > 10 ? 1000 / points : 200}%`;   // 10 ou moins : aucun trait
+    return `<span class="jauge ${classe}" aria-hidden="true"><span style="--max:${Math.max(1, max)};--part:${part}%;--pas:${pas(max)}"><i></i></span>${
+      bonus > 0 ? `<span class="jauge-bonus" style="--bonus:${bonus};--pas:${pas(bonus)}"></span>` : ''}</span>`;
+  },
+
+  /**
    * V2.4 — Créatures d'une rencontre déployée, regroupées (carte MJ, tableau
    * blanc). `rencontreDe(element)` renvoie le lien { nom, deploiement, le }
    * ou null. Résultat : les éléments sans rencontre (dans l'ordre reçu) et

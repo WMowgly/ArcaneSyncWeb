@@ -25,11 +25,8 @@
 .ressource-nom { font-size: 16px; text-align: left; }
 .ressource-texte { font: 700 20px/34px var(--police-titre); text-align: right; white-space: nowrap; }
 .ressource-texte b { font-size: 29px; font-weight: 700; }
-.ressource-jauge { grid-column: 1 / -1; height: 10px; border-radius: 2px; background: var(--piste); overflow: hidden; }
-.ressource-remplie { display: block; width: 0; height: 100%; transition: width .3s ease; }
-[data-ressource="hp"] .ressource-remplie { background: var(--pv); }
-[data-ressource="mana"] .ressource-remplie { background: var(--mana); }
-[data-ressource="hp"] .ressource-nom { color: var(--danger); }
+.ressource-jauge { grid-column: 1 / -1; }
+[data-ressource="hp"] [data-ressource="mana"] [data-ressource="hp"] .ressource-nom { color: var(--danger); }
 [data-ressource="hp"].bas .ressource-texte b { color: var(--danger); }
 /* Posé sur la classe du personnage, le temps d'être lu : rien ne bouge en dessous. */
 .etat-enregistrement { position: absolute; top: 14px; right: var(--marge); margin: 0; padding-left: 12px; background: var(--panneau); color: var(--reussite); font-size: 16px; font-weight: 600; }
@@ -158,4 +155,4 @@ div.objet { min-height: 46px; padding-right: 0; padding-left: 0; }
   .feuille { margin: auto; border-radius: 0 0 8px 8px; }
   .notification-jeu { bottom: 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .notification-jeu, .feuille[open] { animation: none; } .ressource-remplie { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .notification-jeu, .feuille[open] { animation: none; } 

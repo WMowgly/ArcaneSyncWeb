@@ -203,7 +203,7 @@ if (deadMobV163.statut !== 'mort') throw new Error('Un mob à 0 HP doit être mo
 
 if (!mjSourceV163.includes('data-a="damage"')) throw new Error('Bouton retrait HP absent.');
 if (!mjSourceV163.includes('data-a="drain-mana"')) throw new Error('Bouton retrait Mana absent.');
-if (!mjSourceV163.includes('const newHp=Math.max(0,cur-amount)')) throw new Error('Calcul retrait HP absent.');
+if (!mjSourceV163.includes('{hp:{variation:-Math.round(amount)}}')) throw new Error('Calcul retrait HP absent.');
 if (!mjSourceV163.includes('const newMana=Math.max(0,manaCur-amount)')) throw new Error('Calcul retrait Mana absent.');
 
 
@@ -284,8 +284,8 @@ if (mjSourceV17.includes('id="status-management"')) {
 // v1.8.2 — restauration des ressources joueurs
 if (!mjSourceV17.includes('data-a="heal-hp"')) throw new Error('Bouton + HP absent des joueurs.');
 if (!mjSourceV17.includes('data-a="restore-mana"')) throw new Error('Bouton + Mana absent des joueurs.');
-if (!mjSourceV17.includes('Math.min(hpMax, hpCurrent + amount)')) throw new Error('Plafond HP joueur absent.');
-if (!mjSourceV17.includes('Math.min(manaMax, manaCurrent + amount)')) throw new Error('Plafond Mana joueur absent.');
+if (!mjSourceV17.includes('{hp: {variation: Math.round(amount)}}')) throw new Error('Plafond HP joueur absent.');
+if (!mjSourceV17.includes('{mana: {variation: Math.round(amount)}}')) throw new Error('Plafond Mana joueur absent.');
 
 
 // v1.8.3 mob creation regression
