@@ -46,9 +46,7 @@ console.log('PASS: armures — coups comptés jusqu\'au premier dommage, puis st
 {
   const e = campement.normaliser({ confiance: 9, choix: { 2: 'vigilance', 3: 'inconnu' }, communes: ['tentes', 'piscine'], classes: ['recueil'], reposCourts: 7 });
   verifier(e.confiance === 1 && e.choix[2] === 'vigilance' && !e.choix[3] && e.communes.join() === 'tentes' && e.reposCourts === 0, 'Valeurs inconnues écartées.');
-  const nuit = extra => campement.vieBonusAuReveil({ ...e, ...extra }, ['Clerc']);
-  verifier(campement.decrire({}).lieu === 'campement' && nuit({}) === 4 && nuit({ principal: true }) === 10, 'Une partie commence au campement ; les améliorations de classe ne valent qu\'à la base.');
-  verifier(nuit({ confiance: 3, choix: { 3: 'base' } }) === 10 && nuit({ confiance: 2, choix: { 3: 'base' } }) === 4, '« Base mobile » : le campement vaut la base.');
+  verifier(campement.vieBonusAuReveil(e, ['Clerc']) === 10 && campement.vieBonusAuReveil(e, ['Mage']) === 4, 'Améliorations communes et de classe au réveil, pour les classes présentes.');
   verifier(campement.decrire(e, ['Druide']).ameliorations.classes.map(a => a.classe).join() === 'Druide', 'Seules les classes du groupe sont proposées.');
 }
 console.log('PASS: campement — confiance, améliorations, réveil');
@@ -57,7 +55,7 @@ console.log('PASS: campement — confiance, améliorations, réveil');
 {
   const fs = require('fs'), dossier = path.join(__dirname, '..', 'website', 'camp3d');
   const lire = nom => fs.readFileSync(path.join(dossier, nom), 'utf8');
-  const code = ['scene.js', 'ameliorations.js', 'outils.js'].map(lire).join('\n');
+  const code = ['scene.js', 'ameliorations.js', 'vie.js', 'outils.js'].map(lire).join('\n');
   const bati = lire('ameliorations.js').match(/export const BATIR = \{([^}]*)\}/)[1].split(',').map(x => x.trim());
   [...campement.COMMUNES, ...campement.CLASSES].forEach(a => verifier(bati.includes(a.id), `Campement 3D : « ${a.nom} » n'a pas de décor.`));
   const manque = (noms, chemin) => noms.filter(nom => !fs.existsSync(path.join(dossier, chemin(nom))));

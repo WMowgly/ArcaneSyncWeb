@@ -77,9 +77,8 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 
 /* --- Campement : la clairière en 3D sous l'en-tête, les panneaux devant ------------- */
 .camp-scene { position: absolute; inset: 12.4rem 0 0; overflow: hidden; background: #0c1420 url('camp3d/secours.webp') 0 50% / cover; }
-.camp-scene canvas { display: block; transition: opacity .45s; }
-.camp-scene::before { content: ''; position: absolute; z-index: 1; inset: 0 50rem 0 0; background: radial-gradient(ellipse at 50% 42%, transparent 52%, #060a12b0 100%); pointer-events: none; }
-.camp-lieu { position: absolute; z-index: 1; top: 2.4rem; left: 3rem; margin: 0; color: #f4e7c8; font: 700 4.2rem/1.1 var(--police-titre); text-shadow: 0 .2rem 1.2rem #000, 0 0 .4rem #000; }
+.camp-scene canvas { display: block; }
+.camp-scene::before { content: ''; position: absolute; z-index: 1; inset: 0 50rem 0 0; background: radial-gradient(ellipse at 50% 42%, transparent 62%, #1a120670 100%); pointer-events: none; }
 .camp-scene.sans-3d::after { content: ''; position: absolute; inset: 0; background: #0c142055; }
 .camp-annonce { position: absolute; z-index: 1; top: 4rem; left: 69rem; display: flex; align-items: center; gap: 2.4rem; max-width: 92rem; padding: 1.8rem 3.4rem 1.8rem 2.8rem; transform: translateX(-50%);
   border-top: .6rem solid var(--reussite); background: var(--parchemin); color: var(--encre); font-size: 3.2rem; line-height: 1.2; box-shadow: 0 1rem 4rem #0009; animation: annonce .7s cubic-bezier(.2, .9, .3, 1); }
@@ -108,7 +107,7 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 .camp-amelioration > b { white-space: nowrap; } .camp-amelioration i { font-size: 3.4rem; font-style: normal; }
 .camp-amelioration.en-place { border-color: var(--reussite); background: var(--reussite-fond); color: var(--encre); cursor: pointer; }
 .camp-amelioration.en-place strong, .camp-amelioration.en-place > b { color: var(--reussite); }
-.camp-amelioration + h2 { margin-top: 1.8rem; } .camp-note { margin: 0 0 .8rem; }
+.camp-amelioration + h2 { margin-top: 1.8rem; }
 
 /* --- Rideau ------------------------------------------------------------------------- */
 .tele-rideau { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3rem; padding: 0 12rem; text-align: center;

@@ -4,12 +4,9 @@
 // Textes et prix : livre des règles, « Groupe & Campement ».
 //
 // Module PUR : la persistance est faite par session.js (champ `campement`).
-//   { principal, confiance, choix: { 2: 'vigilance' }, communes: [], classes: [], reposCourts }
-// Le livre distingue deux lieux :
-//   le campement (bivouac) : améliorations communes, transportables ;
-//   la base des aventuriers (« camp principal ») : améliorations de classe, ni
-//   déplaçables ni actives ailleurs, sauf avec « Base mobile » (confiance III).
-// `principal` : le groupe est à la base. Une partie commence au campement.
+//   { confiance, choix: { 2: 'vigilance' }, communes: [], classes: [], reposCourts }
+// Lucas (2027-01-01) : pas de base séparée. Un seul lieu, le campement : les
+// améliorations de classe y sont toujours actives, pour les classes présentes.
 // ---------------------------------------------------------------------------
 const CONFIANCE = Object.freeze([
   { niveau: 1, chiffre: 'I', nom: 'Compagnon d\'infortune', effet: 'Les améliorations de groupe ne sont pas encore utilisables.', choix: [] },
@@ -61,7 +58,6 @@ function normaliser(etat) {
     if (possibles.some(([id]) => id === e.choix?.[niveau])) choix[niveau] = e.choix[niveau];
   });
   return {
-    principal: e.principal === true,
     confiance: entier(e.confiance, 1, 5, 1),
     choix,
     communes: connus(e.communes, COMMUNES),
@@ -71,15 +67,12 @@ function normaliser(etat) {
 }
 
 const memeClasse = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
-/** « Base mobile » choisie : le campement a toutes les caractéristiques de la base. */
-const baseMobile = e => e.confiance >= 3 && e.choix[3] === 'base';
-
 /** Améliorations actives cette nuit, pour les classes présentes dans le groupe. */
 function actives(etat, classesDuGroupe) {
   const e = normaliser(etat);
   return [
     ...COMMUNES.filter(a => e.communes.includes(a.id)),
-    ...(e.principal || baseMobile(e) ? CLASSES.filter(a => e.classes.includes(a.id) && classesDuGroupe.some(c => memeClasse(c, a.classe))) : [])
+    ...CLASSES.filter(a => e.classes.includes(a.id) && classesDuGroupe.some(c => memeClasse(c, a.classe)))
   ];
 }
 
@@ -93,8 +86,6 @@ function decrire(etat, classesDuGroupe = []) {
   const e = normaliser(etat);
   return {
     ...e,
-    lieu: e.principal ? 'base' : 'campement',
-    baseMobile: baseMobile(e),
     reposCourtsMax: REPOS_COURTS_MAX,
     niveaux: CONFIANCE.map(n => ({
       ...n, atteint: n.niveau <= e.confiance, actuel: n.niveau === e.confiance,

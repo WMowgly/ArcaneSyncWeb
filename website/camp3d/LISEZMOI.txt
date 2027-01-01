@@ -1,9 +1,8 @@
-Campement et base des aventuriers en 3D isométrique (tele.html, vue Campement).
-Le lieu montré est celui choisi par le MJ : améliorations communes au campement,
-améliorations de classe à la base (aussi au campement avec « Base mobile »).
+Campement en 3D isométrique de la télé (tele.html, vue Campement).
 
-  scene.js          les deux lieux, leurs places (DECORS), feu, lumières, caméra, qualité selon l'écran
+  scene.js          clairière, places des achats, feu, lumières, caméra, qualité selon l'écran
   ameliorations.js  ce que chaque achat ajoute (un identifiant de campement.js = une fonction)
+  vie.js            personnages présents autour du feu, ruisseau, fleurs, papillons, oiseaux
   outils.js         matières, modèles, formes, flammes
   secours.webp      image montrée pendant le chargement, ou si l'écran n'a pas de 3D
   three/            three.js r170 (licence MIT, LICENSE) ; imports rendus relatifs

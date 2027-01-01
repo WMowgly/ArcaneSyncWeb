@@ -328,13 +328,12 @@ $('presents-liste').addEventListener('change', event => essayer(async () => {
 let camp = null;
 function dessinerCampement(c) {
   camp = c;
-  $('camp-lieu').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.principal === '1') === c.principal)));
   const cases = (groupe, liste) => liste.map(a => `<label class="camp-case"><input type="checkbox" data-groupe="${groupe}" value="${a.id}" ${a.enPlace ? 'checked' : ''}>
     <span><b>${e(a.nom)}</b>${a.classe ? `${e(a.classe)} : ` : ''}${e(a.effet)}</span><span class="camp-prix">${a.prix} PO</span></label>`).join('');
   const suivant = c.niveaux[c.confiance], precedent = c.niveaux[c.confiance - 2];
   $('camp-contenu').innerHTML = `
-    <div><h3>Campement</h3><p class="doux">Se transporte : actif au campement et à la base.</p>${cases('communes', c.ameliorations.communes)}
-      <h3>Base des aventuriers</h3><p class="doux">${c.baseMobile ? 'Base mobile : actif aussi au campement, avec au moins un cheval.' : 'Ne se déplace pas : actif seulement quand le groupe est à la base.'}</p>${cases('classes', c.ameliorations.classes) || '<p class="combat-vide">Aucune pour les classes du groupe.</p>'}</div>
+    <div><h3>Campement</h3>${cases('communes', c.ameliorations.communes)}
+      <h3>Améliorations de classe</h3>${cases('classes', c.ameliorations.classes) || '<p class="combat-vide">Aucune pour les classes du groupe.</p>'}</div>
     <div><h3>Confiance du groupe</h3>${c.niveaux.map(n => `<div class="camp-rang${n.atteint ? '' : ' a-venir'}${n.actuel ? ' actuel' : ''}"><b class="camp-chiffre">${n.chiffre}</b><div><b>${e(n.nom)}</b>
         ${n.choix.length ? `<div class="camp-choix">${n.choix.map(x => `<button type="button" data-niveau="${n.niveau}" data-choix="${x.id}" aria-pressed="${x.pris}" ${n.atteint ? '' : 'disabled'}>${e(x.nom)}<small>${e(x.effet)}</small></button>`).join('')}</div>`
           : '<span class="doux">Pas encore d\'amélioration de groupe</span>'}</div></div>`).join('')}
@@ -345,7 +344,6 @@ function dessinerCampement(c) {
       <p class="doux">Le repos long applique les PV, le mana, les PV bonus et l'intoxication. Le reste est à appliquer à la main.</p></div>`;
 }
 const regler = partiel => essayer(async () => dessinerCampement(await appel('PUT', '/api/campement', partiel)));
-$('camp-lieu').addEventListener('click', event => { const { principal } = event.target.dataset; if (principal) regler({ principal: principal === '1' }); });
 $('camp-contenu').addEventListener('change', event => {
   const { groupe } = event.target.dataset;
   if (!groupe) return;
