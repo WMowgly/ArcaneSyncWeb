@@ -218,7 +218,7 @@ export function etincelles(nombre, { couleur = '#ffb057', taille = .05, rayon = 
         float w = t * (.6 + alea.z) + alea.y * 40.;
         q += vec3(sin(w) + sin(w * 2.3 + 1.), 0., cos(w * .9) + sin(w * 1.7)) * e * (.3 + p); q.y += p * h;
         a = smoothstep(0., .08, p) * (1. - p) * (1. - k + k * smoothstep(.1, 1., sin(t * 2. + alea.z * 60.)));
-        vec4 m = modelViewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * m; gl_PointSize = min(22., s * (.5 + alea.z) * projectionMatrix[1][1] * 540. / -m.z); }`,
+        vec4 m = modelViewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * m; gl_PointSize = min(22., s * (.5 + alea.z) * projectionMatrix[1][1] * 540.); }`,
     fragmentShader: 'uniform vec3 c; varying float a; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(c * 2.2, a * pow(max(0., 1. - d), 2.)); }'
   }));
   m.frustumCulled = false;

@@ -1,13 +1,15 @@
 // camp3d/scene.js
 // ---------------------------------------------------------------------------
-// V2.8 — Le campement en 3D de la télé : une clairière la nuit, un feu, et ce
-// que le groupe a acheté (ameliorations.js). Chaque achat arrive sous les yeux
-// des joueurs ; la caméra va le voir, puis revient.
+// V2.8 — La télé en 3D isométrique : le campement (une clairière et un feu) ou
+// la base des aventuriers (maison, cour, palissade), avec ce que le groupe a
+// acheté (ameliorations.js). Chaque achat arrive sous les yeux des joueurs ;
+// la caméra va le voir, puis revient. Son angle ne change jamais.
 //
 //   const camp = await ouvrir(conteneur, { marges, surFixe });
-//   camp.mettreAJour({ enPlace: ['tentes', 'forge'], classes: ['gemme', 'forge'] });
+//   camp.mettreAJour({ lieu: 'campement', enPlace: ['tentes'], classes: ['gemme', 'forge'] });
+//       `lieu` : 'campement' ou 'base' ;
 //       `classes` : améliorations de classe possibles, dans un ordre stable :
-//       chacune garde sa place dans la clairière.
+//       chacune garde sa place.
 //   camp.voir('forge')     la caméra s'en approche quelques secondes
 //   camp.animer(oui)       arrêt quand la vue n'est pas affichée
 //
@@ -15,32 +17,33 @@
 // devient une image, refaite seulement quand le camp change.
 // ---------------------------------------------------------------------------
 import { T, temps, hasard, photo, matiere, pose, maille, poteau, groupe, modele, maillesDe, lueur, flamme, etincelles } from './outils.js';
-import { BATIR } from './ameliorations.js';
+import { BATIR, maison, palissade } from './ameliorations.js';
 
 const PI = Math.PI;
-// Où va chaque chose : position, et orientation vers le feu (calculée).
-const LIEUX = { tentes: [-4.5, -3.3], cantine: [2.9, 2.5], atelier: [4.45, -.7], piege: [0, 0] };
-const PLACES = [[-.7, -5.9], [3, -5.9], [-4.9, 1], [6, -3.5]];
+// Les axes du lieu, a et b, descendent à droite et à gauche de l'écran (vue
+// isométrique). Une place : [a, b, axe vers lequel la chose est tournée].
+const auSol = (a, b) => [(a - b) * Math.SQRT1_2, (a + b) * Math.SQRT1_2];
+const versSol = (x, z) => [(z + x) * Math.SQRT1_2, (z - x) * Math.SQRT1_2];
+const TOURNE = { a: PI / 4, b: -PI / 4 };
+const DECORS = {
+  campement: {
+    demi: 7.9, fond: -.5, large: 10, bord: 7, places: { tentes: [-4.2, .5, 'a'], atelier: [.5, -4.2, 'b'], cantine: [3.7, -.3, 'b'], cheval: [2, 5, 'b'] },
+    classes: [[-4.9, -4.9, 'b'], [5, -4.4, 'b'], [-4, 5.3, 'a'], [5, 3.1, 'b']],
+    corde: [[[6.3, 4.4], [6.3, -6.3], [-6.3, -6.3], [-6.3, 6.3], [4.4, 6.3]]]
+  },
+  base: {
+    demi: 11.9, fond: -1.9, bord: 9.6, places: { tentes: [-5.8, 5.3, 'a'], atelier: [6, -.9, 'b'], cantine: [3.9, 1.9, 'b'] },
+    classes: [[-1.3, -6.4, 'b'], [2.8, -6.4, 'b'], [6.6, -5.6, 'b'], [-6.3, .8, 'a']],
+    corde: [[[8.3, -8.3], [8.3, 8.3], [1.8, 8.3]], [[-1.8, 8.3], [-8.3, 8.3]]]
+  }
+};
+const GROS_PLAN = { effigie: 3.6, nature: 3.6, piege: 1.6 };      // 2 sinon
 const PALIERS = [{ finesse: 1, ombres: 2048 }, { finesse: .75, ombres: 1024 }, { finesse: .5, ombres: 1024 }, { finesse: 1, ombres: 2048, fixe: true }];
 const LENT = 1 / 22;             // au-delà, on baisse d'un palier
 
-const relief = (x, z) => { const d = Math.hypot(x, z * .95); const s = Math.max(0, d - 8.4); return Math.min(1.6, s * s * .008) + Math.sin(x * .5) * Math.cos(z * .43) * .22 * Math.min(1, s / 3); };
+const relief = (x, z) => { const d = Math.hypot(x, z * .95); const s = Math.max(0, d - 12.5); return Math.min(1.6, s * s * .008) + Math.sin(x * .5) * Math.cos(z * .43) * .22 * Math.min(1, s / 3); };
 
-function ciel() {
-  const m = new T.Mesh(new T.SphereGeometry(70, 32, 18), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { t: temps },
-    vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform float t; varying vec3 p; float h(vec3 q){ q = fract(q * vec3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return fract((q.x + q.y) * q.z); }
-      void main(){ float y = max(p.y, 0.); vec3 c = mix(vec3(.11, .175, .29), vec3(.018, .035, .09), smoothstep(0., .55, y));
-        c += vec3(.16, .1, .07) * exp(-y * 9.) * smoothstep(-.4, 1., -p.z) * .55;
-        vec3 q = p * 150., i = floor(q); float s = h(i); vec3 f = fract(q) - .5;
-        c += vec3(.9, .95, 1.1) * step(.9965, s) * smoothstep(.34, 0., length(f)) * (.55 + .45 * sin(t * (1. + s * 3.) + s * 90.)) * smoothstep(.06, .3, y);
-        gl_FragColor = vec4(c, 1.); #include <colorspace_fragment>
-      }`.replace('#include', '\n#include') }));
-  m.renderOrder = -1;
-  return m;
-}
-
-function sol() {
+function sol(cour) {
   const g = new T.PlaneGeometry(64, 64, 96, 96); g.rotateX(-PI / 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, relief(p.getX(i), p.getZ(i)));
@@ -48,14 +51,15 @@ function sol() {
   const m = new T.MeshStandardMaterial({ map: photo('sol-c', true), normalMap: photo('sol-n'), roughnessMap: photo('sol-r'), normalScale: new T.Vector2(1.5, 1.5), roughness: 1 });
   // Terre battue près du feu, herbe autour, et deux échelles pour casser la répétition.
   m.onBeforeCompile = s => {
-    s.uniforms.herbe = { value: photo('herbe-c', true) };
+    s.uniforms.herbe = { value: photo('herbe-c', true) }; s.uniforms.cour = cour;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSol;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSol = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSol; uniform sampler2D herbe;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSol; uniform sampler2D herbe; uniform float cour;')
       .replace('#include <map_fragment>', `vec3 terre = texture2D(map, vSol.xz * .22).rgb, loin = texture2D(map, vSol.zx * .083 + .37).rgb;
         vec3 vert = texture2D(herbe, vSol.xz * .24).rgb * vec3(.72, .8, .6), tache = texture2D(herbe, vSol.zx * .05).rgb;
-        float d = length(vSol.xz), k = smoothstep(2.6, 7.5, d + (tache.g - .45) * 7. + (loin.r - .3) * 4.);
+        float d = length(vSol.xz), carre = max(abs(vSol.x + vSol.z), abs(vSol.z - vSol.x)) * .7071,
+          k = smoothstep(2.6, 7.5, mix(d, carre - 3.6, cour) + (tache.g - .45) * 7. + (loin.r - .3) * 4.);
         terre = mix(terre, vec3(dot(terre, vec3(.3, .55, .15))), .82) * (.75 + loin.r * 1.3) * vec3(1.2, 1., .64);
-        diffuseColor.rgb *= mix(terre, mix(vert, vec3(dot(vert, vec3(.33))) * vec3(.82, .95, .62), .5) * (.4 + tache.g * .8), k) * mix(.34, 1., smoothstep(.55, 1.5, d));`)
+        diffuseColor.rgb *= mix(terre, mix(vert, vec3(dot(vert, vec3(.33))) * vec3(.72, 1.05, .5), .5) * (.45 + tache.g * .9), k) * mix(.34, 1., smoothstep(.55, 1.5, d));`)
       .replaceAll('vNormalMapUv', '(vSol.xz * .22)').replaceAll('vRoughnessMapUv', '(vSol.xz * .22)');
   };
   const sol = new T.Mesh(g, m);
@@ -64,7 +68,7 @@ function sol() {
 }
 
 /** Herbe, fougères, pierres : répétées par la carte graphique, hors des allées. */
-async function vegetation() {
+async function vegetation({ bord }, clairseme) {
   const r = hasard(4), g = new T.Group();
   const semer = (mailles, nombre, place, eclat = 1) => mailles.forEach((m, k) => {
     const n = Math.ceil(nombre / mailles.length), i = new T.InstancedMesh(m.geometry, Object.assign(m.material.clone(), { color: new T.Color(eclat, eclat * 1.04, eclat * .85) }), n), o = new T.Object3D();
@@ -75,27 +79,53 @@ async function vegetation() {
     for (let j = 0; j < n; j++) { place(o, k); o.updateMatrix(); i.setMatrixAt(j, o.matrix.clone().multiply(normal)); }
     i.receiveShadow = true; i.frustumCulled = false; g.add(i);
   });
-  const cercle = (min, max) => (o, e1, e2) => { let x, z; do { const a = r(0, 6.283), d = Math.sqrt(r(min * min, max * max)); x = Math.cos(a) * d; z = Math.sin(a) * d; } while (z > 7.5); o.position.set(x, relief(x, z) - .01, z); o.rotation.set(0, r(0, 6.283), 0); o.scale.setScalar(r(e1, e2)); };
-  const loin = cercle(6.6, 14), pres = cercle(3.4, 8), bord = cercle(8.6, 14);
-  semer(await maillesDe('grass_medium_01'), 760, o => (r() < .72 ? loin(o, 1.1, 2.4) : pres(o, .5, 1.1)), 2.6);
-  semer(await maillesDe('fern_02'), 54, o => bord(o, .9, 1.9), 1.3);
-  semer(await maillesDe('shrub_02'), 20, o => bord(o, .8, 1.3));
-  semer((await maillesDe('rock_moss_set_01')).slice(0, 4), 14, o => { do bord(o, .5, 1.3); while (o.position.z > 2.5); o.position.y -= .15; });
+  // Au-delà du carré du lieu (`dehors`), ou dans la clairière.
+  const ecart = (x, z) => Math.max(...versSol(x, z).map(Math.abs));
+  const semis = (min, max, dehors) => (o, e1, e2) => {
+    let x, z;
+    do { const a = r(0, 6.283), d = Math.sqrt(r(min * min, max * max)); x = Math.cos(a) * d; z = Math.sin(a) * d; } while (dehors === ecart(x, z) < bord);
+    o.position.set(x, relief(x, z) - .01, z); o.rotation.set(0, r(0, 6.283), 0); o.scale.setScalar(r(e1, e2));
+  };
+  const loin = semis(bord, bord + 8, true), pres = semis(2.6, bord * 1.3, false);
+  semer(await maillesDe('grass_medium_01'), clairseme ? 620 : 900, o => (r() < (clairseme ? .9 : .6) ? loin(o, 1.5, 3) : pres(o, .8, 1.5)), 3.4);
+  semer(await maillesDe('fern_02'), 60, o => loin(o, .8, 1.5), 1.3);
+  semer(await maillesDe('shrub_02'), 26, o => loin(o, .7, 1.2));
+  semer((await maillesDe('rock_moss_set_01')).slice(0, 4), 16, o => { loin(o, .5, 1.1); o.position.y -= .15; });
   return g;
 }
 
-/** Lisière : sapins en panneaux tournés vers le feu, plus serrés au fond. */
-function foret() {
+/** Lisière : sapins en panneaux tournés vers l'écran, hauts au fond, absents devant. */
+function foret({ bord }) {
   const r = hasard(11), g = new T.Group();
-  const mats = [0, 1, 2].map(i => new T.MeshStandardMaterial({ map: photo(`sapin-${i}`, true), alphaTest: .32, roughness: 1, side: T.DoubleSide, color: new T.Color(1.9, 2.15, 1.75) }));
+  const mats = [0, 1, 2].map(i => new T.MeshStandardMaterial({ map: photo(`sapin-${i}`, true), alphaTest: .32, roughness: 1, side: T.DoubleSide, color: new T.Color(1.05, 2, 1.35) }));
   const formes = [.598, .548, .729].map(l => { const f = new T.PlaneGeometry(l, 1); f.translate(0, .49, 0); return f; });
-  for (let i = 0; i < 150; i++) {
-    const a = r(0, 6.283), d = r(11, 25), x = Math.cos(a) * d, z = Math.sin(a) * d;
-    if (z > 3.5 && Math.abs(x) < 10 + z * .5) continue;      // place de la caméra
-    const k = i % 3, m = new T.Mesh(formes[k], mats[k]), h = r(6.5, 11.5);
-    pose(m, { x, y: relief(x, z) - .1, z, ry: Math.atan2(-x, 9 - z) + r(-.35, .35), rz: r(-.03, .03), e: [h * (r() < .5 ? -1 : 1), h, h] });
+  for (let i = 0; i < 260; i++) {
+    const [a, b] = [r(-19, 19), r(-19, 19)], [x, z] = auSol(a, b);
+    if (Math.max(Math.abs(a), Math.abs(b)) < bord + .7 || (Math.max(a, b) > bord && z > -1.5)) continue;
+    const k = i % 3, m = new T.Mesh(formes[k], mats[k]), h = r(4.2, 6.6);
+    pose(m, { x, y: relief(x, z) - .1, z, ry: r(-.35, .35), rz: r(-.03, .03), e: [h * (r() < .5 ? -1 : 1), h, h] });
     g.add(m);
   }
+  return g;
+}
+
+/** Ce qui ne s'achète pas : la clairière, ou la base et ses murs. */
+async function decor(lieu) {
+  const d = DECORS[lieu], g = groupe(await vegetation(d, lieu === 'base'), foret(d));
+  if (lieu === 'campement') return g;
+  const paves = (forme, rep, place) => {
+    const uv = forme.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * rep[0], uv.getY(i) * rep[1]);
+    const m = maille(forme, matiere('roche', { teinte: '#a79f92', relief: 1.6 }), { rx: -PI / 2, ...place }); m.castShadow = false; return m;
+  };
+  const logis = await maison(), [x, z] = auSol(-6.5, -4.7), [u, w] = auSol(0, 5.6), info = logis.userData.lumiere;
+  pose(logis, { x, z, ry: TOURNE.a });
+  logis.updateMatrixWorld(true);
+  const lampe = new T.PointLight(info.couleur, info.force, 7.5, 1.8);
+  lampe.position.copy(logis.localToWorld(new T.Vector3(info.x, info.y, info.z)));
+  const feu = fumee(); feu.scale.setScalar(.8); pose(feu, { ...(([a, b]) => ({ x: a, z: b }))(auSol(-7.25, -3)), y: 4.5, e: .8 });
+  g.add(logis, lampe, pose(palissade(8.8), { ry: TOURNE.a }), paves(new T.CircleGeometry(2.7, 40), [2.4, 2.4], { y: .02 }), paves(new T.PlaneGeometry(1.9, 7), [.9, 3.2], { x: u, z: w, y: .016 }), feu);
+  g.children.find(o => o.rotation.x && o.geometry?.type === 'PlaneGeometry').rotation.set(-PI / 2, 0, TOURNE.b);
+  g.userData.fumee = feu;
   return g;
 }
 
@@ -141,17 +171,16 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
   rendu.shadowMap.autoUpdate = false;
   conteneur.append(rendu.domElement);
 
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(34, 16 / 9, .2, 120);
-  scene.fog = new T.FogExp2('#1a2940', .026);
+  const scene = new T.Scene(), camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 110), cour = { value: 0 };
   scene.environment = reflets(rendu);
   scene.environmentIntensity = .75;
-  scene.add(new T.HemisphereLight('#8fb0ea', '#3a3028', 1.9));
-  const lune = new T.DirectionalLight('#b4cbff', 2.1);
+  scene.add(new T.HemisphereLight('#a9bfe6', '#4a4034', 2.1));
+  const lune = new T.DirectionalLight('#c3d4ff', 2.7);
   lune.position.set(-9, 15, 7);
   lune.castShadow = true;
-  Object.assign(lune.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 2, far: 36 });
-  lune.shadow.bias = -.0006; lune.shadow.normalBias = .03;
-  const feu = new T.PointLight('#ff8b3d', 60, 0, 1.75);
+  Object.assign(lune.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 2, far: 44 });
+  lune.shadow.bias = -.003;
+  const feu = new T.PointLight('#ff8b3d', 60, 0, 2);
   feu.position.set(0, 1.15, .05);
   feu.castShadow = true;
   feu.shadow.camera.near = .55; feu.shadow.camera.far = 16; feu.shadow.bias = -.004; feu.shadow.normalBias = .04; feu.shadow.radius = 4;
@@ -160,24 +189,31 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
   const appoints = [0, 1, 2, 3, 4, 5].map(() => { const l = new T.PointLight('#fff', 0, 7.5, 1.8); scene.add(l); return l; });
 
   const souffle = fumee();
-  scene.add(ciel(), sol(), foret(), souffle, await foyer(), await vegetation());
+  scene.add(sol(cour), souffle, await foyer());
 
   // --- Ce qui est en place --------------------------------------------------------
-  const places = new Map();          // id -> { objet, ancre, lumiere, depuis, sens }
-  let voulu = { enPlace: [], classes: [] }, premier = true, file = Promise.resolve(), vise = null, ombres = true, enChantier = false;
+  const places = new Map();          // id -> { objet, ancre, lumiere, depuis }
+  const decors = {}, batis = new Map();   // déjà construits, gardés pour le retour
+  let lieu = null, voulu = { enPlace: [], classes: [] }, file = Promise.resolve(), vise = null, ombres = true, enChantier = false;
 
-  const ancreDe = id => LIEUX[id] || PLACES[Math.max(0, voulu.classes.indexOf(id)) % PLACES.length];
+  const placeDe = id => DECORS[lieu].places[id] || DECORS[lieu].classes[Math.max(0, voulu.classes.indexOf(id)) % 4];
+  async function batir(id) {
+    const cle = id === 'piege' ? `${id} ${lieu}` : id;
+    if (!batis.has(cle)) {
+      const cordes = DECORS[lieu].corde.map(tour => tour.map(([a, b]) => auSol(a, b)));
+      const objet = id !== 'piege' ? await BATIR[id]() : cordes.length > 1 ? groupe(cordes.map(BATIR.piege)) : BATIR.piege(cordes[0]);
+      objet.userData.parties = objet.children.map(o => [o, o.position.y, o.scale.clone()]);
+      batis.set(cle, objet);
+    }
+    return batis.get(cle);
+  }
   function installer(id, objet, anime) {
-    const [x, z] = ancreDe(id), ry = x || z ? Math.atan2(-x, -z) : 0;
-    const ancre = new T.Vector3(x, 1, z);
-    if (id === 'cantine') {          // la marmite sur le feu, la table à côté
-      const table = objet.getObjectByName('table');
-      pose(table, { x, z, ry: ry + .25 });
-    } else pose(objet, { x, z, ry: id === 'piege' ? 0 : ry * .8 });
-    // `deProfil` : garde son angle vers l'écran, où que soit sa place.
-    objet.traverse(o => { if (o.userData.deProfil) o.rotation.y -= objet.rotation.y; });
-    if (id === 'piege') ancre.set(-5, .5, 4.6);
-    const ligne = { objet, ancre, sens: 1, depuis: anime ? temps.value : -99, parties: objet.children.map(o => [o, o.position.y, o.scale.clone()]) };
+    const [a, b, axe] = placeDe(id), [x, z] = auSol(a, b), ry = TOURNE[axe];
+    const ancre = new T.Vector3(x, .9, z), cle = `${a} ${b}`;
+    if (id === 'cantine') pose(objet.getObjectByName('table'), { x, z, ry });      // la marmite sur le feu, la table à côté
+    else if (id === 'piege') { const [u, w] = auSol(...DECORS[lieu].corde[0][1]); ancre.set(u * .6, .5, lieu === 'base' ? w * .6 : 4.5); }
+    else pose(objet, { x, z, ry });
+    const ligne = { objet, ancre, cle, depuis: anime ? temps.value : -99, parties: objet.userData.parties };
     const info = objet.userData.lumiere;
     if (info) {
       const libre = appoints.find(l => !l.userData.id);
@@ -218,49 +254,53 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
   }
 
   function mettreAJour(etat) {
-    voulu = { enPlace: etat.enPlace.filter(id => BATIR[id]), classes: etat.classes };
     file = file.then(async () => {
-      const anime = !premier && !fixe();
-      premier = false;
-      for (const id of [...places.keys()]) {
-        const [x, z] = ancreDe(id), { ancre } = places.get(id);
-        if (!voulu.enPlace.includes(id) || (id !== 'piege' && (ancre.x !== x || ancre.z !== z))) retirer(id);
+      const ailleurs = lieu !== etat.lieu, premier = lieu === null, anime = !ailleurs && !fixe();
+      if (ailleurs) {
+        decors[etat.lieu] ||= await decor(etat.lieu);
+        if (!premier) { rendu.domElement.style.opacity = 0; await new Promise(fin => { setTimeout(fin, fixe() ? 0 : 450); }); }
+        [...places.keys()].forEach(retirer);
+        if (lieu) scene.remove(decors[lieu]);
+        lieu = etat.lieu; cour.value = lieu === 'base' ? 1 : 0; vise = null;
+        scene.add(decors[lieu]);
       }
+      voulu = { enPlace: etat.enPlace.filter(id => BATIR[id]), classes: etat.classes };
+      places.forEach((ligne, id) => { if (!voulu.enPlace.includes(id) || ligne.cle !== placeDe(id).slice(0, 2).join(' ')) retirer(id); });
       const nouveaux = voulu.enPlace.filter(id => !places.has(id));
       enChantier = true;
-      const objets = await Promise.all(nouveaux.map(id => BATIR[id]())).finally(() => { enChantier = false; });
+      const objets = await Promise.all(nouveaux.map(batir)).finally(() => { enChantier = false; });
       reposer();
       nouveaux.forEach((id, i) => { installer(id, objets[i], anime); if (anime) voir(id, 9); });
+      taille();
+      if (ailleurs) { recadrer = true; rendu.domElement.style.opacity = 1; }
       figer();
     }).catch(erreur => console.error('Campement 3D :', erreur));
     return file;
   }
 
-  // --- Caméra : un lent va-et-vient, ou l'approche d'un endroit ------------------------
-  const oeil = new T.Vector3(), cible = new T.Vector3(), pos = new T.Vector3(0, 3.7, 13.7), but = new T.Vector3(0, 1.55, -1);
+  // --- Caméra isométrique : même angle partout, elle glisse et s'approche ------------------
+  const ANGLE = new T.Vector3(0, Math.SQRT1_2, 1).normalize().multiplyScalar(48);      // 35,26° au-dessus du sol
+  const cible = new T.Vector3(), but = new T.Vector3();
+  // Base mobile : le campement reçoit les améliorations de classe, la vue s'élargit.
+  const charge = () => Boolean(lieu && DECORS[lieu].large && voulu.enPlace.some(id => voulu.classes.includes(id)));
+  let recadrer = true;
   function voir(id, duree = 8) {
     const ligne = places.get(id);
     if (!ligne) return;
-    vise = { ancre: ligne.ancre, fin: temps.value + duree };
+    vise = { ancre: ligne.ancre, zoom: GROS_PLAN[id] || 2, fin: temps.value + duree };
     if (fixe()) figer();
   }
   function cadrer(dt) {
     const t = temps.value;
     if (vise && t > vise.fin) vise = null;
-    if (vise) {
-      const { ancre } = vise, d = new T.Vector3(-ancre.x * .25, 0, 1).normalize();
-      oeil.copy(ancre).addScaledVector(d, 6.2 + (ancre.z < -4 ? .8 : 0)).setY(2.5);
-      cible.copy(ancre).setY(1.05);
-      if (ancre.z > 3) { oeil.set(ancre.x * .25, 1.8, 11); cible.set(ancre.x, .6, ancre.z); }
-    } else {
-      const a = Math.sin(t * .07) * .15;
-      oeil.set(Math.sin(a) * 14, 3.7 + Math.sin(t * .05) * .25, Math.cos(a) * 14 - .3);
-      cible.set(0, 1.55, -1);
-    }
-    const k = dt === null ? 1 : 1 - Math.exp(-dt * 1.35);
-    pos.lerp(oeil, k); but.lerp(cible, k);
-    camera.position.copy(pos);
+    if (vise) cible.copy(vise.ancre); else cible.set(Math.sin(t * .07) * .3, .9, Math.sin(t * .05) * .2 + (lieu ? DECORS[lieu].fond - (charge() ? .2 : 0) : 0));
+    const k = dt === null || recadrer ? 1 : 1 - Math.exp(-dt * 1.6), zoom = vise ? vise.zoom : 1;
+    recadrer = false;
+    but.lerp(cible, k);
+    camera.zoom += (zoom - camera.zoom) * k;
+    camera.position.copy(but).add(ANGLE);
     camera.lookAt(but);
+    camera.updateProjectionMatrix();
   }
 
   // --- Rendu et qualité ----------------------------------------------------------------
@@ -272,8 +312,8 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
     rendu.setSize(l, h);
     // Les panneaux couvrent la droite et le bas : le feu reste au milieu du reste.
     const utile = Math.max(1, l - droite), visible = Math.max(1, h - bas);
-    camera.aspect = utile / visible;
-    camera.fov = Math.min(60, 2 * Math.atan(Math.tan(16.2 * PI / 180) * Math.max(1, 1.62 / camera.aspect)) * 180 / PI);
+    const r = utile / visible, demi = !lieu ? 8 : charge() ? DECORS[lieu].large : DECORS[lieu].demi, haut = Math.max(demi / r, demi / 1.85);
+    Object.assign(camera, { left: -haut * r, right: haut * r, top: haut, bottom: -haut });
     camera.setViewOffset(utile, visible, 0, 0, l, h);
   }
   function reglerOmbres() {
@@ -295,7 +335,7 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
       if (o.userData.tourne) o.rotation.y = t * o.userData.tourne;
       if (o.userData.flotte && fini) o.position.y = 1.95 + Math.sin(t * 1.1) * o.userData.flotte;
     }));
-    souffle.userData.souffle(t);
+    souffle.userData.souffle(t); if (lieu) decors[lieu].userData.fumee?.userData.souffle(t);
     cadrer(dt);
     if (ombres) { rendu.shadowMap.needsUpdate = true; ombres = bouge; }
     rendu.render(scene, camera);
@@ -348,5 +388,5 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
     essai();                                   // celui-ci prépare les matières
     if (Math.min(essai(), essai()) > .11) baisser(PALIERS.length - 1);
   }
-  return { mettreAJour, voir, animer, image: () => { dessiner(null); return rendu.domElement; }, etat: () => ({ niveau, enPlace: [...places.keys()], moyenne, triangles: rendu.info.render.triangles, appels: rendu.info.render.calls }), temps };
+  return { mettreAJour, voir, animer, image: () => { dessiner(null); return rendu.domElement; }, etat: () => ({ niveau, lieu, enPlace: [...places.keys()], moyenne, triangles: rendu.info.render.triangles, appels: rendu.info.render.calls }), temps };
 }

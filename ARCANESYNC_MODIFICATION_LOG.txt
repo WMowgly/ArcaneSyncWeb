@@ -5756,6 +5756,10 @@ RETOURS SUR TOUTES LES PAGES
     - Joueur : description des sorts, attaques et armes (il peut l'écrire),
       compétences dans l'onglet Jouer sur téléphone, sac en texte libre,
       réglages dans une seule fenêtre derrière l'engrenage.
+    - Pictogrammes par catégorie seulement : aucun sur chaque sort, attaque,
+      objet, caractéristique ou amélioration du camp.
+    - Sac : un objet se modifie (nom, quantité, description, équipé).
+    - Téléphone : les descriptions ne s'ouvrent qu'au toucher.
     - Fiche et création : les trois états de l'armure, leur durabilité selon le
       type (4 ou 7 points chacun) et un bonus par état (fiche-armure.js,
       `armure.paliers`).
@@ -5764,7 +5768,12 @@ CAMPEMENT EN 3D SUR LA TÉLÉ (website/camp3d, voir son LISEZMOI.txt)
     - Une clairière la nuit et un feu ; chaque amélioration achetée y prend sa
       place, en direct : la caméra s'en approche, puis revient. Une ligne
       achetée se touche ou se clique pour aller la voir.
-    - Améliorations de classe absentes de la scène hors du camp principal.
+    - Vue isométrique. Deux lieux, comme dans le livre : le campement
+      (améliorations communes, transportables) et la base des aventuriers
+      (améliorations de classe, fixes : maison, cour, palissade). Le MJ choisit
+      où est le groupe ; une partie commence au campement.
+    - « Base mobile » (confiance III) : les améliorations de classe valent aussi
+      au campement, dans la scène comme au réveil (campement.js).
     - Confiance : avantages choisis, choix à faire et prochain palier détaillés.
     - three.js, modèles et photos servis par le site : aucun accès à Internet.
       La qualité baisse si l'écran est lent ; au dernier palier, la scène
@@ -5780,7 +5789,7 @@ DONNÉES DE LA PARTIE (session.json)
 
 VALIDATION
 - npm test : 25 suites                                         : PASS
-- npm run test:e2e : 25 scénarios / 452 contrôles              : PASS
+- npm run test:e2e : 25 scénarios / 458 contrôles              : PASS
     Nouveaux : jets.test.js, table.test.js, e2e/jets, e2e/table.
 ======================================================================
 FIN VERSION V2.8

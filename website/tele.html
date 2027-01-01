@@ -22,7 +22,7 @@
       <div class="tele-stress" id="tele-stress"></div>
     </header>
     <!-- Campement : la scène 3D reste en place, les panneaux passent devant. -->
-    <div class="camp-scene" id="camp-scene" hidden><p class="camp-annonce" id="camp-annonce" hidden></p></div>
+    <div class="camp-scene" id="camp-scene" hidden><p class="camp-lieu" id="camp-lieu"></p><p class="camp-annonce" id="camp-annonce" hidden></p></div>
     <div id="tele-corps"></div>
   </main>
   <div class="tele-rideau" id="tele-rideau" hidden><b>Pause</b><p id="tele-message"></p></div>
@@ -115,9 +115,9 @@
 
     function dessinerCampement({ campement: c }) {
       const corps = $('tele-corps'), { communes, classes } = c.ameliorations;
-      const groupe = (titre, liste, note = '') => (liste.length ? `<h2>${titre}</h2>${note ? `<p class="doux camp-note">${note}</p>` : ''}${liste.map(a =>
-        `<button type="button" class="camp-amelioration${a.enPlace ? ' en-place' : ''}" data-voir="${a.id}"${a.enPlace ? '' : ' disabled'}><span><strong>${e(a.nom)}</strong>${e(a.effet)}</span>
-          <b>${a.enPlace ? '<i aria-label="Acheté">✓</i>' : `${a.prix} PO`}</b></button>`).join('')}` : '');
+      const groupe = (lieu, pictoLieu, titre, note, liste) => `<h2${c.lieu === lieu ? ' class="ici"' : ''}>${picto(pictoLieu)} ${titre}</h2><p class="doux camp-note">${note}</p>${liste.map(a =>
+        `<button type="button" class="camp-amelioration${a.enPlace ? ' en-place' : ''}" data-voir="${a.id}" data-lieu="${lieu}"${a.enPlace ? '' : ' disabled'}><span><strong>${e(a.nom)}</strong>${e(a.effet)}</span>
+          <b>${a.enPlace ? '<i aria-label="Acheté">✓</i>' : `${a.prix} PO`}</b></button>`).join('')}`;
       const option = x => `<p><b>${e(x.nom)}</b> ${e(x.effet)}</p>`;
       const suivant = c.niveaux.find(n => !n.atteint);       // ses avantages sont détaillés aussi
       const niveau = n => {
@@ -128,18 +128,38 @@
       };
       corps.className = 'tele-campement';
       corps.innerHTML = `<section id="camp-confiance"><h2>${picto('confiance')} Confiance du groupe</h2><div class="camp-niveaux">${c.niveaux.map(niveau).join('')}</div></section>
-        <section id="camp-achats">${groupe('Campement de base', communes)}
-          ${groupe('Améliorations de classe', classes, c.principal ? '' : 'Restées au camp principal.')}</section>`;
-      const enPlace = [...communes, ...(c.principal ? classes : [])].filter(a => a.enPlace);
+        <section id="camp-achats">${groupe('campement', 'camp', 'Campement', 'Se transporte partout.', communes)}
+          ${classes.length ? groupe('base', 'accueil', 'Base des aventuriers', c.baseMobile ? 'Base mobile : suit aussi le campement.' : 'Fixe : actif seulement à la base.', classes) : ''}</section>`;
+      const enPlace = [...communes, ...classes].filter(a => a.enPlace);
       const nouveau = campVu && enPlace.filter(a => !campVu.includes(a.id)).pop();
       campVu = enPlace.map(a => a.id);
+      campement = c;
+      if (visite && visite.chez !== c.lieu) finirVisite();      // le MJ vient de déplacer le groupe
       if (nouveau) annoncer(nouveau);
       scene ||= ouvrirScene();
-      scene.then(s => { s?.mettreAJour({ enPlace: campVu, classes: classes.map(a => a.id) }); });
+      // Un achat de la base se montre à la base, même si le groupe est au campement.
+      const loin = nouveau && classes.includes(nouveau) && c.lieu === 'campement' && !c.baseMobile;
+      if (loin) visiter('base', nouveau.id); else montrer(visite?.lieu || c.lieu);
+    }
+
+    // --- Le lieu montré : celui du groupe, ou une courte visite de l'autre --------------------
+    let campement = null, visite = null;
+    function montrer(lieu) {
+      const c = campement, { communes, classes } = c.ameliorations;
+      const ici = [...communes, ...(lieu === 'base' || c.baseMobile ? classes : [])].filter(a => a.enPlace).map(a => a.id);
+      if (lieu === 'campement' && c.baseMobile) ici.push('cheval');
+      $('camp-lieu').textContent = lieu === 'base' ? 'Base des aventuriers' : 'Campement';
+      return scene.then(s => s?.mettreAJour({ lieu, enPlace: ici, classes: classes.map(a => a.id) }));
+    }
+    function finirVisite() { clearTimeout(visite?.fin); visite = null; }
+    function visiter(lieu, id) {
+      finirVisite();
+      if (lieu !== campement.lieu) visite = { lieu, chez: campement.lieu, fin: setTimeout(() => { visite = null; montrer(campement.lieu); }, 14000) };
+      montrer(lieu).then(() => scene).then(s => s?.voir(id, 9));
     }
     $('tele-corps').addEventListener('click', event => {
       const ligne = event.target.closest('[data-voir]');
-      if (ligne) scene?.then(s => s?.voir(ligne.dataset.voir));
+      if (ligne && campement) visiter(ligne.dataset.lieu === 'base' && campement.baseMobile ? campement.lieu : ligne.dataset.lieu, ligne.dataset.voir);
     });
 
     function dessiner(t) {

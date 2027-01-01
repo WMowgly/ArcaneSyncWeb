@@ -46,8 +46,9 @@ console.log('PASS: armures — coups comptés jusqu\'au premier dommage, puis st
 {
   const e = campement.normaliser({ confiance: 9, choix: { 2: 'vigilance', 3: 'inconnu' }, communes: ['tentes', 'piscine'], classes: ['recueil'], reposCourts: 7 });
   verifier(e.confiance === 1 && e.choix[2] === 'vigilance' && !e.choix[3] && e.communes.join() === 'tentes' && e.reposCourts === 0, 'Valeurs inconnues écartées.');
-  verifier(campement.vieBonusAuReveil(e, ['Clerc']) === 10 && campement.vieBonusAuReveil({ ...e, principal: false }, ['Clerc']) === 4,
-    'Les améliorations de classe ne valent qu\'au camp principal.');
+  const nuit = extra => campement.vieBonusAuReveil({ ...e, ...extra }, ['Clerc']);
+  verifier(campement.decrire({}).lieu === 'campement' && nuit({}) === 4 && nuit({ principal: true }) === 10, 'Une partie commence au campement ; les améliorations de classe ne valent qu\'à la base.');
+  verifier(nuit({ confiance: 3, choix: { 3: 'base' } }) === 10 && nuit({ confiance: 2, choix: { 3: 'base' } }) === 4, '« Base mobile » : le campement vaut la base.');
   verifier(campement.decrire(e, ['Druide']).ameliorations.classes.map(a => a.classe).join() === 'Druide', 'Seules les classes du groupe sont proposées.');
 }
 console.log('PASS: campement — confiance, améliorations, réveil');
