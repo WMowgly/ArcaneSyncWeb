@@ -1,6 +1,6 @@
 ArcaneSync
 Version: V2.8
-Name: Jets de Dés, Mana et Stress du Groupe
+Name: Jets de Dés, Mana, Stress du Groupe et Style du Livre
 
 Objectif :
 Organiser l'application autour de trois interfaces choisies depuis
@@ -29,6 +29,8 @@ de caractéristique, d'attaque et de sort depuis l'Interface de Jeu (ou
 saisie de vrais dés), coût en mana des sorts, dé d'agonie, avantages et
 désavantages, jets cachés du MJ, dégâts appliqués par le MJ, stress du
 groupe de 0 à 5. Les PV des créatures ne sont plus envoyés qu'au MJ.
+L'interface reprend le style du livre des règles. Sous Windows, le site se
+lance en double-cliquant sur « Lancer ArcaneSync.bat ».
 
 Versions depuis la V2.1 (détail dans ARCANESYNC_MODIFICATION_LOG.txt) :
 V2.2 — Sécurité, Intoxication, Interface de Jeu sur PC

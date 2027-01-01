@@ -5696,13 +5696,26 @@ INTERFACE
       stress, critiques, position du dé).
     - Page MJ : section « 🎲 Jets et stress ».
 
+REFONTE AU STYLE DU LIVRE DES RÈGLES
+    - Titres en Cinzel, texte en Crimson Pro, servis par le site
+      (website/polices) ; parchemin, filets rouges, ornement sous le titre.
+    - Menus et blocs gardent leur place. Les chapitres n'ont plus de boîte ;
+      le cadre est réservé aux personnages, sorts et créatures.
+    - Les quatre thèmes suivent (couleurs : themes.css).
+    - style.css est la base commune ; jeu.css, fiche.css et mj.css portent
+      les styles de leurs pages. police-lisible.css et Uncial Antiqua retirés.
+
+LANCEMENT SOUS WINDOWS
+    - « Lancer ArcaneSync.bat » : vérifie Node.js, installe les modules au
+      premier lancement, ouvre le navigateur et démarre le serveur.
+
 DONNÉES DE LA PARTIE (session.json)
     - Nouveaux champs : jets (100 derniers), jetons, stress. Une partie
       antérieure s'ouvre sans conversion.
 
 VALIDATION
 - npm test : 24 suites                                         : PASS
-- npm run test:e2e : 23 scénarios / 418 contrôles              : PASS
+- npm run test:e2e : 23 scénarios / 422 contrôles              : PASS
     Nouveaux : tests/jets.test.js, tests/e2e/jets.e2e.js.
 ======================================================================
 FIN VERSION V2.8
