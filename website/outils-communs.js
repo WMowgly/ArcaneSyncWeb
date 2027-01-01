@@ -17,6 +17,15 @@ window.ArcaneOutils = Object.freeze({
   },
 
   /**
+   * V2.8 — Maximum en jeu (PV, mana) : celui de la fiche, baissé tant que le
+   * groupe est en « Pression ». Même règle que stress.js, côté serveur.
+   */
+  maximumEnJeu(ressource, max, stress) {
+    const base = Math.max(0, Number(max) || 0);
+    return Math.max(ressource === 'hp' ? Math.min(1, base) : 0, base - (stress?.reductions?.[ressource] || 0));
+  },
+
+  /**
    * V2.4 — Créatures d'une rencontre déployée, regroupées (carte MJ, tableau
    * blanc). `rencontreDe(element)` renvoie le lien { nom, deploiement, le }
    * ou null. Résultat : les éléments sans rencontre (dans l'ordre reçu) et

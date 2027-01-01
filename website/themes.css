@@ -18,6 +18,7 @@
   --actif: #e6d9b8;         /* survol, élément choisi */
   --danger: #9b2c2c;
   --danger-fond: #f7e2e2;
+  --reussite: #2e6e38;      /* jet réussi */
   --accent: #8b5e3c;        /* boutons principaux */
   --accent-fonce: #5c3b21;
   --sur-accent: #fefae0;
@@ -41,6 +42,7 @@
   --actif: #3a2f22;
   --danger: #ef8a7d;
   --danger-fond: #4a2320;
+  --reussite: #8fce97;
   --accent: #8a6238;
   --accent-fonce: #6e4c2a;
   --sur-accent: #fbf3e0;
@@ -62,6 +64,7 @@
   --actif: #f2ead6;
   --danger: #a63d3d;
   --danger-fond: #f8e4e1;
+  --reussite: #2f7040;
   --accent: #b08d47;
   --accent-fonce: #8c6d30;
   --sur-accent: #ffffff;
@@ -83,6 +86,7 @@
   --actif: #3a3a3c;
   --danger: #f08a75;
   --danger-fond: #4a2a24;
+  --reussite: #8fce97;
   --accent: #8c5a2b;
   --accent-fonce: #6d4520;
   --sur-accent: #f6ead2;

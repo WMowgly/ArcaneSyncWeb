@@ -52,7 +52,7 @@ module.exports = {
 
     // --- Page MJ : sommaire et sections repliables ----------------------------------------------
     await page.ouvrir('mj.html');
-    verifier(await page.attendre("document.querySelectorAll('.mj-sommaire a').length === 6", 20), 'page MJ : sommaire des six sections');
+    verifier(await page.attendre("document.querySelectorAll('.mj-sommaire a').length === 7", 20), 'page MJ : sommaire des sept sections');
     await page.evaluer("document.querySelector('#players-management > h2').click()");
     verifier(await page.evaluer("document.getElementById('players-management').classList.contains('repliee') && document.getElementById('joueurs-list').offsetParent === null"),
       'page MJ : un clic sur le titre replie la section');

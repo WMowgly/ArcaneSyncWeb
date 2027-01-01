@@ -570,7 +570,9 @@
     }
 
 </style>
+  <link rel="stylesheet" href="jets.css"/>
   <script src="outils-communs.js"></script>
+  <script src="jets.js"></script>
   <script src="choix-ecran.js"></script>
 </head>
 <body>
@@ -590,6 +592,7 @@
     <nav class="mj-sommaire" aria-label="Sections de la page">
       <a href="#players-management">👥 Joueurs</a>
       <a href="#mob-management">👹 Mobs</a>
+      <a href="#jets-management">🎲 Jets et stress</a>
       <a href="#initiative-management">⚔️ Initiative</a>
       <a href="#journal-management">📜 Journal</a>
       <a href="#session-management">🗂️ Partie</a>
@@ -696,6 +699,38 @@
       <div id="mob-templates-list"></div>
     </details>
   </section>
+
+    <!-- V2.8 : stress du groupe, avantages, jets de dés et dégâts à valider. -->
+    <section class="card" id="jets-management">
+      <h2>🎲 Jets et stress</h2>
+      <h3>Stress du groupe</h3>
+      <div id="stress-niveaux" class="stress-niveaux" role="group" aria-label="Niveau de stress du groupe"></div>
+      <p id="stress-effet" class="stress-effet" aria-live="polite"></p>
+
+      <h3>Avantages et désavantages</h3>
+      <ul id="jetons-liste" class="jetons-liste"></ul>
+
+      <h3>Lancer les dés</h3>
+      <div class="jet-mj">
+        <label>Qui lance <select id="jet-qui"></select></label>
+        <label>Caractéristique <select id="jet-stat"></select></label>
+        <label>Seuil <input type="number" id="jet-seuil" min="0" max="200" value="50"></label>
+        <label>Modificateur <input type="number" id="jet-modificateur" min="-100" max="100" step="5" value="0"></label>
+        <label>Situation <select id="jet-situation"><option value="normale">Normale</option><option value="avantage">Avantage</option>
+          <option value="desavantage">Désavantage</option></select></label>
+        <label>Vrais dés <input type="text" id="jet-vrais" inputmode="numeric" placeholder="facultatif" title="Résultat de vos dés ; deux nombres avec un avantage ou un désavantage"></label>
+        <button type="button" id="jet-lancer">🎲 Lancer 1d100</button>
+      </div>
+      <div class="jet-mj">
+        <label>Dégâts ou autres dés <input type="text" id="jet-formule" maxlength="60" placeholder="2d6 + 3"></label>
+        <button type="button" id="jet-degats">🎲 Lancer ces dés</button>
+        <label class="case"><input type="checkbox" id="jet-cache"> 🙈 Jet caché aux joueurs</label>
+      </div>
+      <p id="jet-statut" class="initiative-statut" role="alert"></p>
+
+      <div class="jets-outils"><h3>Jets de la table</h3><button type="button" id="jets-vider">Vider la liste</button></div>
+      <ol id="jets-liste" class="jets-liste"></ol>
+    </section>
 
     <!-- Ordre de tour du combat : le MJ le prépare et le fait avancer ;
          l'Écran affiche le round et le combattant qui joue. -->
@@ -838,6 +873,8 @@
       }
       return etat;
     }
+
+    let stress = null;   // V2.8 : stress du groupe (/api/stress)
 
     function restaurerSaisies(conteneur, etat) {
       const carteDe = id => [...conteneur.querySelectorAll('[data-id]')].find(carte => carte.dataset.id === id);
@@ -1027,9 +1064,10 @@
           card.classList.add('card');
           card.setAttribute('data-id', joueur.id);
 
-          const hpMax = Math.max(0, Number(joueur.hp?.max) || 0);
+          // V2.8 : maximums baissés tant que le groupe est en « Pression ».
+          const hpMax = ArcaneOutils.maximumEnJeu('hp', joueur.hp?.max, stress);
           const hpCurrent = Math.max(0, Math.min(Number(joueur.hp?.current) || 0, hpMax));
-          const manaMax = Math.max(0, Number(joueur.mana?.max) || 0);
+          const manaMax = ArcaneOutils.maximumEnJeu('mana', joueur.mana?.max, stress);
           const manaCurrent = Math.max(0, Math.min(Number(joueur.mana?.current) || 0, manaMax));
           const hpPercentage = hpMax > 0 ? (hpCurrent / hpMax) * 100 : 0;
           const manaPercentage = manaMax > 0 ? (manaCurrent / manaMax) * 100 : 0;
@@ -1154,8 +1192,14 @@
       }
     }
 
+    // V2.8 : stress du groupe, lu avant les fiches (il baisse les maximums).
+    async function chargerStress() {
+      const reponse = await fetch('/api/stress');
+      if (reponse.ok) stress = await reponse.json();
+    }
+
     // Charger les joueurs initialement
-    loadAndDisplayPlayers();
+    chargerStress().catch(() => {}).then(() => loadAndDisplayPlayers());
 
     // Configurer WebSocket
     const socket = io({
@@ -1568,7 +1612,164 @@
     // V2.7 — Journal de partie : relu à chaque mise à jour (créature,
     // personnage, initiative), regroupée par un court délai.
     // ---------------------------------------------------------------
-    const SOURCES_JOURNAL = { mj: 'MJ', joueur: 'joueur', repos: 'repos', annulation: 'annulation' };
+    // ---------------------------------------------------------------
+    // V2.8 — Jets de dés, jetons, dégâts à valider et stress (jets.js).
+    // ---------------------------------------------------------------
+    {
+      const NOMS_STRESS = ['Serein', 'Fatigue', 'Épuisement', 'Pression', 'Panique', 'Fracture'];
+      const $ = id => document.getElementById(id);
+      const statut = (message = '') => { $('jet-statut').textContent = message; };
+      const essayer = async action => { statut(); try { await action(); } catch (erreur) { statut(erreur.message); } };
+      let personnages = [], creatures = [], jetons = {}, jets = [];
+      // Dégâts en cours d'application : la saisie survit aux mises à jour.
+      let application = null;   // { id, cible, montant }
+
+      const renderStress = () => {
+        $('stress-niveaux').innerHTML = NOMS_STRESS.map((nom, i) =>
+          `<button type="button" data-niveau="${i}" aria-pressed="${stress?.niveau === i}">${i} · ${nom}</button>`).join('');
+        $('stress-effet').textContent = stress?.effet || '';
+      };
+      $('stress-niveaux').addEventListener('click', event => {
+        const niveau = event.target.closest('[data-niveau]')?.dataset.niveau;
+        if (niveau !== undefined) essayer(() => ArcaneJets.envoyer('PUT', '/api/stress', { niveau: Number(niveau) }));
+      });
+
+      const renderJetons = () => {
+        const case_ = (id, cle, texte, coche, inactif = false) =>
+          `<label><input type="checkbox" data-joueur="${escapeHtml(id)}" data-jeton="${cle}" ${coche ? 'checked' : ''} ${inactif ? 'disabled' : ''}> ${texte}</label>`;
+        $('jetons-liste').innerHTML = personnages.map(j => {
+          const jeton = jetons[j.id] || {};
+          return `<li><strong>${escapeHtml(j.nom)}</strong>${case_(j.id, 'avantage', 'Avantage', jeton.avantage)}
+            ${case_(j.id, 'desavantage', 'Désavantage', jeton.desavantage)}
+            ${case_(j.id, 'impose', 'L\'utiliser au prochain jet', jeton.impose, !jeton.desavantage)}</li>`;
+        }).join('') || '<li>Aucun joueur enregistré.</li>';
+      };
+      $('jetons-liste').addEventListener('change', event => {
+        const { joueur, jeton } = event.target.dataset;
+        if (jeton) essayer(() => ArcaneJets.envoyer('PUT', `/api/jetons/${encodeURIComponent(joueur)}`, { [jeton]: event.target.checked }));
+      });
+
+      // --- Qui lance, et avec quel seuil
+      $('jet-stat').innerHTML = ArcaneJets.STATS.map(([cle, nom]) => `<option value="${cle}">${nom}</option>`).join('');
+      const options = avecMj => `${avecMj ? '<option value="mj:">MJ, seuil libre</option>' : ''}
+        <optgroup label="Joueurs">${personnages.map(j => `<option value="player:${escapeHtml(j.id)}">${escapeHtml(j.nom)}</option>`).join('')}</optgroup>
+        <optgroup label="Créatures">${creatures.map(m => `<option value="mob:${escapeHtml(m.id)}">${escapeHtml(m.nom)}</option>`).join('')}</optgroup>`;
+      const choisir = (select, html) => {
+        const avant = select.value;
+        select.innerHTML = html;
+        if ([...select.options].some(o => o.value === avant)) select.value = avant;
+      };
+      const qui = () => {
+        const [, kind, id] = $('jet-qui').value.match(/^([a-z]+):(.*)$/) || [null, 'mj', ''];
+        return { kind, id, fiche: (kind === 'mob' ? creatures : personnages).find(x => x.id === id) };
+      };
+      const majSeuil = () => {
+        const { kind, fiche } = qui();
+        $('jet-stat').disabled = kind === 'mj';
+        $('jet-seuil').readOnly = kind !== 'mj';
+        if (fiche) $('jet-seuil').value = Number(fiche.stats?.[$('jet-stat').value]) || 0;
+      };
+      ['jet-qui', 'jet-stat'].forEach(id => $(id).addEventListener('change', majSeuil));
+      const auteur = () => {
+        const { kind, id } = qui();
+        return kind === 'player' ? { playerId: id } : kind === 'mob' ? { mobId: id } : {};
+      };
+
+      $('jet-lancer').addEventListener('click', () => essayer(async () => {
+        const { kind } = qui();
+        const vrais = ($('jet-vrais').value.match(/\d+/g) || []).map(Number);
+        await ArcaneJets.lancer({
+          type: 'caracteristique', ...auteur(), ...(kind === 'mj' ? { seuil: Number($('jet-seuil').value) } : { stat: $('jet-stat').value }),
+          modificateur: Number($('jet-modificateur').value) || 0, situation: $('jet-situation').value,
+          ...(vrais.length ? { valeurs: vrais } : {}), cache: $('jet-cache').checked
+        });
+        $('jet-vrais').value = '';
+      }));
+      $('jet-degats').addEventListener('click', () => essayer(() =>
+        ArcaneJets.lancer({ type: 'degats', ...auteur(), formule: $('jet-formule').value, cache: $('jet-cache').checked })));
+      $('jets-vider').addEventListener('click', () => {
+        if (confirm('Vider la liste des jets, pour toute la table ?')) essayer(() => ArcaneJets.envoyer('DELETE', '/api/jets'));
+      });
+
+      // --- Liste, et dégâts que le MJ applique lui-même
+      const complement = jet => {
+        if (jet.type !== 'degats') return '';
+        const faits = (jet.applications || []).map(a => `${a.nom} ${a.sens === 'soin' ? '+' : '−'}${a.montant}`).join(', ');
+        const fait = faits ? `<span class="jet-detail">Appliqué : ${escapeHtml(faits)}</span>` : '';
+        if (application?.id !== jet.id) return `${fait}<button type="button" data-appliquer="${escapeHtml(jet.id)}">Appliquer…</button>`;
+        return `${fait}<div class="jet-appliquer"><select data-a-cible aria-label="Cible">${options(false)}</select>
+          <input type="number" data-a-montant min="0" max="9999" value="${Number(application.montant) || 0}" aria-label="Montant, après l'armure">
+          <button type="button" data-sens="degats">− Retirer des PV</button><button type="button" data-sens="soin">+ Soigner</button>
+          <button type="button" data-a-fermer>Fermer</button></div>`;
+      };
+      const renderJets = () => {
+        ArcaneJets.afficher($('jets-liste'), jets, { nombre: 50, complement });
+        const cible = $('jets-liste').querySelector('[data-a-cible]');
+        if (cible && application.cible && [...cible.options].some(o => o.value === application.cible)) cible.value = application.cible;
+        else if (cible) application.cible = cible.value;
+      };
+      $('jets-liste').addEventListener('input', event => {
+        if (!application) return;
+        if (event.target.matches('[data-a-cible]')) application.cible = event.target.value;
+        if (event.target.matches('[data-a-montant]')) application.montant = event.target.value;
+      });
+      $('jets-liste').addEventListener('click', event => {
+        const { appliquer, sens } = event.target.dataset;
+        if (appliquer) {
+          application = { id: appliquer, montant: jets.find(j => j.id === appliquer)?.total ?? 0, cible: application?.cible || (creatures[0] ? `mob:${creatures[0].id}` : '') };
+          renderJets();
+        } else if (event.target.matches('[data-a-fermer]')) {
+          application = null;
+          renderJets();
+        } else if (sens && application) {
+          const [, kind, cibleId] = String(application.cible).match(/^([a-z]+):(.*)$/) || [];
+          const jet = application.id;
+          essayer(async () => {
+            const resultat = await ArcaneJets.envoyer('POST', `/api/jets/${encodeURIComponent(jet)}/appliquer`,
+              { kind, cibleId, montant: Number(application.montant), sens });
+            application = null;
+            renderJets();
+            statut(`✓ ${resultat.message}`);
+          });
+        }
+      });
+
+      const chargerJetsMj = async () => {
+        const donnees = await fetch('/api/jets').then(r => r.json());
+        jets = donnees.jets || [];
+        jetons = donnees.jetons || {};
+        renderJets();
+        renderJetons();
+      };
+      const chargerCombattants = async () => {
+        const [j, m] = await Promise.all([fetch('/api/session/players').then(r => r.json()), fetch('/api/mobs').then(r => (r.ok ? r.json() : []))]);
+        personnages = Array.isArray(j) ? j : [];
+        creatures = (Array.isArray(m) ? m : []).filter(mob => mob.statut !== 'mort');
+        choisir($('jet-qui'), options(true));
+        majSeuil();
+        renderJetons();
+        renderJets();
+      };
+      let minuterie = null;
+      const planifier = () => {
+        clearTimeout(minuterie);
+        minuterie = setTimeout(() => chargerCombattants().catch(() => {}), 300);
+      };
+      ['mobUpdated', 'sessionUpdated', 'playerUpdate'].forEach(evenement => socket.on(evenement, planifier));
+      socket.on('jetsUpdated', () => chargerJetsMj().catch(() => {}));
+      socket.on('stressUpdated', nouveau => {
+        stress = nouveau;
+        renderStress();
+        planifierJournal();
+        loadAndDisplayPlayers();
+      });
+      socket.on('connect', () => {
+        chargerStress().then(renderStress).catch(() => {});
+        chargerCombattants().then(chargerJetsMj).catch(() => {});
+      });
+    }
+
+    const SOURCES_JOURNAL = { mj: 'MJ', joueur: 'joueur', repos: 'repos', annulation: 'annulation', stress: 'stress' };
     async function chargerJournal() {
       const reponse = await fetch('/api/journal');
       if (!reponse.ok) return;

@@ -257,6 +257,7 @@
     const groupe = document.getElementById('groupe');
     let reglages = { groupe: true, cadrage: null, suivreActif: false };
     let joueurs = [];
+    let stress = null;   // V2.8 : le stress du groupe baisse les PV max
 
     function renderGroupe() {
       const visible = reglages.groupe !== false && joueurs.length > 0;
@@ -264,7 +265,7 @@
       document.body.classList.toggle('avec-groupe', visible);
       if (!visible) return;
       groupe.innerHTML = joueurs.map(j => {
-        const max = Math.max(0, Number(j.hp?.max) || 0);
+        const max = ArcaneOutils.maximumEnJeu('hp', j.hp?.max, stress);   // V2.8
         const cur = Math.max(0, Math.min(Number(j.hp?.current) || 0, max));
         const part = max > 0 ? cur / max : 0;
         const couleur = part > 0.5 ? '#3f7d4a' : part > 0.2 ? '#b08948' : '#8b3e3c';
@@ -282,12 +283,14 @@
     function chargerGroupe() {
       clearTimeout(minuterieGroupe);
       minuterieGroupe = setTimeout(async () => {
-        try { joueurs = await (await fetch('/api/session/players')).json(); } catch (_) { return; }
+        try {
+          [joueurs, stress] = await Promise.all(['/api/session/players', '/api/stress'].map(route => fetch(route).then(r => r.json())));
+        } catch (_) { return; }
         if (!Array.isArray(joueurs)) joueurs = [];
         renderGroupe();
       }, 150);
     }
-    ['sessionUpdated', 'playerUpdate', 'sessionPlayerUpdate'].forEach(evenement => socket.on(evenement, chargerGroupe));
+    ['sessionUpdated', 'playerUpdate', 'sessionPlayerUpdate', 'stressUpdated'].forEach(evenement => socket.on(evenement, chargerGroupe));
     socket.on('connect', chargerGroupe);
 
     // --- V2.4 : réglages du MJ (bandeau, cadrage, suivi du combattant) -------

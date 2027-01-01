@@ -1,0 +1,103 @@
+/* jets.css
+   ---------------------------------------------------------------------------
+   V2.8 — Jets de dés : liste de la table, fenêtre de jet, stress et jetons.
+   Partagé par l'Interface de Jeu et la page MJ. Couleurs : themes.css.
+   --------------------------------------------------------------------------- */
+.jets-liste {
+  margin: 0; padding: 0; list-style: none; max-height: 330px; overflow-y: auto;
+  border: 1px solid var(--bord-clair); border-radius: 8px; background: var(--champ);
+  font: 14px 'Segoe UI', system-ui, sans-serif;
+}
+.jets-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 7px 10px; border-bottom: 1px solid var(--bord-clair); }
+.jets-liste li:last-child { border-bottom: 0; }
+.jets-liste li.jets-vide { font-style: italic; opacity: .75; }
+.jets-liste time { font-variant-numeric: tabular-nums; opacity: .7; }
+.jet-texte { flex: 1 1 180px; min-width: 0; }
+.jet-detail { display: block; font-size: 12.5px; color: var(--encre-douce); }
+.jet-resultat { min-width: 42px; text-align: center; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.jet-issue { padding: 1px 9px; border: 1px solid currentColor; border-radius: 10px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.jet-issue.reussite { color: var(--reussite); }
+.jet-issue.echec { color: var(--danger); }
+.jet-issue.critique { border-width: 2px; }
+.jets-liste li.jet-cache { border-left: 5px solid var(--bord); background: var(--actif); }
+
+/* Stress et jetons, sous les PV et la mana. */
+.etat-table { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; font: 14px 'Segoe UI', system-ui, sans-serif; }
+.etat-table span { padding: 4px 12px; border: 1px solid var(--bord-clair); border-radius: 14px; background: var(--panneau); }
+.etat-table .pese { border-color: var(--danger); background: var(--danger-fond); color: var(--danger); font-weight: 600; }
+.etat-table .aide { border-color: var(--reussite); color: var(--reussite); font-weight: 600; }
+
+/* Fenêtre de jet. */
+.jet-fenetre {
+  width: min(430px, calc(100vw - 24px)); max-height: calc(100vh - 24px); box-sizing: border-box; overflow-y: auto;
+  padding: 16px 18px; border: 2px solid var(--bord); border-radius: 12px; background: var(--panneau); color: var(--encre);
+  font: 15px 'Segoe UI', system-ui, sans-serif;
+}
+.jet-fenetre::backdrop { background: rgba(30, 24, 14, .55); }
+.jet-fenetre h2 { margin: 0 34px 10px 0; font-size: 1.15rem; text-align: left; }
+.jet-fenetre .jet-fermer {
+  position: absolute; top: 8px; right: 8px; width: 38px; height: 38px; margin: 0; padding: 0;
+  border: 0; background: transparent; color: var(--encre); font-size: 24px; line-height: 1; cursor: pointer;
+}
+.jet-fenetre label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 9px 0; font-weight: 400; }
+.jet-fenetre label.case { justify-content: flex-start; cursor: pointer; }
+.jet-fenetre input[type="number"], .jet-fenetre input[type="text"], .jet-fenetre select {
+  width: 130px; height: 40px; margin: 0; padding: 4px 8px; box-sizing: border-box; border: 2px solid var(--bord); border-radius: 6px;
+  background: var(--champ); color: var(--encre); font: inherit; font-size: 16px;
+}
+.jet-fenetre input[type="checkbox"] { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.jet-seuil { margin: 10px 0; padding: 8px 12px; border-radius: 8px; background: var(--actif); }
+.jet-seuil strong { font-size: 1.3em; }
+.jet-note { margin: 6px 0; font-size: 13.5px; color: var(--encre-douce); }
+.jet-alerte { margin: 8px 0; padding: 7px 10px; border-radius: 8px; background: var(--danger-fond); color: var(--danger); }
+.jet-erreur { min-height: 1.2em; margin: 8px 0 0; color: var(--danger); }
+.jet-fenetre button.jet-principal {
+  width: 100%; min-height: 50px; margin: 10px 0 0; border: 0; border-radius: 9px; background: var(--accent); color: var(--sur-accent);
+  font: 700 17px 'Segoe UI', system-ui, sans-serif; cursor: pointer;
+}
+.jet-fenetre button.jet-principal:hover:not(:disabled) { background: var(--accent-fonce); }
+.jet-fenetre button:disabled { opacity: .55; cursor: default; }
+.jet-vrais-des { margin-top: 12px; border-top: 1px solid var(--bord-clair); padding-top: 8px; }
+.jet-vrais-des summary { cursor: pointer; }
+.jet-vrais-des div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.jet-vrais-des input[type="number"] { width: 84px; }
+.jet-vrais-des button { min-height: 40px; margin: 0; padding: 0 14px; }
+.jet-bilan { margin: 6px 0 0; text-align: center; }
+.jet-bilan .jet-nombre { display: block; font-size: 3.4rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.jet-bilan .jet-issue { font-size: 16px; padding: 3px 14px; border-radius: 14px; }
+.jet-bilan p { margin: 10px 0 0; }
+
+/* Interface de Jeu : caractéristiques, armes et sorts qui se lancent. */
+button.stat-chip { width: 100%; margin: 0; background: var(--panneau); border-style: solid; color: var(--encre); font: inherit; text-align: left; cursor: pointer; }
+button.stat-chip:hover { background: var(--actif); }
+button.stat-chip span::before { content: '🎲 '; font-size: .8em; }
+.sort-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.equipement-ligne .sort-actions { margin: 0 0 0 auto; }
+.sort-actions button, .jets-libre button, #bouton-agonie { min-height: 40px; margin: 0; padding: 0 14px; font: 600 14px 'Segoe UI', system-ui, sans-serif; }
+.jets-libre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.jets-libre input { width: 150px; height: 40px; margin: 0; box-sizing: border-box; font-size: 16px; }
+#bouton-agonie { margin-top: 10px; border: 2px solid var(--danger); background: var(--danger-fond); color: var(--danger); }
+
+/* Page MJ. */
+.stress-niveaux, .jet-mj, .jet-appliquer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.stress-niveaux button { margin: 0; padding: 7px 12px; border: 1px solid var(--bord); border-radius: 8px; background: var(--panneau); color: var(--encre); cursor: pointer; }
+.stress-niveaux button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); font-weight: 700; }
+.stress-effet { margin: 8px 0 0; }
+#jets-management h3 { margin: 18px 0 8px; font-size: 1rem; }
+.jetons-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.jetons-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 7px 10px; border: 1px solid var(--bord-clair); border-radius: 8px; }
+.jetons-liste strong { flex: 1 1 100%; }
+.jetons-liste label, .jet-mj label.case { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+#jets-management input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
+.jet-mj label:not(.case) { display: grid; gap: 3px; margin: 0; font-size: 13px; }
+.jet-mj select, .jet-mj input:not([type="checkbox"]), .jet-appliquer select, .jet-appliquer input { height: 36px; margin: 0; padding: 4px 8px; box-sizing: border-box; }
+.jet-mj input[type="number"], .jet-appliquer input { width: 84px; }
+.jet-mj input[type="text"] { width: 130px; }
+.jet-mj button, .jet-appliquer button, .jets-liste button, .jets-outils button { min-height: 36px; margin: 0; padding: 4px 12px; }
+.jet-mj + .jet-mj { margin-top: 10px; }
+.jet-appliquer { flex: 1 1 100%; align-items: center; }
+.jets-outils { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+@media (max-width: 600px) {
+  .equipement-ligne .sort-actions { margin: 0; flex: 1 1 100%; }
+}
