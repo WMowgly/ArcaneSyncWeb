@@ -5765,6 +5765,8 @@ RETOURS SUR TOUTES LES PAGES
       seule à la reconnexion (ArcaneOutils.suivreVersion), jamais en pleine saisie.
     - Sac : un objet se modifie (nom, quantité, description, équipé).
     - Téléphone : les descriptions ne s'ouvrent qu'au toucher.
+    - Sans arme sur la fiche, « Attaquer » donne quand même les deux jets du livre :
+      Force au contact, Dextérité pour une arme légère ou à distance.
     - Fiche et création : les trois états de l'armure, leur durabilité selon le
       type (4 ou 7 points chacun) et un bonus par état (fiche-armure.js,
       `armure.paliers`).
@@ -5793,7 +5795,7 @@ DONNÉES DE LA PARTIE (session.json)
 
 VALIDATION
 - npm test : 25 suites                                         : PASS
-- npm run test:e2e : 25 scénarios / 461 contrôles              : PASS
+- npm run test:e2e : 25 scénarios / 466 contrôles              : PASS
     Nouveaux : jets.test.js, table.test.js, e2e/jets, e2e/table.
 ======================================================================
 FIN VERSION V2.8

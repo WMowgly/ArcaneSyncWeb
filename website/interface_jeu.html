@@ -411,7 +411,7 @@
       const bouton = (action, texte) => `<button type="button" data-action="${action}" data-rang="${rang}">${texte}</button>`;
       return `<div class="sort-actions">${entree.sort
         ? bouton('sort', `Lancer${entree.cout ? ` (${entree.cout} mana)` : ''}`)
-        : bouton('attaque', 'Attaquer')}${entree.sort && !aFormule(entree.formule) ? '' : bouton('degats', 'Dégâts')}</div>`;
+        : bouton('attaque', 'Attaquer')}${(entree.sort || entree.genre === 'base') && !aFormule(entree.formule) ? '' : bouton('degats', 'Dégâts')}</div>`;
     }
 
     // -----------------------------------------------------------------
@@ -461,7 +461,13 @@
       const uniques = entrees => entrees.filter((x, i) => entrees.findIndex(y => y.nom === x.nom && y.formule === x.formule && y.cout === x.cout) === i);
       const armes = (Array.isArray(joueur.armes) ? joueur.armes : []).filter(a => a && (texte(a.type) || texte(a.degats)));
       return [
-        { titre: 'Armes', cle: 'armes', liste: armes.map(a => ({ genre: 'arme', nom: texte(a.type) || 'Arme', formule: texte(a.degats), description: texte(a.description), stat: statArme(texte(a.type)), notes: [] })) },
+        // Sans arme sur la fiche, on peut toujours attaquer : les deux jets du livre (Toucher et critique).
+        !armes.length ? { titre: 'Attaquer', cle: 'armes', liste: [
+          { genre: 'base', nom: 'Attaque au contact', sous: 'À mains nues, arme moyenne ou lourde', stat: 'force',
+            notes: ['Dégâts : ceux de l\'arme en main. À mains nues, voyez avec le MJ.'] },
+          { genre: 'base', nom: 'Arme légère ou à distance', sous: 'Dague, épée courte, arc…', stat: 'dexterite',
+            notes: ['Dégâts : ceux de l\'arme en main.'] }
+        ] } : { titre: 'Armes', cle: 'armes', liste: armes.map(a => ({ genre: 'arme', nom: texte(a.type) || 'Arme', formule: texte(a.degats), description: texte(a.description), stat: statArme(texte(a.type)), notes: [] })) },
         { titre: 'Sorts', cle: 'sorts', liste: uniques(nommes(joueur.spells).map(sort('sort'))) },
         { titre: 'Sorts mineurs', cle: 'mineurs', liste: uniques(nommes(joueur.sorts_mineurs).map(sort('mineur'))) },
         { titre: 'Attaques spéciales', cle: 'attaques', liste: nommes(joueur.attaques_speciales).map(a => {
@@ -476,7 +482,7 @@
       const groupes = entreesDe(joueur);
       const mana = actuel('mana');
       sortsAffiches.length = 0;
-      $('sorts-contenu').innerHTML = groupes.length ? groupes.map(groupe => `
+      $('sorts-contenu').innerHTML = groupes.map(groupe => `
         <div class="jeu-groupe" data-groupe="${groupe.cle}">
           <div class="jeu-titre"><h2 class="avec-picto">${ArcaneOutils.picto(groupe.cle)}${groupe.titre}</h2>${/^(sorts|mineurs)$/.test(groupe.cle) ? `<b>Magie, ${seuil('magie')} ou moins</b>` : ''}</div>
           ${groupe.liste.map(entree => {
@@ -484,12 +490,12 @@
             const manque = Math.max(0, (entree.cout || 0) - mana);
             const droite = entree.genre === 'sort' ? (entree.charges ? 'Charges' : entree.cout ? `<span class="cout">${entree.cout} mana</span>` : '')
               : entree.genre === 'mineur' ? '' : `${seuil(entree.stat)} ou moins`;
-            const sous = manque ? `Il manque ${manque} point${manque > 1 ? 's' : ''} de mana` : entree.formule;
+            const sous = manque ? `Il manque ${manque} point${manque > 1 ? 's' : ''} de mana` : entree.sous || entree.formule;
             return `<button type="button" class="sort ligne${manque ? ' trop-cher' : ''}" data-ouvrir="${rang}" aria-haspopup="dialog">
               <span class="ligne-nom"><b>${e(entree.nom)}</b>${sous ? `<small class="ligne-effet">${e(sous)}</small>` : ''}</span><span class="ligne-droite">${droite}</span>
               ${entree.description ? `<span class="ligne-description">${e(entree.description)}</span>` : ''}</button>` + boutonsJet(entree, rang);
           }).join('')}
-        </div>`).join('') : '<p class="jeu-vide">Ni arme, ni sort, ni attaque spéciale : ils se choisissent sur la fiche complète.</p>';
+        </div>`).join('');
     }
 
     /** Règle de 1 à 100 : critiques aux deux bouts, part retirée par le stress hachurée. */
@@ -503,9 +509,9 @@
       const rate = Math.floor((entree.cout || 0) / 2);   // comme le serveur (des.js, manaDepense)
       $('sort-contenu').innerHTML = `<h2 id="sort-titre">${e(entree.nom)}</h2>
         ${entree.description ? `<p class="sort-description">${e(entree.description)}</p>` : ''}
-        <details class="sort-ecrire"><summary>${entree.description ? 'Modifier la description' : 'Ajouter une description'}</summary>
+        ${entree.genre === 'base' ? `<p class="feuille-note">${e(entree.sous)}</p>` : `<details class="sort-ecrire"><summary>${entree.description ? 'Modifier la description' : 'Ajouter une description'}</summary>
           <textarea id="sort-texte" maxlength="1500" rows="3" aria-label="Description">${e(entree.description)}</textarea>
-          <button type="button" id="sort-enregistrer">Enregistrer la description</button></details>
+          <button type="button" id="sort-enregistrer">Enregistrer la description</button></details>`}
         <p class="feuille-note">Lancez 1d100. Il faut faire :</p>
         <p class="sort-seuil"><b>${s}</b>ou moins</p>
         ${ArcaneJets.regle({ seuil: s, valeur: brut })}
@@ -519,7 +525,7 @@
             <button type="button" class="rate" data-issue="0">Raté<small>−${rate} mana</small></button></div>` : ''}
           <p id="sort-erreur" class="sort-manque" role="alert"></p>
           <button type="button" class="feuille-fermer" data-fermer>${entree.cout && !manque ? 'Annuler' : 'Fermer'}</button></div>`;
-      $('sort-enregistrer').addEventListener('click', async () => {
+      $('sort-enregistrer')?.addEventListener('click', async () => {
         try {
           await completer('description', { genre: entree.genre, nom: entree.genre === 'arme' ? entree.nom : entree.sort?.nom || entree.nomFiche || entree.nom, texte: $('sort-texte').value });
           $('feuille-sort').close();

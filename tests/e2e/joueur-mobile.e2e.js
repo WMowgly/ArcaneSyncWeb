@@ -43,7 +43,7 @@ module.exports = {
     // Sorts : autant de cartes que d'entrées nommées sur le personnage.
     const attendus = ['spells', 'sorts_mineurs', 'attaques_speciales']
       .reduce((n, cle) => n + (session(PLAYER)[cle] || []).filter(e => e && String(e.nom || '').trim()).length, 0);
-    const cartes = await page.evaluer("document.querySelectorAll('#sorts-contenu .sort').length");
+    const cartes = await page.evaluer("document.querySelectorAll('#sorts-contenu .jeu-groupe:not([data-groupe=armes]) .sort').length");
     verifier(cartes === attendus, `sorts : ${cartes} sorts et attaques affichés (attendu ${attendus})`);
     await page.capture('joueur-mobile-haut.png');
     await page.capture('joueur-mobile-sorts.png', '#sorts-panel');
@@ -177,6 +177,18 @@ module.exports = {
     verifier(await page.evaluer("document.getElementById('inventory-editor').scrollWidth <= document.getElementById('inventory-editor').clientWidth + 1"),
       'fiche sur téléphone : inventaire en entier, sans glisser de côté');
     await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: garde }, mj);
+
+    // --- Rien sur la fiche : on peut quand même attaquer ----------------------------------------------------
+    const contenu = { armes: session(PLAYER).armes || [], spells: session(PLAYER).spells || [], sorts_mineurs: session(PLAYER).sorts_mineurs || [], attaques_speciales: session(PLAYER).attaques_speciales || [] };
+    await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: { armes: [], spells: [], sorts_mineurs: [], attaques_speciales: [] } }, mj);
+    await page.ouvrir(`interface_jeu.html?PlayerId=${PLAYER}`);
+    verifier(await page.attendre("document.querySelectorAll('[data-groupe=armes] .sort').length === 2 && /\\d+ ou moins/.test(document.querySelector('[data-groupe=armes]').textContent) && !/Ni arme/.test(document.body.innerText)", 30),
+      'attaquer : toujours possible, sans arme, sort ni attaque spéciale');
+    await page.evaluer("document.querySelector('[data-groupe=armes] .sort').click()");
+    verifier(await page.evaluer("document.getElementById('feuille-sort').open && /\\d+/.test(document.querySelector('.sort-seuil b').textContent) && !document.getElementById('sort-enregistrer')"),
+      'attaquer : le jet à faire s\'ouvre au toucher');
+    await page.evaluer("document.getElementById('feuille-sort').close()");
+    await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: contenu }, mj);
 
     // --- Mise à jour du site pendant que la page est ouverte ---------------------------------------------
     await page.evaluer("sessionStorage.setItem('arcanesync.version', 'ancienne')");
