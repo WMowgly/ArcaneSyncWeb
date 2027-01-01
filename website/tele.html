@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Télé - ArcaneSync</title>
+  <link rel="icon" type="image/png" href="img/icon.png">
+  <link rel="stylesheet" href="polices/polices.css">
+  <link rel="stylesheet" href="themes.css">
+  <link rel="stylesheet" href="armures.css">
+  <link rel="stylesheet" href="tele.css">
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="outils-communs.js"></script>
+  <script src="armures.js"></script>
+</head>
+<body>
+  <!-- Affichage seul : la vue (joueurs, campement, rideau) est choisie par le MJ. -->
+  <main class="tele" id="tele">
+    <header class="tele-tete">
+      <div class="tele-vues"><span id="vue-joueurs">Joueurs</span><span id="vue-campement">Campement</span></div>
+      <div class="tele-adversaires" id="tele-adversaires" hidden></div>
+      <div class="tele-stress" id="tele-stress"></div>
+    </header>
+    <div id="tele-corps"></div>
+  </main>
+  <div class="tele-rideau" id="tele-rideau" hidden><b>Pause</b><p id="tele-message"></p></div>
+  <div class="tele-coupure" id="tele-coupure" role="status" hidden>Connexion perdue, nouvel essai en cours</div>
+  <a class="tele-retour" href="index.html">Accueil</a>
+
+  <script>
+    const e = ArcaneOutils.echapper;
+    const $ = id => document.getElementById(id);
+    const STATS = [['force', 'Force'], ['dexterite', 'Dextérité'], ['magie', 'Magie'], ['constitution', 'Constitution'],
+      ['charisme', 'Charisme'], ['perception', 'Perception'], ['chance', 'Chance'], ['intelligence', 'Intelligence']];
+    const nombre = v => Math.max(0, Math.round(Number(v) || 0));
+    const part = (v, max) => (max ? Math.min(100, v / max * 100) : 0);
+
+    function etatDeSante(pv, max) {
+      if (!max) return ['', ''];
+      if (pv === 0) return ['pv-bas', 'À terre'];
+      const ratio = pv / max;
+      return ratio >= .75 ? ['pv-bon', 'En forme'] : ratio >= .35 ? ['pv-moyen', 'Blessé'] : ['pv-bas', 'Mal en point'];
+    }
+
+    function armure(joueur) {
+      const A = ArcaneArmures;
+      const etat = A.etat(joueur.armure);
+      if (etat.categorie === 'aucune') return `<div class="tele-armure">${A.dessin(joueur.armure)}<div><p class="doux">Sans armure</p></div></div>`;
+      const protection = A.protection(joueur.armure);
+      const points = joueur.armure?.protection;
+      const ligne = protection ? `Protège de <b>${e(protection)}</b>`
+        : nombre(points?.max) && etat.stade < 3 ? `Protection <b>${nombre(points.current)}</b> sur ${nombre(points.max)}` : '';
+      const detail = etat.stade === 0 && etat.usure ? `${etat.coups} coup${etat.coups > 1 ? 's' : ''} sur ${etat.seuil}` : etat.effet;
+      return `<div class="tele-armure">${A.dessin(joueur.armure)}<div>
+        <p><span class="doux">Armure</span> <b>${e(A.libelle(joueur.armure))}</b></p>
+        <p class="stade ton-${etat.ton}">${e(etat.nom)}</p>${ligne ? `<p>${ligne}</p>` : ''}<p class="doux">${e(detail)}</p></div></div>`;
+    }
+
+    function colonne(joueur, malus) {
+      const pv = nombre(joueur.hp?.current), pvMax = nombre(joueur.hp?.max);
+      const mana = nombre(joueur.mana?.current), manaMax = nombre(joueur.mana?.max);
+      const [classe, sante] = etatDeSante(pv, pvMax);
+      const lignes = [['Vie bonus', nombre(joueur.bonus_vie)], ['Intox.', `${nombre(joueur.intox)} / ${nombre(joueur.stats?.constitution)}`],
+        ...STATS.map(([cle, nom]) => [nom, Math.max(0, nombre(joueur.stats?.[cle]) - malus)])];
+      return `<section class="tele-joueur ${classe}" data-id="${e(joueur.id)}">
+        <div class="tele-nom"><h2>${e(joueur.nom)}</h2><p class="doux">${e(joueur.classe)}${joueur.niveau ? `, niveau ${e(joueur.niveau)}` : ''}</p></div>
+        <div class="tele-vie">
+          <div class="tele-jauge pv"><i style="height:${part(pv, pvMax)}%"></i></div>
+          <div class="tele-jauge mana"><i style="height:${part(mana, manaMax)}%"></i></div>
+          <div class="tele-chiffres"><div><p class="tele-etat">${sante || '&nbsp;'}</p><p class="tele-pv">${pv}</p><p class="doux">PV sur ${pvMax}</p></div>
+            <p class="tele-mana doux"><b>${mana}</b> mana sur ${manaMax}</p></div>
+        </div>
+        ${armure(joueur)}
+        <dl class="tele-stats">${lignes.map(([nom, valeur]) => `<div><dt>${nom}</dt><dd>${valeur}</dd></div>`).join('')}</dl>
+      </section>`;
+    }
+
+    function dessinerJoueurs(t) {
+      const avecNote = !t.adversaires && t.note && t.joueurs.length < 4;
+      const colonnes = Math.max(1, t.joueurs.length) + (avecNote ? 1 : 0);
+      const corps = $('tele-corps');
+      corps.className = `tele-joueurs${colonnes > 3 ? ' serre' : ''}`;
+      corps.style.setProperty('--colonnes', colonnes);
+      corps.innerHTML = (t.joueurs.length ? t.joueurs.map(j => colonne(j, t.stress?.malus || 0)).join('')
+        : '<p class="tele-vide doux">Aucun personnage présent.</p>')
+        + (avecNote ? `<section class="tele-note"><h2>${e(t.note.titre)}</h2>${e(t.note.texte)}</section>` : '');
+    }
+
+    function dessinerCampement({ campement: c }) {
+      const corps = $('tele-corps');
+      const ameliorations = [...c.ameliorations.communes, ...c.ameliorations.classes];
+      corps.className = `tele-campement${ameliorations.length > 7 ? ' camp-serre' : ''}`;
+      corps.innerHTML = `<section><h2>Confiance du groupe</h2>${c.niveaux.map(n => {
+          const pris = n.choix.find(x => x.pris);
+          return `<div class="camp-niveau ${n.atteint ? 'atteint' : 'a-venir'}${n.actuel ? ' actuel' : ''}"><b>${n.chiffre}</b>
+            <div><strong>${e(n.nom)}</strong>${n.atteint && pris ? `<span>${e(pris.nom)}</span>` : ''}</div></div>`;
+        }).join('')}</section>
+        <section><h2>Améliorations</h2>${ameliorations.map(a => `<div class="camp-amelioration${a.enPlace ? ' en-place' : ''}">
+          <p><strong>${e(a.nom)}</strong>${a.classe ? `${e(a.classe)} : ` : ''}${e(a.effet)}</p><b>${a.enPlace ? 'En place' : `${a.prix} PO`}</b></div>`).join('')}</section>
+        <section><h2>Au prochain réveil</h2>${c.reveil.map(r => `<div class="camp-reveil"><strong>${e(r.texte)}</strong><span class="doux">${e(r.source)}</span></div>`).join('')}
+          <p class="camp-repos">Repos courts pris : <b>${c.reposCourts} sur ${c.reposCourtsMax}</b></p></section>`;
+    }
+
+    function dessiner(t) {
+      ArcaneOutils.appliquerTheme(t.theme);
+      const rideau = t.vue === 'rideau';
+      $('tele-rideau').hidden = !rideau;
+      $('tele').hidden = rideau;
+      $('tele-message').textContent = t.message || '';
+      if (rideau) return;
+      ['joueurs', 'campement'].forEach(vue => {
+        if (t.vue === vue) $(`vue-${vue}`).setAttribute('aria-current', 'page');
+        else $(`vue-${vue}`).removeAttribute('aria-current');
+      });
+      const adversaires = $('tele-adversaires');
+      adversaires.hidden = t.vue !== 'joueurs' || !t.adversaires;
+      const s = t.adversaires > 1 ? 's' : '';
+      adversaires.innerHTML = `<b>${t.adversaires}</b><span>adversaire${s}<br>encore debout</span>`;
+      const { niveau = 0, nom = '', malus = 0 } = t.stress || {};
+      $('tele-stress').innerHTML = `<div><b>Stress : ${e(nom)}</b><span class="doux">${malus ? `−${malus}, déjà retiré des stats` : 'aucun malus'}</span></div>
+        <div class="tele-barres" role="img" aria-label="Stress du groupe : ${niveau} sur 5">${[1, 2, 3, 4, 5].map(i =>
+          `<i class="${i <= niveau ? 'plein' : ''}" style="height:${2.4 + i}rem"></i>`).join('')}</div>`;
+      if (t.vue === 'campement') dessinerCampement(t); else dessinerJoueurs(t);
+    }
+
+    // Une seule lecture par rafale d'évènements ; la dernière réponse gagne.
+    let attente = null, numero = 0;
+    async function charger() {
+      const moi = ++numero;
+      try {
+        const reponse = await fetch('/api/tele', { cache: 'no-store' });
+        if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+        const donnees = await reponse.json();
+        if (moi === numero) dessiner(donnees);
+      } catch (erreur) { console.error('Télé :', erreur); }
+    }
+    function actualiser() {
+      clearTimeout(attente);
+      attente = setTimeout(charger, 80);
+    }
+    const socket = io();
+    ['connect', 'sessionPlayerUpdate', 'sessionUpdated', 'playerUpdate', 'mobUpdated', 'sceneUpdated', 'stressUpdated', 'publicNotesUpdated',
+      'teleUpdated', 'campementUpdated', 'presentsUpdated'].forEach(nom => socket.on(nom, actualiser));
+    socket.on('connect', () => { $('tele-coupure').hidden = true; });
+    socket.on('disconnect', () => { $('tele-coupure').hidden = false; });
+    charger();
+
+    // Le lien Accueil et le curseur n'apparaissent que si on bouge la souris.
+    let repos = null;
+    document.addEventListener('pointermove', () => {
+      document.body.classList.add('souris');
+      clearTimeout(repos);
+      repos = setTimeout(() => document.body.classList.remove('souris'), 2500);
+    });
+  </script>
+</body>
+</html>

@@ -17,7 +17,7 @@
             .page-index .accroche { margin-bottom: 26px; color: var(--encre-douce); font-size: 19px; }
 
             /* Choix de l'interface : une carte par rôle à la table. */
-            .button-container { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+            .button-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
             .choix-interface {
                 display: block; padding: 20px 22px 22px; border: 1px solid var(--bord-clair); border-top: 3px solid var(--titre); border-radius: 0 0 6px 6px;
                 background: var(--panneau); color: var(--encre); text-decoration: none; transition: background .15s, border-color .15s;
@@ -37,7 +37,6 @@
             .rejoindre small { display: block; margin-top: 4px; color: var(--encre-douce); }
             .lien-code-mj { margin-top: 40px; }
             .lien-code-mj a { color: var(--encre-douce); }
-            @media (min-width: 701px) { .sans-carte .button-container { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
             @media (max-width: 700px) {
                 .page-index { padding-top: 64px; }
                 .button-container { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -53,10 +52,13 @@
         <p class="accroche">Choisissez votre interface.</p>
         <div class="button-container">
             <a class="choix-interface" id="btn_mj" href="mj.html" data-interface="mj">
-                <b>MJ</b>Partie, joueurs, mobs, jets et données de jeu<span class="avec-carte">, carte et tableau blanc</span>
+                <b>MJ</b>Combat, groupe, campement et données de jeu<span class="avec-carte">, carte et tableau blanc</span>
             </a>
             <a class="choix-interface" id="btn_select_player" href="selecte_player.html" data-interface="joueur">
                 <b>Joueur</b>Choisir son personnage, jouer et tenir sa fiche<span class="avec-carte">, tableau blanc</span>
+            </a>
+            <a class="choix-interface" id="btn_tele" href="tele.html" data-interface="tele">
+                <b>Télé</b>L'état du groupe en grand, pour toute la table
             </a>
             <a class="choix-interface avec-carte" id="btn_ecran" href="ecran.html" data-interface="ecran">
                 <b>Écran</b>Affichage partagé de la carte et du tableau blanc
