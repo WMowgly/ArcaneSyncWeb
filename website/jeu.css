@@ -1,92 +1,139 @@
 /* jeu.css
    ---------------------------------------------------------------------------
-   V2.8 — Interface de Jeu du joueur, au style du livre des règles. Les jets
-   de dés ont leur feuille (jets.css), les réglages pour téléphone aussi
-   (joueur-mobile.css).
+   V2.8 — La page de jeu du joueur, pensée pour le téléphone tenu d'une main :
+   PV et mana toujours en haut, trois onglets en bas. À partir de 1024 px, les
+   trois onglets deviennent trois colonnes. Les jets ont leur feuille (jets.css).
    --------------------------------------------------------------------------- */
-body > h1, body > .section { max-width: 1400px; margin-right: auto; margin-left: auto; }
-.section .section { max-width: none; margin: 34px 0 0; }
-.identite { padding-bottom: 12px; border-bottom: 1px solid var(--bord-clair); }
-#player_armor { padding-left: 0; }
-.identite input { padding-left: 0; font-size: 18px; font-weight: 650; }
-.legende-champs { margin: 0 0 10px; color: var(--encre-douce); font-size: 14px; text-align: right; }
-.legende-champs span { margin-left: 8px; padding: 1px 8px; border-radius: 4px; }
-.legende-modifiable { border: 1px solid var(--bord); background: var(--champ); }
-.legende-lecture { border: 1px solid transparent; }
+.page-jeu { --marge: 18px; padding-bottom: 84px; font-size: 18px; }
+.page-jeu h2 { margin: 18px 0 6px; color: var(--encre); font-size: 17px; }
+.page-jeu small { font-size: 16px; }
+.jeu-vide { margin: 14px 0; color: var(--encre-douce); }
+.jeu-titre { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.jeu-titre > span { color: var(--encre-douce); font-size: 16px; }
+.jeu-titre > b { font-size: 16px; }
+.jeu-large { display: block; margin-top: 14px; padding: 11px; font-size: 17px; }
 
-/* PC : statistiques en colonne à droite, visibles pendant le défilement. En
-   dessous de 1024 px, elles passent sous les sorts. */
-.player-stats-section { margin: 34px 0 0; }
-.player-stats-section h3 { margin: 0 0 4px; font-size: 1.35rem; }
-.stats-aide { margin: 0 0 8px; color: var(--encre-douce); font-size: 15px; }
-.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
-@media (min-width: 701px) and (max-width: 1023px) { .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (min-width: 1024px) {
-  .jeu-colonnes { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 0 44px; align-items: start; }
-  .jeu-colonnes > .player-stats-section { position: sticky; top: 16px; margin: 0; padding: 14px 18px 12px; border: 1px solid var(--bord-clair); border-top: 3px solid var(--titre); border-radius: 0 0 6px 6px; background: var(--panneau); }
-  .jeu-colonnes .stats-grid { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* PV et mana : la valeur, une jauge, puis de grands boutons enregistrés aussitôt. */
-.jeu-rapide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 44px; margin-top: 20px; }
-@media (max-width: 760px) { .jeu-rapide { grid-template-columns: minmax(0, 1fr); } }
-.ressource { position: relative; }
-.ressource-tete { position: absolute; top: 6px; left: 0; font-weight: 600; }
-.ressource-jauge { position: relative; height: 48px; }
-.ressource-jauge::before { content: ''; position: absolute; inset: auto 0 0; height: 10px; border-radius: 2px; background: var(--piste); }
-.ressource-remplie { position: absolute; bottom: 0; left: 0; width: 0; height: 10px; border-radius: 2px; transition: width .3s ease; }
+/* --- En-tête : qui, PV, mana -------------------------------------------------- */
+.jeu-tete { position: sticky; top: 0; z-index: 30; margin: 0 calc(-1 * var(--marge)); padding: 12px var(--marge) 13px; border-bottom: 1px solid var(--bord-clair); background: var(--panneau); }
+.jeu-identite { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.jeu-tete h1 { margin: 0; padding: 0; min-width: 0; overflow: hidden; font-size: 23px; text-overflow: ellipsis; white-space: nowrap; }
+.jeu-tete h1::before, .jeu-tete h1::after { display: none; }
+#jeu-classe { flex: none; color: var(--encre-douce); font-size: 16px; }
+.jeu-rapide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 2px; }
+.ressource { display: grid; grid-template-columns: auto 1fr; align-items: baseline; min-height: 52px; padding: 4px 0 2px; border: 0; border-radius: 0; background: none; touch-action: manipulation; }
+.ressource:hover:not(:disabled) { background: none; }
+.ressource-nom { font-size: 16px; text-align: left; }
+.ressource-texte { font: 700 20px/34px var(--police-titre); text-align: right; white-space: nowrap; }
+.ressource-texte b { font-size: 29px; font-weight: 700; }
+.ressource-jauge { grid-column: 1 / -1; height: 10px; border-radius: 2px; background: var(--piste); overflow: hidden; }
+.ressource-remplie { display: block; width: 0; height: 100%; transition: width .3s ease; }
 [data-ressource="hp"] .ressource-remplie { background: var(--pv); }
 [data-ressource="mana"] .ressource-remplie { background: var(--mana); }
-.ressource-texte { position: absolute; top: 0; right: 0; font: 700 26px/34px var(--police-titre); }
-.ressource-commandes { display: grid; grid-template-columns: 52px minmax(56px, 1fr) auto minmax(48px, 70px) 52px auto; align-items: center; gap: 6px; margin-top: 10px; }
-.ressource-commandes button { height: 46px; padding: 0 12px; font-size: 24px; line-height: 1; touch-action: manipulation; }
-.ressource-commandes [data-delta="-1"] { border-color: var(--danger); background: var(--danger-fond); color: var(--danger); }
-.ressource-commandes [data-delta="1"] { border-color: var(--reussite); background: var(--reussite-fond); color: var(--reussite); }
-.ressource-commandes button[data-max] { font-size: 16px; }
-.ressource-commandes input { height: 46px; text-align: center; font-size: 20px; font-weight: 600; }
-.etat-enregistrement { grid-column: 1 / -1; min-height: 1.3em; margin: -8px 0 0; color: var(--reussite); font-size: 15px; text-align: right; }
-.etat-enregistrement.erreur { color: var(--danger); }
+[data-ressource="hp"] .ressource-nom { color: var(--danger); }
+[data-ressource="hp"].bas .ressource-texte b { color: var(--danger); }
+/* Posé sur la classe du personnage, le temps d'être lu : rien ne bouge en dessous. */
+.etat-enregistrement { position: absolute; top: 14px; right: var(--marge); margin: 0; padding-left: 12px; background: var(--panneau); color: var(--reussite); font-size: 16px; font-weight: 600; }
+.etat-enregistrement.erreur { position: static; margin-top: 6px; padding: 0; color: var(--danger); }
 
-/* Jets de survie : cases assez grandes pour le doigt. */
-.jeu-etats { margin-top: 22px; }
-.survie-ligne { display: flex; align-items: center; gap: 10px; min-height: 34px; }
-.survie-ligne .divider-span { min-width: 62px; font-size: 16px; }
-.survie-cases { display: flex; gap: 16px; }
-.survie-cases input[type="checkbox"] { width: 26px; height: 26px; }
+/* Stress du groupe : un bandeau, seulement quand il pèse. */
+.page-jeu .etat-table { display: block; margin: 0 calc(-1 * var(--marge)); font-size: 16px; }
+.page-jeu .etat-table span { display: block; padding: 7px var(--marge); border: 0; border-bottom: 1px solid var(--tour); border-radius: 0; background: var(--tour-fond); }
 
-/* Sorts et attaques : la carte de sort du livre. Nom, dégâts et niveau d'un
-   coup d'œil ; le détail (durée, action, description) se déplie. */
-.sorts-groupe + .sorts-groupe { margin-top: 20px; }
-.sorts-groupe h3 { margin: 0 0 8px; color: var(--encre); }
-.sorts-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; align-items: start; }
-.sort { border: 1px solid var(--bord-clair); border-top: 3px solid var(--titre); border-radius: 0 0 6px 6px; background: var(--panneau); }
-.sort summary { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 11px 36px 11px 16px; list-style: none; cursor: pointer; }
-.sort summary::-webkit-details-marker { display: none; }
-.sort summary::after { content: ''; position: absolute; top: 20px; right: 17px; width: 7px; height: 7px; border: solid var(--encre-douce); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.sort[open] summary::after { top: 23px; transform: rotate(225deg); }
-.sort summary:hover { background: var(--actif); }
-.sort-nom { flex: 1 1 100%; color: var(--titre); font: 700 17px/1.35 var(--police-titre); }
-.sort-badge { color: var(--encre-douce); font-size: 15px; white-space: nowrap; }
-.sort-badge.degats { color: var(--encre); font-weight: 650; }
-.sort-badge.mana { color: var(--mana); font-weight: 600; }
-.sort-detail { padding: 10px 16px 14px; border-top: 1px solid var(--bord-clair); font-size: 15px; }
-.sort-detail p { margin: 6px 0 0; }
-.sort-detail p:first-child { margin-top: 0; }
-.sort-meta { color: var(--encre-douce); }
-.sorts-vide { margin: 0; color: var(--encre-douce); }
+/* --- Onglets --------------------------------------------------------------------- */
+.jeu-onglets { position: fixed; right: 0; bottom: 0; left: 0; z-index: 40; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--barre-filet); background: var(--barre); }
+.jeu-onglets button { min-height: 60px; padding: 0 4px; border: 0; border-radius: 0; background: none; color: var(--barre-encre); font-size: 18px; font-weight: 700; }
+.jeu-onglets button[aria-current] { background: var(--barre-actif); color: var(--barre-sur-actif); }
+.jeu-onglet { min-width: 0; }
+@media (max-width: 1023px) {
+  .page-jeu .navbar-container { display: none; }
+  .page-jeu .jeu-onglet { display: none; }
+  .page-jeu[data-onglet="jouer"] [id="onglet-jouer"], .page-jeu[data-onglet="personnage"] [id="onglet-personnage"], .page-jeu[data-onglet="sac"] [id="onglet-sac"] { display: block; }
+}
 
-/* Équipement et compétences : consultation en jeu, repliable. */
-#equipement-repli > summary { font-weight: 600; cursor: pointer; }
-#equipement-contenu { margin-top: 14px; }
-.equipement-ligne { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 11px 16px; }
-.equipement-texte { margin: 0; white-space: pre-wrap; }
-.public-note-card { padding: 12px 0; border-bottom: 1px solid var(--bord-clair); }
-.public-note-card:last-child { border-bottom: 0; }
-.jeu-pied { margin: 10px 0 0; text-align: center; }
+/* --- Lignes : armes, sorts, objets, compétences --------------------------------------- */
+.ligne { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 6px 14px; border: 0; border-top: 1px solid var(--bord-clair); border-radius: 0; background: var(--panneau); color: var(--encre); font: inherit; text-align: left; }
+.ligne-nom { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.ligne-nom b { display: block; font-size: 19px; font-weight: 700; line-height: 1.2; }
+.ligne-nom small { display: block; color: var(--encre-douce); line-height: 1.3; }
+.ligne-droite { flex: none; max-width: 50%; font-weight: 700; text-align: right; }
+.ligne-droite .cout { color: var(--mana); font: 700 17px var(--police-titre); }
+.ligne-droite.discret { color: var(--encre-douce); font-weight: 400; }
+.ligne.trop-cher { background: none; }
+.ligne.trop-cher b, .ligne.trop-cher .cout { color: var(--encre-douce); }
+.page-jeu .sort-actions { margin: 0; padding: 0 14px 10px; background: var(--panneau); }
+.objet { background: none; }
+.objet summary { padding-right: 0; padding-left: 0; background: none; cursor: pointer; }
+div.objet { min-height: 46px; padding-right: 0; padding-left: 0; }
+.objet p, .texte-libre { margin: 0; padding: 0 0 12px; white-space: pre-line; }
 
-/* Notification : changement fait par le MJ (ou repos). */
+/* --- À terre ------------------------------------------------------------------------------ */
+.jeu-survie { margin-top: 16px; padding: 12px 16px 14px; border: 1px solid var(--danger); border-top-width: 3px; background: var(--danger-fond); }
+.jeu-survie h2 { margin: 0 0 4px; color: var(--danger); font-size: 21px; }
+.survie-ligne { display: flex; align-items: center; gap: 20px; min-height: 48px; }
+.survie-ligne span { width: 74px; }
+.survie-ligne input[type="checkbox"] { width: 34px; height: 34px; }
+
+/* --- Personnage ----------------------------------------------------------------------------- */
+.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.stats-grid .stat-chip { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 4px 13px; border: 1px solid var(--bord-clair); border-radius: 0; background: var(--panneau); font-size: 17px; }
+.stats-grid .stat-chip strong { font: 700 25px/1.2 var(--police-titre); }
+.jeu-armure { display: flex; align-items: center; gap: 22px; padding: 14px 20px; border: 1px solid var(--bord-clair); background: var(--panneau); }
+.jeu-armure .armure-dessin { height: 140px; }
+.jeu-armure div > * { display: block; line-height: 1.35; }
+.jeu-armure span b { display: inline; }
+.jeu-armure small { color: var(--encre-douce); }
+.jeu-valeurs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; margin-top: 10px; }
+.jeu-valeurs b, .jeu-valeurs span { white-space: nowrap; }
+.jeu-valeurs > * { display: flex; align-items: center; gap: 6px; min-height: 54px; border-bottom: 1px solid var(--bord-clair); font-weight: 400; }
+.jeu-valeurs > * > span:first-child { flex: 1; color: var(--encre-douce); font-size: 17px; }
+.jeu-valeurs input { width: 50px; min-height: 44px; padding: 4px; text-align: center; font-size: 18px; font-weight: 650; -moz-appearance: textfield; appearance: textfield; }
+.jeu-valeurs input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+/* --- Sac et notes ------------------------------------------------------------------------------ */
+.notes-textarea { min-height: 240px; padding: 12px 13px; font-size: 18px; }
+.public-note-card { padding: 12px 0; border-top: 1px solid var(--bord-clair); }
+.public-note-card small { display: block; margin-top: 4px; color: var(--encre-douce); }
+.jeu-pied { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.jeu-pied .bouton, .jeu-pied button { min-height: 48px; padding: 9px 18px; font-size: 17px; }
+
+/* --- Feuilles : pavé de chiffres, sort ------------------------------------------------------------ */
+.feuille { width: 100%; max-width: 480px; max-height: calc(100dvh - 8px); margin: auto auto 0; padding: 18px 18px 14px; overflow-y: auto; border: 0; border-top: 3px solid var(--titre); background: var(--parchemin); color: var(--encre); box-shadow: var(--ombre); font-size: 18px; }
+.feuille::backdrop { background: rgba(20, 12, 6, .55); }
+.feuille[open] { animation: feuille-monte .2s ease-out; }
+@keyframes feuille-monte { from { transform: translateY(40px); } }
+.feuille h2 { margin: 0 0 4px; font-size: 24px; }
+.feuille p { margin: 0 0 8px; }
+.feuille-note { color: var(--encre-douce); }
+.feuille-fermer { display: block; width: 100%; min-height: 48px; margin-top: 8px; border: 0; background: none; font-size: 18px; text-decoration: underline; text-underline-offset: 3px; }
+.deux-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.deux-choix button { min-height: 62px; border: 0; color: #fffaf3; font-size: 21px; font-weight: 700; }
+.deux-choix small { display: block; font-size: 17px; font-weight: 400; }
+.deux-choix .reussi { background: #2f6b45; } .deux-choix .rate { background: #9b2a1c; }
+.deux-choix button:hover:not(:disabled) { filter: brightness(1.12); }
+.deux-choix .reussi:hover:not(:disabled) { background: #2f6b45; } .deux-choix .rate:hover:not(:disabled) { background: #9b2a1c; }
+
+.choix-ressource { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border: 1px solid var(--bord); border-radius: 6px; }
+.choix-ressource button { min-height: 46px; border: 0; border-radius: 0; font-size: 18px; font-weight: 700; }
+.choix-ressource button[aria-pressed="true"] { background: var(--encre); color: var(--parchemin); }
+#clavier-nombre { display: block; margin: 10px 0 2px; font: 700 64px/1.1 var(--police-titre); text-align: center; }
+#clavier-apercu { min-height: 1.5em; text-align: center; }
+.clavier-touches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 12px; }
+.clavier-touches button { min-height: min(72px, 9.5dvh); border-color: var(--bord-clair); font: 700 28px var(--police-titre); touch-action: manipulation; }
+.clavier-touches .petit { font: 600 18px var(--police); }
+
+.sort-seuil { text-align: center; font-weight: 700; }
+.sort-seuil b { display: block; font: 700 96px/1 var(--police-titre); }
+.feuille .jet-regle { margin: 12px 0 8px; }
+.feuille .jet-graduations { font-size: 16px; }
+.feuille .sort-degats { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 14px 0; padding: 10px 0; border: solid var(--bord-clair); border-width: 1px 0; }
+.sort-degats b { font-size: 21px; text-align: right; }
+.sort-description { white-space: pre-line; }
+.sort-bas { position: sticky; bottom: -14px; margin: 14px 0 -14px; padding: 8px 0 14px; background: var(--parchemin); }
+.sort-manque { color: var(--danger); font-weight: 600; } .sort-manque:empty { display: none; }
+
+/* --- Notification : changement fait par le MJ (ou repos), au-dessus des onglets. ------------------- */
 .notification-jeu {
-  position: fixed; top: 12px; left: 50%; z-index: 70; width: min(440px, calc(100vw - 24px)); padding: 13px 42px 13px 18px; transform: translateX(-50%);
+  position: fixed; bottom: 74px; left: 50%; z-index: 70; width: min(440px, calc(100vw - 24px)); padding: 13px 42px 13px 18px; transform: translateX(-50%);
   border: 1px solid var(--bord); border-left: 4px solid var(--bord); border-radius: 0 6px 6px 0; background: var(--panneau);
   box-shadow: var(--ombre); cursor: pointer; animation: notification-entree .25s ease-out;
 }
@@ -95,22 +142,20 @@ body > h1, body > .section { max-width: 1400px; margin-right: auto; margin-left:
 .notification-jeu strong { display: block; margin-bottom: 3px; }
 .notification-jeu ul { margin: 0; padding-left: 18px; }
 .notification-jeu .fermer { position: absolute; top: 4px; right: 13px; color: var(--encre-douce); font-size: 24px; }
-@keyframes notification-entree { from { opacity: 0; transform: translate(-50%, -12px); } }
+@keyframes notification-entree { from { opacity: 0; transform: translate(-50%, 12px); } }
 
-/* Rappel PV / mana en bas de l'écran, sur téléphone seulement. */
-.barre-ressources {
-  position: fixed; right: 0; bottom: 0; left: 0; z-index: 45; display: flex; justify-content: center; gap: 30px; padding: 10px 12px;
-  border-top: 1px solid var(--barre-filet); background: var(--barre); color: var(--barre-encre); cursor: pointer;
+/* --- Ordinateur et tablette couchée : trois colonnes, sans onglets. ----------------------------------- */
+@media (min-width: 1024px) {
+  .page-jeu { --marge: clamp(18px, 2.6vw, 44px); padding-bottom: 40px; }
+  .page-jeu .navbar-container { margin-bottom: 0; }
+  .jeu-onglets, #options-jeu { display: none; }
+  .jeu-tete { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); align-items: center; gap: 0 44px; }
+  .jeu-identite { display: block; }
+  .jeu-tete h1 { font-size: 28px; }
+  .jeu-rapide { gap: 44px; }
+  .etat-enregistrement { top: 6px; }
+  .jeu-colonnes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 0 44px; }
+  .feuille { margin: auto; border-radius: 0 0 8px 8px; }
+  .notification-jeu { bottom: 20px; }
 }
-.barre-ressources b { margin-left: 5px; font: 700 18px var(--police-titre); }
-@media (min-width: 601px) { .barre-ressources { display: none !important; } }
-
-/* « À vous de jouer » : reste en haut de l'écran pendant le tour. */
-.votre-tour {
-  position: sticky; top: 0; z-index: 40; max-width: 1400px; margin: 0 auto 18px; padding: 10px 16px 11px;
-  border: 1px solid var(--tour); border-width: 1px 0 3px; background: var(--tour-fond); color: var(--encre);
-  font: 700 1.4rem/1.3 var(--police-titre); text-align: center; animation: votre-tour-halo 1.6s ease-in-out infinite;
-}
-.votre-tour small { display: block; font: 600 15px var(--police); }
-@keyframes votre-tour-halo { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--tour) 40%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .votre-tour, .notification-jeu { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .notification-jeu, .feuille[open] { animation: none; } .ressource-remplie { transition: none; } }

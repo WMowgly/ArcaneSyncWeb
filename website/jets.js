@@ -261,5 +261,5 @@ window.ArcaneJets = (() => {
     return { ouvrir, fenetre };
   }
 
-  return { STATS, nomStat, afficher, envoyer, lancer, creerFenetre };
+  return { STATS, nomStat, regle, afficher, envoyer, lancer, creerFenetre };
 })();

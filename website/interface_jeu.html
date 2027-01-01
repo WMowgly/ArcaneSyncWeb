@@ -3,217 +3,146 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Interface de Jeu</title>
+  <title>Personnage - ArcaneSync</title>
+  <link rel="icon" type="image/png" href="img/icon.png">
   <link rel="stylesheet" href="style.css"/>
   <script src="/socket.io/socket.io.js"></script>
-  <link rel="stylesheet" href="jeu.css"/>
   <link rel="stylesheet" href="jets.css"/>
-  <link rel="stylesheet" href="joueur-mobile.css"/>
+  <link rel="stylesheet" href="armures.css"/>
+  <link rel="stylesheet" href="jeu.css"/>
   <script src="fonctions.js"></script>
   <script src="outils-communs.js"></script>
+  <script src="armures.js"></script>
   <script src="jets.js"></script>
 </head>
-<body>
+<body class="page-jeu" data-onglet="jouer">
 
   <div id="notification-jeu" class="notification-jeu" role="status" aria-live="polite" hidden></div>
-  <!-- V2.7 : rappel des PV et du mana sur téléphone, quand on fait défiler. -->
-  <div id="barre-ressources" class="barre-ressources" role="button" tabindex="0" hidden
-    aria-label="Revenir aux points de vie et au mana">
-    <span>PV <b id="barre-hp">–</b></span><span>Mana <b id="barre-mana">–</b></span>
-  </div>
-  <!-- V2.6 : bandeau tant que c'est le tour du joueur (initiative). -->
-  <div id="votre-tour" class="votre-tour" role="status" aria-live="assertive" hidden>
-    À vous de jouer !<small id="votre-tour-round"></small>
-  </div>
 
-  <h1>Interface de Jeu</h1>
-
-
-  <div class="section">
-    <!-- PC : contenu de jeu à gauche, statistiques à droite (voir le CSS
-         .jeu-colonnes). Téléphone : les deux blocs s'enchaînent. -->
-    <div class="jeu-colonnes">
-    <div class="jeu-principal">
-    <p class="legende-champs">
-      <span class="legende-modifiable">Modifiable</span>
-      <span class="legende-lecture">Lecture seule</span>
-    </p>
-    <div class="grid identite">
-      <div class="field"><label>Nom</label><input id="player_name" type="text" readonly></div>
-      <div class="field"><label>Classe</label><input id="player_class" type="text" readonly></div>
-      <div class="field"><label>Race</label><input id="player_race" type="text" readonly></div>
-    </div>
-
-    <!-- PV et mana : chaque bouton enregistre aussitôt dans la partie. -->
+  <!-- V2.8 : nom, PV et mana restent en haut de l'écran, quel que soit l'onglet. -->
+  <header class="jeu-tete">
+    <div class="jeu-identite"><h1 id="jeu-nom">Personnage</h1><span id="jeu-classe"></span></div>
     <div class="jeu-rapide">
-      <div class="ressource" data-ressource="hp">
-        <div class="ressource-tete"><span>Points de vie</span></div>
-        <div class="ressource-jauge"><div class="ressource-remplie"></div><span class="ressource-texte">0 / 0</span></div>
-        <div class="ressource-commandes">
-          <button type="button" data-delta="-1" aria-label="Retirer 1 PV">−</button>
-          <input type="number" id="player_hp_current" min="0" inputmode="numeric" aria-label="PV actuels">
-          <span class="divider-span">/</span>
-          <input type="number" id="player_hp" readonly aria-label="PV maximum">
-          <button type="button" data-delta="1" aria-label="Ajouter 1 PV">+</button>
-          <button type="button" data-max>Max</button>
-        </div>
-      </div>
-      <div class="ressource" data-ressource="mana">
-        <div class="ressource-tete"><span>Mana</span></div>
-        <div class="ressource-jauge"><div class="ressource-remplie"></div><span class="ressource-texte">0 / 0</span></div>
-        <div class="ressource-commandes">
-          <button type="button" data-delta="-1" aria-label="Retirer 1 point de mana">−</button>
-          <input type="number" id="player_mana_current" min="0" inputmode="numeric" aria-label="Mana actuel">
-          <span class="divider-span">/</span>
-          <input type="number" id="player_mana" readonly aria-label="Mana maximum">
-          <button type="button" data-delta="1" aria-label="Ajouter 1 point de mana">+</button>
-          <button type="button" data-max>Max</button>
-        </div>
-      </div>
-      <p id="etat-enregistrement" class="etat-enregistrement" aria-live="polite"></p>
+      <button type="button" class="ressource" data-ressource="hp" aria-haspopup="dialog">
+        <span class="ressource-nom">PV</span><span class="ressource-texte">– / –</span>
+        <span class="ressource-jauge"><span class="ressource-remplie"></span></span>
+      </button>
+      <button type="button" class="ressource" data-ressource="mana" aria-haspopup="dialog">
+        <span class="ressource-nom">Mana</span><span class="ressource-texte">– / –</span>
+        <span class="ressource-jauge"><span class="ressource-remplie"></span></span>
+      </button>
     </div>
+    <p id="etat-enregistrement" class="etat-enregistrement" aria-live="polite"></p>
+  </header>
+  <div id="etat-table" class="etat-table" aria-live="polite"></div>
 
-    <!-- V2.8 : stress du groupe (réglé par le MJ), avantage et désavantage. -->
-    <div id="etat-table" class="etat-table" aria-live="polite"></div>
-
-    <div class="grid jeu-etats">
-      <div class="field">
-        <label>Jets de survie</label>
-        <div>
-          <!-- Ligne des "Réussi" -->
-          <div class="survie-ligne">
-            <span class="divider-span">Réussi</span>
-            <div class="survie-cases">
-              <input type="checkbox" name="survie1" value="reussi" aria-label="Réussi 1">
-              <input type="checkbox" name="survie2" value="reussi" aria-label="Réussi 2">
-              <input type="checkbox" name="survie3" value="reussi" aria-label="Réussi 3">
-            </div>
-          </div>
-          <!-- Ligne des "Echec" -->
-          <div class="survie-ligne">
-            <span class="divider-span">Échec</span>
-            <div class="survie-cases">
-              <input type="checkbox" name="survie1" value="echec" aria-label="Échec 1">
-              <input type="checkbox" name="survie2" value="echec" aria-label="Échec 2">
-              <input type="checkbox" name="survie3" value="echec" aria-label="Échec 3">
-            </div>
-          </div>
-        </div>
-        <button type="button" id="bouton-agonie" hidden>Dé d'agonie</button>
+  <!-- Téléphone : un onglet à la fois. À partir de 1024 px : trois colonnes. -->
+  <main class="jeu-colonnes">
+    <section class="jeu-onglet" id="onglet-jouer" data-onglet="jouer" aria-label="Jouer">
+      <!-- À 0 PV : trois dés d'agonie réussis stabilisent, trois ratés tuent. -->
+      <div class="jeu-survie" id="jeu-survie" hidden>
+        <h2 id="survie-titre">À terre</h2>
+        <div class="survie-ligne"><span>Réussi</span>
+          <input type="checkbox" name="survie1" value="reussi" aria-label="Réussi 1">
+          <input type="checkbox" name="survie2" value="reussi" aria-label="Réussi 2">
+          <input type="checkbox" name="survie3" value="reussi" aria-label="Réussi 3"></div>
+        <div class="survie-ligne"><span>Échec</span>
+          <input type="checkbox" name="survie1" value="echec" aria-label="Échec 1">
+          <input type="checkbox" name="survie2" value="echec" aria-label="Échec 2">
+          <input type="checkbox" name="survie3" value="echec" aria-label="Échec 3"></div>
+        <button type="button" id="bouton-agonie" class="avec-jets">Dé d'agonie</button>
       </div>
 
-      <div class="field">
-        <label>Durabilité <small>actuelle / max</small></label>
-        <div class="dual-input">
-          <input type="number" id="player_dura_current" min="0" placeholder="0" inputmode="numeric">
-          <span class="divider-span">/</span>
-          <input type="number" id="player_dura_max" placeholder="Max" readonly>
-        </div>
-      </div>
+      <div id="sorts-panel"><div id="sorts-contenu"><p class="jeu-vide">Chargement...</p></div></div>
 
-      <div class="field">
-        <label>État de l'armure</label>
-        <input type="text" id="player_armor" readonly>
-        <div id="armor_effect" class="status-text"></div>
-      </div>
-
-      <div class="field">
-        <label>Protection <small>actuelle / max</small></label>
-        <div class="dual-input">
-          <input type="number" id="player_protection_current" min="0" placeholder="0" inputmode="numeric">
-          <span class="divider-span">/</span>
-          <input type="number" id="player_protection_max" placeholder="Max" readonly>
-        </div>
-      </div>
-
-      <div class="field">
-        <label>Vie bonus</label>
-        <input type="number" id="player_vie_bonus" min="0" placeholder="0" inputmode="numeric">
-      </div>
-
-      <!-- Intoxication : au plus la Constitution (« Intox : x / Constitution »). -->
-      <div class="field">
-        <label>Intox. <small>actuelle / Constitution</small></label>
-        <div class="dual-input">
-          <input type="number" id="player_intox" placeholder="0" min="0" inputmode="numeric">
-          <span class="divider-span">/</span>
-          <input type="number" id="player_intox_max" placeholder="—" readonly aria-label="Constitution (intoxication maximum)">
-        </div>
-      </div>
-
-    </div><!-- fin du grid -->
-
-    <!-- V2.8 : jets de toute la table, sauf les jets cachés du MJ. -->
-    <section class="section notes-panel" id="jets-panel">
-      <h2>Jets de la table</h2>
-      <form class="jets-libre" id="jets-libre">
-        <input type="text" id="jets-libre-formule" maxlength="60" placeholder="2d6 + 3" aria-label="Dés à lancer">
-        <button type="submit">Lancer ces dés</button>
-        <span id="jets-libre-statut" role="alert"></span>
-      </form>
-      <ol id="jets-liste" class="jets-liste"></ol>
+      <!-- Jets dans l'application : retirés pour le moment (fonctions.js, JETS_DE_DES). -->
+      <section class="avec-jets" id="jets-panel">
+        <h2>Jets de la table</h2>
+        <form class="jets-libre" id="jets-libre">
+          <input type="text" id="jets-libre-formule" maxlength="60" placeholder="2d6 + 3" aria-label="Dés à lancer">
+          <button type="submit">Lancer ces dés</button>
+          <span id="jets-libre-statut" role="alert"></span>
+        </form>
+        <ol id="jets-liste" class="jets-liste"></ol>
+      </section>
     </section>
 
-    <!-- Sorts et attaques du personnage : choisis sur la fiche, détaillés
-         d'après les Données de jeu. -->
-    <section class="section notes-panel" id="sorts-panel">
-      <h2>Attaques et sorts</h2>
-      <div id="sorts-contenu"><p class="sorts-vide">Chargement...</p></div>
-    </section>
-
-    <!-- V2.3 : objets équipés et compétences, consultables en jeu sans
-         ouvrir la fiche (V2.8 : les armes sont avec les attaques). Lecture seule : ils se modifient sur la fiche. -->
-    <section class="section notes-panel" id="equipement-panel">
-      <h2>Équipement et compétences</h2>
-      <details id="equipement-repli">
-        <summary>Objets équipés et compétences</summary>
-        <div id="equipement-contenu"><p class="sorts-vide">Chargement...</p></div>
-      </details>
-    </section>
-    </div><!-- fin de .jeu-principal -->
-
-    <!-- Caractéristiques de référence du personnage (lecture seule). Les
-         statuts (poison, agonie...) restent gérés par le MJ, sans affichage
-         côté joueur. -->
-    <aside class="player-stats-section">
-      <h3>Statistiques</h3>
-      <p class="stats-aide">Choisissez-en une pour la lancer.</p>
+    <section class="jeu-onglet" id="onglet-personnage" data-onglet="personnage" aria-label="Personnage">
+      <div class="jeu-titre"><h2>Caractéristiques</h2><span id="stats-aide"></span></div>
       <div id="player-stats" class="stats-grid"></div>
-    </aside>
-    </div><!-- fin de .jeu-colonnes -->
 
-    <section class="section notes-panel" id="personal-notes-panel">
-      <h2>Mes notes personnelles</h2>
-      <p>Ces notes sont personnelles à votre personnage. Le MJ peut les consulter et les modifier.</p>
-      <textarea id="personal-notes-input" class="notes-textarea" placeholder="Écrire vos notes de partie..."></textarea>
-      <div class="notes-actions">
-        <!-- V2.7 : enregistrement automatique (plus de bouton). -->
-        <span id="personal-notes-status" aria-live="polite">Enregistrement automatique</span>
+      <h2>Armure</h2>
+      <div id="jeu-armure" class="jeu-armure"></div>
+
+      <div class="jeu-valeurs">
+        <div><span>Esquive</span><b id="jeu-esquive">–</b></div>
+        <label><span>Vie bonus</span><input type="number" id="player_vie_bonus" min="0" placeholder="0" inputmode="numeric"></label>
+        <!-- Intoxication : au plus la Constitution. -->
+        <label><span>Intox.</span><input type="number" id="player_intox" min="0" placeholder="0" inputmode="numeric"><span id="player_intox_max"></span></label>
+        <label id="ligne-protection"><span>Protection</span><input type="number" id="player_protection_current" min="0" placeholder="0" inputmode="numeric"><span id="player_protection_max"></span></label>
       </div>
+
+      <div id="competences-contenu"></div>
+      <a class="bouton jeu-large" id="fiche-btn" href="#">Ouvrir la fiche complète</a>
     </section>
 
-    <section class="section notes-panel" id="public-notes-panel">
-      <h2>Notes publiques du MJ</h2>
-      <div id="public-notes-list"><p>Chargement...</p></div>
-    </section>
+    <section class="jeu-onglet" id="onglet-sac" data-onglet="sac" aria-label="Sac et notes">
+      <div id="equipement-panel"><div id="equipement-contenu"><p class="jeu-vide">Chargement...</p></div></div>
 
-  </div><!-- fin de la section -->
-  <div class="jeu-pied">
-    <button id="fiche-btn" class="game-button">
-      Voir la fiche de personnage
-    </button>
-  </div>
+      <section id="personal-notes-panel">
+        <div class="jeu-titre"><h2>Mes notes</h2><span id="personal-notes-status" aria-live="polite"></span></div>
+        <textarea id="personal-notes-input" class="notes-textarea" aria-label="Mes notes" placeholder="Écrire ici. Le MJ peut lire ces notes."></textarea>
+      </section>
+
+      <section id="public-notes-panel">
+        <h2>Notes du MJ</h2>
+        <div id="public-notes-list"></div>
+      </section>
+
+      <div class="jeu-pied"><a class="bouton" href="selecte_player.html">Changer de personnage</a><span id="options-jeu"></span></div>
+    </section>
+  </main>
+
+  <nav class="jeu-onglets" aria-label="Pages du personnage">
+    <button type="button" data-aller="jouer">Jouer</button>
+    <button type="button" data-aller="personnage">Personnage</button>
+    <button type="button" data-aller="sac">Sac et notes</button>
+  </nav>
+
+  <!-- PV et mana : le nombre, puis ce qui arrive. -->
+  <dialog class="feuille feuille-clavier" id="clavier" aria-label="Modifier les PV ou le mana">
+    <div class="choix-ressource" role="group" aria-label="Ressource">
+      <button type="button" data-choix="hp">PV</button><button type="button" data-choix="mana">Mana</button>
+    </div>
+    <output id="clavier-nombre">0</output>
+    <p id="clavier-apercu" class="feuille-note"></p>
+    <div class="clavier-touches">
+      <button type="button" data-touche="1">1</button><button type="button" data-touche="2">2</button><button type="button" data-touche="3">3</button>
+      <button type="button" data-touche="4">4</button><button type="button" data-touche="5">5</button><button type="button" data-touche="6">6</button>
+      <button type="button" data-touche="7">7</button><button type="button" data-touche="8">8</button><button type="button" data-touche="9">9</button>
+      <button type="button" data-touche="max" class="petit">Max</button><button type="button" data-touche="0">0</button><button type="button" data-touche="effacer" class="petit">Effacer</button>
+    </div>
+    <div class="deux-choix"><button type="button" class="rate" data-sens="-1"></button><button type="button" class="reussi" data-sens="1"></button></div>
+    <button type="button" class="feuille-fermer" data-fermer>Annuler</button>
+  </dialog>
+
+  <!-- Un sort ou une attaque : ce qu'il faut faire aux dés, puis le résultat. -->
+  <dialog class="feuille" id="feuille-sort" aria-labelledby="sort-titre"><div id="sort-contenu"></div></dialog>
+
   <script src="navbar.js"></script>
   <script>
     let params;
     let etatServeur = null;   // dernier état officiel reçu du serveur
     let reference = null;     // Données de jeu (descriptions des sorts)
-
+    let stress = null;
+    const $ = id => document.getElementById(id);
+    const avecJets = window.ArcaneFonctions?.jets === true;   // fonctions.js
 
     function escapeNotesHtml(value) { return ArcaneOutils.echapper(value); }   // outils-communs.js
+    const nombre = valeur => Math.max(0, Math.round(Number(valeur) || 0));
 
     function formatNotesDate(value) {
-      try { return new Date(value).toLocaleString('fr-FR'); }
+      try { return new Date(value).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }); }
       catch { return value || ''; }
     }
 
@@ -222,23 +151,129 @@
       ['constitution', 'Constitution'], ['charisme', 'Charisme'],
       ['perception', 'Perception'], ['chance', 'Chance'], ['intelligence', 'Intelligence']
     ];
+    const nomStat = cle => STATISTIQUES.find(([c]) => c === cle)?.[1] || '';
 
-    function renderStats(stats) {
-      document.getElementById('player-stats').innerHTML = STATISTIQUES
-        .map(([cle, libelle]) => `<button type="button" class="stat-chip" data-jet-stat="${cle}" title="Lancer un jet de ${libelle}"><span>${libelle}</span><strong>${escapeNotesHtml(stats?.[cle] ?? 0)}</strong></button>`)
-        .join('');
+    /** Caractéristique, stress du groupe déjà retiré. */
+    const valeurStat = cle => Math.max(0, nombre(etatServeur?.stats?.[cle]) - (stress?.malus || 0));
+    /** Ce qu'il faut faire au d100 : 1 à 5 réussit toujours, 96 à 100 rate toujours. */
+    const seuil = cle => Math.max(5, Math.min(95, valeurStat(cle)));
+
+    // -----------------------------------------------------------------
+    // Onglets (téléphone).
+    // -----------------------------------------------------------------
+    function allerA(onglet) {
+      document.body.dataset.onglet = onglet;
+      document.querySelectorAll('[data-aller]').forEach(b => {
+        if (b.dataset.aller === onglet) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      });
+      try { sessionStorage.setItem('arcanesync.jeu.onglet', onglet); } catch (_) { /* stockage indisponible */ }
+      window.scrollTo(0, 0);
+    }
+    function setupOnglets() {
+      document.querySelectorAll('[data-aller]').forEach(b => b.addEventListener('click', () => allerA(b.dataset.aller)));
+      let garde = null;
+      try { garde = sessionStorage.getItem('arcanesync.jeu.onglet'); } catch (_) { /* stockage indisponible */ }
+      allerA(['jouer', 'personnage', 'sac'].includes(garde) ? garde : 'jouer');
+      ArcaneOutils.monterOptions($('options-jeu'));
+      // Une feuille se ferme aussi en touchant à côté.
+      document.querySelectorAll('dialog.feuille').forEach(feuille => feuille.addEventListener('click', event => {
+        if (event.target === feuille || event.target.closest('[data-fermer]')) feuille.close();
+      }));
     }
 
     // -----------------------------------------------------------------
-    // V2.8 — Jets de dés, coût en mana, stress du groupe (jets.js).
+    // PV et mana : pavé de chiffres, enregistré aussitôt dans la partie.
     // -----------------------------------------------------------------
-    let stress = null;
+    const SENS = { hp: { '-1': 'Dégâts', 1: 'Soin' }, mana: { '-1': 'Dépenser', 1: 'Récupérer' } };
+    const pave = { cle: 'hp', texte: '' };
+    const maximum = cle => ArcaneOutils.maximumEnJeu(cle, etatServeur?.[cle]?.max, stress);
+    const actuel = cle => Math.min(maximum(cle), nombre(etatServeur?.[cle]?.current));
+    const apres = sens => Math.max(0, Math.min(maximum(pave.cle), actuel(pave.cle) + sens * nombre(pave.texte)));
+
+    function dessinerPave() {
+      const n = nombre(pave.texte);
+      $('clavier-nombre').textContent = n;
+      $('clavier').querySelectorAll('[data-choix]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.choix === pave.cle)));
+      $('clavier').querySelectorAll('[data-sens]').forEach(b => { b.textContent = SENS[pave.cle][b.dataset.sens]; b.disabled = !n; });
+      const a = actuel(pave.cle);
+      $('clavier-apercu').textContent = n
+        ? `${SENS[pave.cle]['-1']} : ${a} devient ${apres(-1)}. ${SENS[pave.cle][1]} : ${a} devient ${apres(1)}.`
+        : `${pave.cle === 'hp' ? 'PV' : 'Mana'} : ${a} sur ${maximum(pave.cle)}`;
+    }
+    function ouvrirPave(cle) {
+      if (!etatServeur) return;
+      Object.assign(pave, { cle, texte: '' });
+      dessinerPave();
+      $('clavier').showModal();
+    }
+    async function enregistrerRessource(cle, valeur) {
+      $('clavier').close();
+      const avant = etatServeur;
+      // Affiché tout de suite ; la réponse du serveur fait foi.
+      etatServeur = { ...avant, [cle]: { ...avant[cle], current: valeur } };
+      applySessionState(etatServeur);
+      await enregistrer({ [cle]: { current: valeur } });
+    }
+    function setupPave() {
+      document.querySelectorAll('.ressource').forEach(b => b.addEventListener('click', () => ouvrirPave(b.dataset.ressource)));
+      const taper = touche => {
+        if (touche === 'effacer') pave.texte = '';
+        else if (touche === 'max') return enregistrerRessource(pave.cle, maximum(pave.cle));
+        else pave.texte = String(nombre(pave.texte + touche)).slice(0, 3);
+        dessinerPave();
+      };
+      $('clavier').addEventListener('click', event => {
+        const b = event.target.closest('button');
+        if (b?.dataset.touche) taper(b.dataset.touche);
+        if (b?.dataset.choix) { pave.cle = b.dataset.choix; dessinerPave(); }
+        if (b?.dataset.sens) enregistrerRessource(pave.cle, apres(Number(b.dataset.sens)));
+      });
+      $('clavier').addEventListener('keydown', event => {
+        if (/^\d$/.test(event.key)) taper(event.key);
+        if (event.key === 'Backspace') { pave.texte = pave.texte.slice(0, -1); dessinerPave(); }
+      });
+    }
+
+    function majTete(joueur) {
+      $('jeu-nom').textContent = joueur.nom || 'Personnage';
+      document.title = `${joueur.nom || 'Personnage'} - ArcaneSync`;
+      $('jeu-classe').textContent = [joueur.classe, joueur.niveau ? `niv. ${joueur.niveau}` : ''].filter(Boolean).join(', ');
+      document.querySelectorAll('.ressource').forEach(bloc => {
+        const cle = bloc.dataset.ressource;
+        const max = maximum(cle), valeur = actuel(cle);
+        bloc.querySelector('.ressource-remplie').style.width = `${max > 0 ? valeur / max * 100 : 0}%`;
+        bloc.querySelector('.ressource-texte').innerHTML = `<b>${valeur}</b> / ${max}`;
+        bloc.classList.toggle('bas', max > 0 && valeur / max < .35);
+        bloc.setAttribute('aria-label', `${cle === 'hp' ? 'PV' : 'Mana'} : ${valeur} sur ${max}. Modifier.`);
+      });
+    }
+
+    function renderStats() {
+      $('stats-aide').textContent = stress?.malus ? 'stress déjà retiré' : '';
+      const balise = avecJets ? 'button type="button"' : 'div';
+      $('player-stats').innerHTML = STATISTIQUES.map(([cle, libelle]) =>
+        `<${balise} class="stat-chip" data-jet-stat="${cle}"><span>${libelle}</span><strong>${valeurStat(cle)}</strong></${avecJets ? 'button' : 'div'}>`).join('');
+    }
+
+    function renderArmure(joueur) {
+      const e = escapeNotesHtml, A = ArcaneArmures, etat = A.etat(joueur.armure);
+      const protection = A.protection(joueur.armure);
+      $('jeu-armure').innerHTML = `${A.dessin(joueur.armure)}<div>${etat.categorie === 'aucune' ? '<b>Sans armure</b>' : `
+        <b>Armure ${e(A.libelle(joueur.armure))}</b><strong class="ton-${etat.ton}">${e(etat.nom)}</strong>
+        ${protection ? `<span>Protège de <b>${e(protection)}</b></span>` : ''}
+        <small>${e(etat.effet)}</small>${etat.stade === 0 && etat.usure ? `<small>${etat.coups} coup${etat.coups > 1 ? 's' : ''} sur ${etat.seuil} avant le premier dommage</small>` : ''}`}</div>`;
+      $('jeu-esquive').textContent = `${Math.max(5, A.esquive(joueur.stats?.dexterite, joueur.armure, stress?.malus || 0))} ou moins`;
+    }
+
+    // -----------------------------------------------------------------
+    // Stress du groupe ; jets dans l'application (retirés pour le moment).
+    // -----------------------------------------------------------------
     let jeton = { avantage: false, desavantage: false, impose: false };
     let fenetreJet = null;
     const sortsAffiches = [];   // entrées affichées, retrouvées par leur rang
 
     const aFormule = texte => /\d/.test(String(texte || ''));
-    /** Armes légères et à distance : Dextérité ; les autres : Force (modifiable). */
+    /** Armes légères et à distance : Dextérité ; les autres : Force. */
     const statArme = nom => (/dague|courte|\barc\b|arbal|pistolet|fusil|lég[eè]re/i.test(nom) ? 'dexterite' : 'force');
 
     async function chargerStress() {
@@ -247,72 +282,72 @@
     }
 
     async function chargerJets() {
+      if (!avecJets) return;
       try {
         const donnees = await fetch('/api/jets').then(r => r.json());
         jeton = { avantage: false, desavantage: false, impose: false, ...donnees.jetons?.[params?.get('PlayerId')] };
-        ArcaneJets.afficher(document.getElementById('jets-liste'), donnees.jets || []);
+        ArcaneJets.afficher($('jets-liste'), donnees.jets || []);
       } catch (_) { /* hors ligne : reprise à la reconnexion */ }
       renderEtatTable();
     }
 
     function renderEtatTable() {
       const e = escapeNotesHtml;
-      document.getElementById('etat-table').innerHTML = [
-        stress ? `<span class="${stress.niveau ? 'pese' : ''}" title="${e(stress.effet)}">Stress du groupe : ${e(stress.nom)}${stress.malus ? ` (−${stress.malus} à vos jets)` : ''}</span>` : '',
-        stress?.reductions?.hp ? `<span class="pese">−${stress.reductions.hp} PV max, −${stress.reductions.mana} mana max</span>` : '',
-        jeton.avantage ? '<span class="aide">1 avantage à utiliser</span>' : '',
-        jeton.desavantage ? `<span class="pese">${jeton.impose ? 'Désavantage sur votre prochain jet' : '1 désavantage, au choix du MJ'}</span>` : ''
+      $('etat-table').innerHTML = [
+        stress?.niveau ? `<span title="${e(stress.effet)}"><b>Stress : ${e(stress.nom)}</b>${stress.malus ? `, −${stress.malus} déjà retiré des seuils` : ''}</span>` : '',
+        stress?.reductions?.hp ? `<span>−${stress.reductions.hp} PV max, −${stress.reductions.mana} mana max</span>` : '',
+        jeton.avantage ? '<span>1 avantage à utiliser</span>' : '',
+        jeton.desavantage ? `<span>${jeton.impose ? 'Désavantage sur votre prochain jet' : '1 désavantage, au choix du MJ'}</span>` : ''
       ].join('');
     }
 
-    function renderAgonie(joueur) {
-      const bouton = document.getElementById('bouton-agonie');
+    function renderSurvie(joueur) {
       const pleine = liste => [0, 1, 2].every(i => liste?.[i] === true);
       const fini = pleine(joueur.survie?.echec) ? 'Mort' : pleine(joueur.survie?.reussi) ? 'Stabilisé' : '';
-      bouton.hidden = (Number(joueur.hp?.current) || 0) > 0 || (Number(joueur.hp?.max) || 0) === 0;
-      bouton.disabled = Boolean(fini);
-      bouton.textContent = fini || 'Dé d\'agonie';
+      $('jeu-survie').hidden = actuel('hp') > 0 || maximum('hp') === 0;
+      $('survie-titre').textContent = fini || 'À terre';
+      $('bouton-agonie').disabled = Boolean(fini);
+      for (let i = 0; i < 3; i++) ['reussi', 'echec'].forEach(issue => {
+        document.querySelector(`input[name="survie${i + 1}"][value="${issue}"]`).checked = joueur.survie?.[issue]?.[i] === true;
+      });
     }
 
     function setupJets() {
+      if (!avecJets) return;
       fenetreJet = ArcaneJets.creerFenetre(() => ({ playerId: params.get('PlayerId'), stats: etatServeur?.stats, stress, jeton }));
-      document.getElementById('player-stats').addEventListener('click', event => {
+      $('player-stats').addEventListener('click', event => {
         const stat = event.target.closest('[data-jet-stat]')?.dataset.jetStat;
         if (stat && etatServeur) fenetreJet.ouvrir({ type: 'caracteristique', stat, titre: `Jet de ${ArcaneJets.nomStat(stat)}` });
       });
-      document.getElementById('bouton-agonie').addEventListener('click', () => fenetreJet.ouvrir({ type: 'agonie', titre: 'Dé d\'agonie' }));
-
-      const surAction = event => {
+      $('bouton-agonie').addEventListener('click', () => fenetreJet.ouvrir({ type: 'agonie', titre: 'Dé d\'agonie' }));
+      $('sorts-contenu').addEventListener('click', event => {
         const bouton = event.target.closest('[data-action]');
-        if (!bouton) return;
-        const entree = sortsAffiches[Number(bouton.dataset.rang)];
+        const entree = bouton && sortsAffiches[Number(bouton.dataset.rang)];
         if (!entree) return;
         if (bouton.dataset.action === 'degats') {
           fenetreJet.ouvrir({ type: 'degats', titre: `Dégâts : ${entree.nom}`, libelle: entree.nom, formule: entree.formule });
         } else if (bouton.dataset.action === 'sort') {
           fenetreJet.ouvrir({
             type: 'sort', titre: entree.nom, libelle: entree.nom, stat: 'magie', choixStat: true,
-            sort: entree.sort, cout: entree.cout, note: entree.note
+            sort: entree.sort, cout: entree.cout, note: entree.notes.join(' ')
           });
         } else {
           fenetreJet.ouvrir({ type: 'attaque', titre: entree.nom, libelle: entree.nom, stat: entree.stat, choixStat: true, formule: entree.formule });
         }
-      };
-      document.getElementById('sorts-contenu').addEventListener('click', surAction);
-
-      document.getElementById('jets-libre').addEventListener('submit', async event => {
+      });
+      $('jets-libre').addEventListener('submit', async event => {
         event.preventDefault();
-        const statut = document.getElementById('jets-libre-statut');
+        const statut = $('jets-libre-statut');
         statut.textContent = '';
         try {
-          await ArcaneJets.lancer({ type: 'degats', playerId: params.get('PlayerId'), formule: document.getElementById('jets-libre-formule').value });
+          await ArcaneJets.lancer({ type: 'degats', playerId: params.get('PlayerId'), formule: $('jets-libre-formule').value });
         } catch (erreur) { statut.textContent = erreur.message; }
       });
     }
 
-    /** Boutons d'une arme, d'une attaque spéciale ou d'un sort. */
-    function boutonsJet(entree) {
-      const rang = sortsAffiches.push(entree) - 1;
+    /** Boutons de jet d'une arme, d'une attaque spéciale ou d'un sort. */
+    function boutonsJet(entree, rang) {
+      if (!avecJets) return '';
       const bouton = (action, texte) => `<button type="button" data-action="${action}" data-rang="${rang}">${texte}</button>`;
       return `<div class="sort-actions">${entree.sort
         ? bouton('sort', `Lancer${entree.cout ? ` (${entree.cout} mana)` : ''}`)
@@ -320,8 +355,8 @@
     }
 
     // -----------------------------------------------------------------
-    // Sorts et attaques : la fiche donne la liste, les Données de jeu le
-    // détail (retrouvé par le nom).
+    // Armes, sorts et attaques : la fiche donne la liste, les Données de
+    // jeu le détail (par identifiant, sinon par le nom).
     // -----------------------------------------------------------------
     const normaliserNom = nom => String(nom || '').trim().toLowerCase();
 
@@ -330,8 +365,6 @@
       catch (_) { reference = null; }
     }
 
-    // Par l'identifiant de référence (refId, V2.3) d'abord : un sort renommé
-    // dans les Données de jeu garde sa description ; sinon par le nom.
     function detailReference(enregistre, liste) {
       const entrees = liste || [];
       return (enregistre?.refId && entrees.find(entree => entree.id === enregistre.refId))
@@ -339,125 +372,138 @@
         || null;
     }
 
-    function renderSorts(joueur) {
+    function entreesDe(joueur) {
+      const texte = valeur => String(valeur ?? '').trim();
+      const nommes = liste => (Array.isArray(liste) ? liste : []).filter(entree => entree && texte(entree.nom));
       const sorts = [...(reference?.sorts || []), ...(reference?.sorts_metamorphose || [])];
       const attaques = reference?.attaques_speciales?.liste || [];
-      const groupes = [
-        { titre: 'Sorts', genre: 'sort', liste: joueur.spells, ref: sorts, niveau: true },
-        { titre: 'Sorts mineurs', genre: 'mineur', liste: joueur.sorts_mineurs, ref: sorts, niveau: false },
-        { titre: 'Attaques spéciales', liste: joueur.attaques_speciales, ref: attaques, niveau: true }
-      ].map(g => ({ ...g, liste: (Array.isArray(g.liste) ? g.liste : []).filter(e => e && String(e.nom || '').trim()) }))
-        .filter(g => g.liste.length);
+      const decrire = (entree, ref) => {
+        const detail = detailReference(entree, ref);
+        return { detail, nom: (entree.refId && detail?.nom) || entree.nom, formule: entree.degats || detail?.degats || '', description: detail?.description || '' };
+      };
+      const faits = detail => [detail?.type_action && `Action : ${detail.type_action}`, detail?.duree && `Durée : ${detail.duree}`,
+        detail?.element && `Élément : ${detail.element}`, detail?.armes && `Armes : ${detail.armes}`].filter(Boolean);
+      const sort = genre => entree => {
+        const d = decrire(entree, sorts);
+        // Coût : 10 mana par niveau ; une imposition des mains (sans niveau) se paie en charges.
+        const niveau = d.detail ? d.detail.niveau : entree.niveau;
+        const charges = genre === 'sort' && d.detail && d.detail.cout_charges != null;
+        return {
+          ...d, genre, stat: 'magie', sort: { genre, nom: entree.nom, refId: entree.refId || undefined },
+          cout: genre === 'mineur' ? 0 : d.detail?.cout_mana ?? nombre(niveau) * 10, charges, faits: faits(d.detail),
+          notes: [charges ? 'Ce sort se paie en charges, pas en mana.' : '',
+            /concentration/i.test(d.detail?.duree || '') ? 'Concentration : le mana n\'est payé qu\'une fois.' : ''].filter(Boolean)
+        };
+      };
+      const armes = (Array.isArray(joueur.armes) ? joueur.armes : []).filter(a => a && (texte(a.type) || texte(a.degats)));
+      return [
+        { titre: 'Armes', cle: 'armes', liste: armes.map(a => ({ genre: 'arme', nom: texte(a.type) || 'Arme', formule: texte(a.degats), stat: statArme(texte(a.type)), notes: [] })) },
+        { titre: 'Sorts', cle: 'sorts', liste: nommes(joueur.spells).map(sort('sort')) },
+        { titre: 'Sorts mineurs', cle: 'mineurs', liste: nommes(joueur.sorts_mineurs).map(sort('mineur')) },
+        { titre: 'Attaques spéciales', cle: 'attaques', liste: nommes(joueur.attaques_speciales).map(a => {
+          const d = decrire(a, attaques);
+          return { ...d, genre: 'attaque', stat: statArme(d.detail?.armes || ''), faits: faits(d.detail), notes: [] };
+        }) }
+      ].filter(groupe => groupe.liste.length);
+    }
 
-      const conteneur = document.getElementById('sorts-contenu');
-      // Les sorts dépliés le restent : la liste est refaite à chaque mana dépensé.
-      const ouverts = new Set([...conteneur.querySelectorAll('details.sort[open]')].map(d => d.dataset.cle));
+    function renderSorts(joueur) {
+      const e = escapeNotesHtml;
+      const groupes = entreesDe(joueur);
+      const mana = actuel('mana');
       sortsAffiches.length = 0;
-      // V2.8 : les armes d'abord, prêtes à servir sans rien déplier.
-      const champ = valeur => String(valeur ?? '').trim();
-      const armes = (Array.isArray(joueur.armes) ? joueur.armes : []).filter(a => a && (champ(a.type) || champ(a.degats)));
-      if (!groupes.length && !armes.length) {
-        conteneur.innerHTML = '<p class="sorts-vide">Ni arme, ni sort, ni attaque spéciale : ils se choisissent sur la fiche.</p>';
-        return;
-      }
-      const blocArmes = armes.length ? `
-        <div class="sorts-groupe">
-          <h3>Armes</h3>
-          <div class="sorts-liste">${armes.map(a => {
-            const nom = champ(a.type) || 'Arme';
-            return `<div class="sort"><div class="equipement-ligne">
-              <span class="sort-nom">${escapeNotesHtml(nom)}</span>
-              ${champ(a.degats) ? `<span class="sort-badge degats">${escapeNotesHtml(a.degats)}</span>` : ''}
-              ${boutonsJet({ nom, formule: champ(a.degats), stat: statArme(nom) })}</div></div>`;
-          }).join('')}</div>
-        </div>` : '';
+      $('sorts-contenu').innerHTML = groupes.length ? groupes.map(groupe => `
+        <div class="jeu-groupe" data-groupe="${groupe.cle}">
+          <div class="jeu-titre"><h2>${groupe.titre}</h2>${/^(sorts|mineurs)$/.test(groupe.cle) ? `<b>Magie, ${seuil('magie')} ou moins</b>` : ''}</div>
+          ${groupe.liste.map(entree => {
+            const rang = sortsAffiches.push(entree) - 1;
+            const manque = Math.max(0, (entree.cout || 0) - mana);
+            const droite = entree.genre === 'sort' ? (entree.charges ? 'Charges' : entree.cout ? `<span class="cout">${entree.cout} mana</span>` : '')
+              : entree.genre === 'mineur' ? '' : `${seuil(entree.stat)} ou moins`;
+            const sous = manque ? `Il manque ${manque} point${manque > 1 ? 's' : ''} de mana` : entree.formule;
+            const corps = `<span class="ligne-nom"><b>${e(entree.nom)}</b>${sous ? `<small>${e(sous)}</small>` : ''}</span><span class="ligne-droite">${droite}</span>`;
+            return (entree.genre === 'arme' ? `<div class="sort ligne">${corps}</div>`
+              : `<button type="button" class="sort ligne${manque ? ' trop-cher' : ''}" data-ouvrir="${rang}" aria-haspopup="dialog">${corps}</button>`) + boutonsJet(entree, rang);
+          }).join('')}
+        </div>`).join('') : '<p class="jeu-vide">Ni arme, ni sort, ni attaque spéciale : ils se choisissent sur la fiche complète.</p>';
+    }
 
-      conteneur.innerHTML = blocArmes + groupes.map(groupe => `
-        <div class="sorts-groupe">
-          <h3>${groupe.titre}</h3>
-          <div class="sorts-liste">${groupe.liste.map(entree => {
-            const detail = detailReference(entree, groupe.ref);
-            const degats = entree.degats || detail?.degats;
-            const meta = [detail?.type_action && `Action : ${detail.type_action}`, detail?.duree && `Durée : ${detail.duree}`,
-              detail?.element && `Élément : ${detail.element}`, detail?.armes && `Armes : ${detail.armes}`].filter(Boolean);
-            const nom = entree.refId && detail ? detail.nom : entree.nom;
-            // V2.8 : coût en mana, 10 par niveau ; une imposition des mains
-            // (sans niveau) se paie en charges.
-            const niveau = detail ? detail.niveau : entree.niveau;
-            const action = groupe.genre ? {
-              nom, formule: degats || '', sort: { genre: groupe.genre, nom: entree.nom, refId: entree.refId || undefined },
-              cout: groupe.genre === 'mineur' ? 0 : detail?.cout_mana ?? Math.max(0, Math.round(Number(niveau) || 0)) * 10,
-              note: [groupe.genre === 'sort' && detail && detail.cout_charges != null ? 'Ce sort se paie en charges, pas en mana.' : '',
-                /concentration/i.test(detail?.duree || '') ? 'Concentration : le mana n\'est payé qu\'une fois.' : ''].filter(Boolean).join(' ')
-            } : { nom, formule: degats || '', stat: statArme(detail?.armes || '') };
-            const cle = `${groupe.titre}|${entree.nom}`;
-            return `
-              <details class="sort" data-cle="${escapeNotesHtml(cle)}" ${ouverts.has(cle) ? 'open' : ''}>
-                <summary>
-                  <span class="sort-nom">${escapeNotesHtml(nom)}</span>
-                  ${degats ? `<span class="sort-badge degats">${escapeNotesHtml(degats)}</span>` : ''}
-                  ${groupe.niveau && entree.niveau && detail?.niveau !== null ? `<span class="sort-badge">Niv. ${escapeNotesHtml(entree.niveau)}</span>` : ''}
-                </summary>
-                <div class="sort-detail">
-                  ${meta.length ? `<p class="sort-meta">${meta.map(escapeNotesHtml).join(", ")}</p>` : ''}
-                  <p style="white-space: pre-line">${detail?.description ? escapeNotesHtml(detail.description) : 'Pas de description dans les Données de jeu.'}</p>
-                  ${boutonsJet(action)}
-                </div>
-              </details>`;
-          }).join('')}</div>
-        </div>`).join('');
+    /** Règle de 1 à 100 : critiques aux deux bouts, part retirée par le stress hachurée. */
+    function ouvrirSort(entree) {
+      const e = escapeNotesHtml;
+      const malus = stress?.malus || 0;
+      const brut = nombre(etatServeur.stats?.[entree.stat]);
+      const s = seuil(entree.stat);
+      const mana = actuel('mana');
+      const manque = Math.max(0, (entree.cout || 0) - mana);
+      const rate = Math.floor((entree.cout || 0) / 2);   // comme le serveur (des.js, manaDepense)
+      $('sort-contenu').innerHTML = `<h2 id="sort-titre">${e(entree.nom)}</h2>
+        <p class="feuille-note">Lancez 1d100. Il faut faire :</p>
+        <p class="sort-seuil"><b>${s}</b>ou moins</p>
+        ${ArcaneJets.regle({ seuil: s, valeur: brut })}
+        <p class="feuille-note">${nomStat(entree.stat)} ${brut}${malus ? `, moins ${malus} de stress` : ''}. Critique de 1 à 5, échec critique de 96 à 100.</p>
+        ${entree.formule ? `<p class="sort-degats"><span>${aFormule(entree.formule) ? 'Dés à lancer si c\'est réussi' : 'Effet'}</span><b>${e(entree.formule)}</b></p>` : ''}
+        ${entree.notes.map(note => `<p>${e(note)}</p>`).join('')}
+        ${entree.faits?.length ? `<p class="feuille-note">${entree.faits.map(e).join(', ')}</p>` : ''}
+        <p class="sort-description">${entree.description ? e(entree.description) : 'Pas de description dans les Données de jeu.'}</p>
+        <div class="sort-bas">${manque ? `<p class="sort-manque">Il manque ${manque} point${manque > 1 ? 's' : ''} de mana pour ce sort.</p>` : entree.cout ? `
+          <p>Une fois vos dés lancés, le sort est :</p>
+          <div class="deux-choix"><button type="button" class="reussi" data-issue="1">Réussi<small>−${entree.cout} mana</small></button>
+            <button type="button" class="rate" data-issue="0">Raté<small>−${rate} mana</small></button></div>` : ''}
+          <p id="sort-erreur" class="sort-manque" role="alert"></p>
+          <button type="button" class="feuille-fermer" data-fermer>${entree.cout && !manque ? 'Annuler' : 'Fermer'}</button></div>`;
+      $('sort-contenu').querySelectorAll('[data-issue]').forEach(bouton => bouton.addEventListener('click', async () => {
+        $('sort-contenu').querySelectorAll('[data-issue]').forEach(b => { b.disabled = true; });
+        try {
+          const reponse = await fetch('/api/sorts/lancer', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId: params.get('PlayerId'), sort: entree.sort, reussi: bouton.dataset.issue === '1' })
+          });
+          const donnees = await reponse.json().catch(() => ({}));
+          if (!reponse.ok) throw new Error(donnees.message || `Erreur HTTP ${reponse.status}`);
+          $('feuille-sort').close();
+          afficherEnregistrement(`${donnees.nom} : −${donnees.depense} mana`);
+          await refreshSessionFromServer();
+        } catch (erreur) {
+          $('sort-erreur').textContent = erreur.message;
+          $('sort-contenu').querySelectorAll('[data-issue]').forEach(b => { b.disabled = false; });
+        }
+      }));
+      $('feuille-sort').showModal();
+      $('feuille-sort').scrollTop = 0;
     }
 
     // -----------------------------------------------------------------
-    // Équipement et compétences (V2.3) : lecture seule, d'après la fiche.
-    // Le bloc reste replié ou ouvert d'une visite à l'autre.
+    // Compétences (Personnage) et objets (Sac) : lecture, d'après la fiche.
     // -----------------------------------------------------------------
-    const CLE_REPLI_EQUIPEMENT = 'arcanesync.jeu.equipementOuvert';
-    {
-      const repli = document.getElementById('equipement-repli');
-      try { repli.open = localStorage.getItem(CLE_REPLI_EQUIPEMENT) === '1'; } catch (_) {}
-      repli.addEventListener('toggle', () => {
-        try { localStorage.setItem(CLE_REPLI_EQUIPEMENT, repli.open ? '1' : '0'); } catch (_) {}
-      });
-    }
-
     function renderEquipement(joueur) {
       const e = escapeNotesHtml;
       const texte = valeur => String(valeur ?? '').trim();
-      const liste = valeur => (Array.isArray(valeur) ? valeur : []).filter(Boolean);
-      const equipes = liste(joueur.inventaire).filter(o => o.equipe && texte(o.nom));
-      const competences = liste(joueur.competences).filter(c => texte(c.nom));
-      const speciales = texte(joueur.skills_speciales);
+      const liste = valeur => (Array.isArray(valeur) ? valeur : []).filter(entree => entree && texte(entree.nom));
       const ORIGINE = { racial: 'Race', classe: 'Classe' };
+      const depliable = (nom, cote, detail) => {
+        const tete = `<span class="ligne-nom"><b>${e(nom)}</b></span><span class="ligne-droite discret">${e(cote)}</span>`;
+        return texte(detail) ? `<details class="objet"><summary class="ligne">${tete}</summary><p>${e(detail)}</p></details>` : `<div class="ligne objet">${tete}</div>`;
+      };
+      const competences = liste(joueur.competences);
+      const speciales = texte(joueur.skills_speciales);
+      // Les fiches dépliées le restent : la liste est refaite à chaque mise à jour.
+      const garderOuverts = (conteneur, html) => {
+        const ouverts = new Set([...conteneur.querySelectorAll('details[open] b')].map(b => b.textContent));
+        conteneur.innerHTML = html;
+        conteneur.querySelectorAll('details').forEach(d => { d.open = ouverts.has(d.querySelector('b').textContent); });
+      };
+      garderOuverts($('competences-contenu'),
+        (competences.length ? `<h2>Compétences</h2>${competences.map(c =>
+          depliable(c.nom, [ORIGINE[c.type], c.niveau ? `niv. ${c.niveau}` : ''].filter(Boolean).join(', '), c.effet)).join('')}` : '')
+        + (speciales ? `<h2>Compétences spéciales</h2><p class="texte-libre">${e(speciales)}</p>` : ''));
 
-      const groupe = (titre, contenu) => `<div class="sorts-groupe"><h3>${titre}</h3>${contenu}</div>`;
-      const blocs = [];
-      if (equipes.length) {
-        blocs.push(groupe('Objets équipés', `<div class="sorts-liste">${equipes.map(o => {
-          const entete = `<span class="sort-nom">${e(o.nom)}</span>
-            ${Number(o.quantite) > 1 ? `<span class="sort-badge">× ${e(o.quantite)}</span>` : ''}
-            ${texte(o.emplacement) ? `<span class="sort-badge">${e(o.emplacement)}</span>` : ''}`;
-          return texte(o.description)
-            ? `<details class="sort"><summary>${entete}</summary><div class="sort-detail"><p>${e(o.description)}</p></div></details>`
-            : `<div class="sort"><div class="equipement-ligne">${entete}</div></div>`;
-        }).join('')}</div>`));
-      }
-      if (competences.length) {
-        blocs.push(groupe('Compétences', `<div class="sorts-liste">${competences.map(c => `
-          <details class="sort">
-            <summary>
-              <span class="sort-nom">${e(c.nom)}</span>
-              ${ORIGINE[c.type] ? `<span class="sort-badge">${ORIGINE[c.type]}</span>` : ''}
-              ${c.niveau ? `<span class="sort-badge">Niv. ${e(c.niveau)}</span>` : ''}
-            </summary>
-            <div class="sort-detail"><p>${texte(c.effet) ? e(c.effet) : 'Pas de description.'}</p></div>
-          </details>`).join('')}</div>`));
-      }
-      if (speciales) blocs.push(groupe('Compétences spéciales', `<p class="equipement-texte">${e(speciales)}</p>`));
-
-      document.getElementById('equipement-contenu').innerHTML = blocs.length
-        ? blocs.join('')
-        : '<p class="sorts-vide">Ni objet équipé, ni compétence : ils se renseignent sur la fiche.</p>';
+      const objet = o => depliable(o.nom, [Number(o.quantite) > 1 ? `× ${o.quantite}` : '', texte(o.emplacement)].filter(Boolean).join(', '), o.description);
+      const objets = liste(joueur.inventaire);
+      const bloc = (titre, choisis) => (choisis.length ? `<h2>${titre}</h2>${choisis.map(objet).join('')}` : '');
+      garderOuverts($('equipement-contenu'), (bloc('Équipé', objets.filter(o => o.equipe)) + bloc('Dans le sac', objets.filter(o => !o.equipe))
+        || '<h2>Sac</h2><p class="jeu-vide">Le sac est vide.</p>')
+        + `<a class="bouton jeu-large" href="fiche_perso.html?PlayerId=${encodeURIComponent(joueur.id || '')}#inventory-editor">Modifier le sac</a>`);
     }
 
     // -----------------------------------------------------------------
@@ -466,7 +512,7 @@
     const SUIVIS = [
       ['PV', j => j?.hp?.current], ['PV max', j => j?.hp?.max],
       ['Mana', j => j?.mana?.current], ['Mana max', j => j?.mana?.max],
-      ['Durabilité', j => j?.armure?.durabilite?.current], ['Protection', j => j?.armure?.protection?.current],
+      ['Protection', j => j?.armure?.protection?.current],
       ['Vie bonus', j => j?.bonus_vie], ['Intox.', j => j?.intox]
     ];
     let minuterieNotification = null;
@@ -478,7 +524,9 @@
         const b = Number(lire(apres)) || 0;
         return a === b ? null : { libelle, a, b };
       }).filter(Boolean);
-      if (!changements.length) return;
+      const stades = [avant, apres].map(j => ArcaneArmures.etat(j.armure));
+      const armure = stades[0].stade !== stades[1].stade ? stades[1].nom : '';
+      if (!changements.length && !armure) return;
 
       const titre = event.source === 'repos'
         ? (event.repos === 'long' ? 'Repos long' : 'Repos court')
@@ -487,48 +535,21 @@
       const boite = document.getElementById('notification-jeu');
       boite.className = `notification-jeu${pv ? (pv.b < pv.a ? ' perte' : ' gain') : ''}`;
       boite.innerHTML = `<span class="fermer" aria-hidden="true">×</span><strong>${titre}</strong><ul>${
-        changements.map(c => `<li>${c.libelle} : ${c.a} → ${c.b} (${c.b > c.a ? '+' : '−'}${Math.abs(c.b - c.a)})</li>`).join('')}</ul>`;
+        changements.map(c => `<li>${c.libelle} : ${c.a} → ${c.b} (${c.b > c.a ? '+' : '−'}${Math.abs(c.b - c.a)})</li>`).join('')}${armure ? `<li>Armure : ${armure.toLowerCase()}</li>` : ''}</ul>`;
       boite.hidden = false;
       try { navigator.vibrate?.(pv && pv.b < pv.a ? [90, 60, 90] : 60); } catch (_) { /* non pris en charge */ }
       clearTimeout(minuterieNotification);
       minuterieNotification = setTimeout(() => { boite.hidden = true; }, 7000);
     }
 
-    // -----------------------------------------------------------------
-    // V2.6 — « À vous de jouer » : bandeau tant que c'est le tour du
-    // joueur, vibration quand son tour commence. La table ne reçoit que la
-    // projection de l'initiative : une créature cachée ne révèle rien.
-    // -----------------------------------------------------------------
-    let dernierTourSignale = null;
-    let titreOrigine = null;
-    async function suivreTour() {
-      const playerId = params?.get('PlayerId');
-      if (!playerId) return;
-      try {
-        const etat = await fetch('/api/initiative').then(r => r.json());
-        const aMoi = etat?.actif === true && etat.courant === `player:${playerId}`;
-        document.getElementById('votre-tour').hidden = !aMoi;
-        document.getElementById('votre-tour-round').textContent = aMoi ? `Round ${etat.round}` : '';
-        titreOrigine ??= document.title;
-        document.title = aMoi ? `À vous ! ${titreOrigine}` : titreOrigine;
-        // Vibration quand le tour du joueur commence, pas à chaque mise à jour
-        // de l'initiative pendant ce tour.
-        const tour = aMoi ? String(etat.round) : null;
-        if (tour && tour !== dernierTourSignale) {
-          try { navigator.vibrate?.([200, 100, 200]); } catch (_) { /* non pris en charge */ }
-        }
-        dernierTourSignale = tour;
-      } catch (_) { /* hors ligne : reprise à la reconnexion */ }
-    }
-
     function renderPublicNotes(notes) {
       const container=document.getElementById('public-notes-list');
-      if(!notes.length){ container.innerHTML='<p>Aucune note publique du MJ.</p>'; return; }
+      if(!notes.length){ container.innerHTML='<p class="jeu-vide">Aucune note pour le moment.</p>'; return; }
       container.innerHTML=notes.map(note=>`
         <article class="public-note-card">
           <h3>${escapeNotesHtml(note.title || 'Note du MJ')}</h3>
           <div>${escapeNotesHtml(note.content).replace(/\n/g,'<br>')}</div>
-          <small>Dernière modification : ${escapeNotesHtml(formatNotesDate(note.updatedAt))}</small>
+          <small>${escapeNotesHtml(formatNotesDate(note.updatedAt))}</small>
         </article>
       `).join('');
     }
@@ -586,25 +607,17 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       params = new URLSearchParams(window.location.search);
-      initializeFields();
-      setupValidators();
+      setupOnglets();
+      setupPave();
       setupSurvie();
       setupEnregistrementImmediat();
-      setupBarreRessources();
       setupJets();
-      updateArmorState();
+      $('sorts-contenu').addEventListener('click', event => {
+        const rang = event.target.closest('[data-ouvrir]')?.dataset.ouvrir;
+        if (rang !== undefined) ouvrirSort(sortsAffiches[Number(rang)]);
+      });
       document.getElementById('notification-jeu').addEventListener('click', event => { event.currentTarget.hidden = true; });
-
-      // Pour afficher le nom du joueur dans le titre
-      const nom = params.get("Nom");
-      if (nom) {
-        document.querySelector("h1").innerText = `Interface de Jeu – ${nom}`;
-      }
-
-      const duraCurrent = document.getElementById('player_dura_current');
-      if (duraCurrent) {
-        duraCurrent.addEventListener('input', updateArmorState);
-      }
+      const nom = params.get('Nom');   // anciennes adresses
 
       // Les paramètres de l'URL servent uniquement à l'initialisation.
       // L'état officiel est ensuite récupéré depuis le serveur.
@@ -660,11 +673,7 @@
         }
       });
 
-      // V2.6 : tour du joueur dans l'initiative.
-      socket.on('connect', suivreTour);
-      socket.on('initiativeUpdated', suivreTour);
-
-      // V2.8 : jets de la table et stress du groupe.
+      // V2.8 : stress du groupe (et jets, quand ils sont dans l'application).
       socket.on('connect', async () => {
         await Promise.all([chargerJets(), chargerStress()]);
         if (etatServeur) applySessionState(etatServeur);
@@ -781,65 +790,36 @@
     }
 
     function applySessionState(joueur) {
-      // Un champ en cours de saisie (ou pas encore confirmé par le serveur)
-      // n'est pas écrasé par une mise à jour venue d'ailleurs.
-      const remplir = (id, valeur) => { if (!saisiesEnAttente.has(id)) document.getElementById(id).value = valeur; };
-
-      document.getElementById('player_name').value = joueur.nom || '';
-      document.getElementById('player_class').value = joueur.classe || '';
-      document.getElementById('player_race').value = joueur.race || '';
-
-      // V2.8 : maximums baissés tant que le groupe est en « Pression ».
-      document.getElementById('player_hp').value = ArcaneOutils.maximumEnJeu('hp', joueur.hp?.max, stress);
-      remplir('player_hp_current', joueur.hp?.current ?? 0);
-      document.getElementById('player_mana').value = ArcaneOutils.maximumEnJeu('mana', joueur.mana?.max, stress);
-      remplir('player_mana_current', joueur.mana?.current ?? 0);
-
-      document.getElementById('player_dura_max').value = joueur.armure?.durabilite?.max ?? 0;
-      remplir('player_dura_current', joueur.armure?.durabilite?.current ?? 0);
-      document.getElementById('player_protection_max').value = joueur.armure?.protection?.max ?? 0;
-      remplir('player_protection_current', joueur.armure?.protection?.current ?? 0);
-
-      remplir('player_vie_bonus', joueur.bonus_vie ?? 0);
-      remplir('player_intox', joueur.intox ?? 0);
-      // Intoxication : au plus la Constitution (le serveur applique la même borne).
-      const constitution = Number(joueur.stats?.constitution) || 0;
-      if (constitution > 0) document.getElementById('player_intox').max = constitution;
-      else document.getElementById('player_intox').removeAttribute('max');
-      // Constitution à 0 : pas de borne, la case reste vide (« — »).
-      document.getElementById('player_intox_max').value = constitution > 0 ? constitution : '';
-      if (joueur.stats) renderStats(joueur.stats);
-      renderSorts(joueur);
-      renderEquipement(joueur);
-      renderAgonie(joueur);
-
-      // Jets de survie : état de la partie.
-      for (let i = 0; i < 3; i++) {
-        document.querySelector(`input[name="survie${i + 1}"][value="reussi"]`).checked = joueur.survie?.reussi?.[i] === true;
-        document.querySelector(`input[name="survie${i + 1}"][value="echec"]`).checked = joueur.survie?.echec?.[i] === true;
-      }
-
-      // L'état officiel est conservé ici : la sauvegarde s'en sert au lieu de
-      // relire l'URL, qui ne porte plus que l'identifiant du personnage.
+      // L'état officiel, gardé ici : toute la page s'y réfère. L'adresse ne
+      // porte que l'identifiant du personnage.
       etatServeur = joueur;
       if (joueur.id) {
         params = new URLSearchParams({ PlayerId: joueur.id });
         window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
+        $('fiche-btn').href = `fiche_perso.html?PlayerId=${encodeURIComponent(joueur.id)}`;
       }
-      if (joueur.nom) {
-        document.querySelector("h1").innerText = `Interface de Jeu – ${joueur.nom}`;
-      }
+      // Un champ en cours de saisie (ou pas encore confirmé par le serveur)
+      // n'est pas écrasé par une mise à jour venue d'ailleurs.
+      const remplir = (id, valeur) => { if (!saisiesEnAttente.has(id)) $(id).value = valeur; };
+      remplir('player_vie_bonus', nombre(joueur.bonus_vie));
+      remplir('player_intox', nombre(joueur.intox));
+      // Intoxication : au plus la Constitution ; à 0, pas de borne.
+      const constitution = nombre(joueur.stats?.constitution);
+      $('player_intox').max = constitution || '';
+      $('player_intox_max').textContent = constitution ? `/ ${constitution}` : '';
+      const protection = nombre(joueur.armure?.protection?.max);
+      remplir('player_protection_current', nombre(joueur.armure?.protection?.current));
+      $('player_protection_current').max = protection;
+      $('player_protection_max').textContent = `/ ${protection}`;
+      $('ligne-protection').hidden = !protection;
 
-      bornerRessources();
-      updateArmorState();
-      majJauges();
-      console.log('État serveur synchronisé pour :', joueur.nom);
-    }
-
-    // Le personnage est entièrement chargé depuis le serveur (l'URL ne porte
-    // que son identifiant) : en attendant, les statistiques sont vides.
-    function initializeFields() {
-      renderStats({});
+      majTete(joueur);
+      renderStats();
+      renderArmure(joueur);
+      renderSorts(joueur);
+      renderEquipement(joueur);
+      renderSurvie(joueur);
+      if ($('clavier').open) dessinerPave();
     }
 
     /** Jets de survie : enregistrés dans la partie dès qu'une case change. */
@@ -869,9 +849,7 @@
     }
 
     // -----------------------------------------------------------------
-    // Enregistrement immédiat de l'état de jeu : les boutons PV / mana et
-    // chaque champ modifié (à la validation) partent aussitôt dans la
-    // partie, sans attendre « Sauvegarder ».
+    // Enregistrement immédiat dans la partie.
     //
     // saisiesEnAttente : champ -> numéro de sa dernière saisie non encore
     // confirmée. Une réponse ne libère un champ que si aucune saisie plus
@@ -879,176 +857,54 @@
     // -----------------------------------------------------------------
     const saisiesEnAttente = new Map();
     let numeroSaisie = 0;
-    const marquerSaisie = id => saisiesEnAttente.set(id, ++numeroSaisie);
-    const entier = id => parseInt(document.getElementById(id).value) || 0;
-
-    // Champ -> données envoyées à la partie.
     const ENVOIS = {
-      player_hp_current: () => ({ hp: { current: entier('player_hp_current') } }),
-      player_mana_current: () => ({ mana: { current: entier('player_mana_current') } }),
-      player_dura_current: () => ({ armure: { durabilite: { current: entier('player_dura_current') } } }),
-      player_protection_current: () => ({ armure: { protection: { current: entier('player_protection_current') } } }),
-      player_vie_bonus: () => ({ bonus_vie: entier('player_vie_bonus') }),
-      player_intox: () => ({ intox: entier('player_intox') })
+      player_protection_current: valeur => ({ armure: { protection: { current: valeur } } }),
+      player_vie_bonus: valeur => ({ bonus_vie: valeur }),
+      player_intox: valeur => ({ intox: valeur })
     };
 
+    let minuterieEtat = null;
     function afficherEnregistrement(texte, erreur = false) {
-      const etat = document.getElementById('etat-enregistrement');
+      const etat = $('etat-enregistrement');
       etat.textContent = texte;
       etat.classList.toggle('erreur', erreur);
+      clearTimeout(minuterieEtat);
+      if (!erreur) minuterieEtat = setTimeout(() => { etat.textContent = ''; }, 3000);
     }
 
-    async function enregistrerChamp(id) {
-      const playerId = params.get('PlayerId');
-      if (!playerId || !etatServeur) return;
-      const numero = saisiesEnAttente.get(id);
-      afficherEnregistrement('Enregistrement…');
+    /** Envoie un changement à la partie ; en cas d'échec, l'état du serveur revient. */
+    async function enregistrer(nouvellesDonnees) {
+      const id = params.get('PlayerId');
+      if (!id || !etatServeur) return false;
       try {
         const reponse = await fetch('/api/session/player', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: playerId, nouvellesDonnees: ENVOIS[id]() })
+          body: JSON.stringify({ id, nouvellesDonnees })
         });
-        if (!reponse.ok) throw new Error(`Erreur HTTP ${reponse.status}`);
-        if (saisiesEnAttente.get(id) === numero) saisiesEnAttente.delete(id);
+        if (!reponse.ok) throw new Error(`erreur HTTP ${reponse.status}`);
         afficherEnregistrement('Enregistré');
+        return true;
       } catch (erreur) {
-        saisiesEnAttente.delete(id);
         afficherEnregistrement(`Non enregistré : ${erreur.message}`, true);
         await refreshSessionFromServer();
+        return false;
       }
-    }
-
-    function majJauges() {
-      document.querySelectorAll('.ressource').forEach(bloc => {
-        const cle = bloc.dataset.ressource;
-        const max = entier(`player_${cle}`);
-        const actuel = Math.min(max, entier(`player_${cle}_current`));
-        bloc.querySelector('.ressource-remplie').style.width = `${max > 0 ? actuel / max * 100 : 0}%`;
-        bloc.querySelector('.ressource-texte').textContent = `${actuel} / ${max}`;
-        // V2.7 : même valeur dans la barre du bas (téléphone).
-        const barre = document.getElementById(`barre-${cle}`);
-        if (barre) barre.textContent = `${actuel} / ${max}`;
-      });
-    }
-
-    // V2.7 — Téléphone : quand PV et mana sortent de l'écran (défilement),
-    // une barre en bas les rappelle ; un appui y ramène.
-    function setupBarreRessources() {
-      const barre = document.getElementById('barre-ressources');
-      const bloc = document.querySelector('.jeu-rapide');
-      if (!barre || !bloc || !('IntersectionObserver' in window)) return;
-      new IntersectionObserver(([entree]) => {
-        barre.hidden = entree.isIntersecting || entree.boundingClientRect.top > 0;
-      }).observe(bloc);
-      const remonter = () => bloc.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      barre.addEventListener('click', remonter);
-      barre.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); remonter(); } });
     }
 
     function setupEnregistrementImmediat() {
-      const minuteries = {};
-      // Plusieurs appuis rapprochés partent en un seul envoi.
-      const planifier = (id, delai) => {
-        clearTimeout(minuteries[id]);
-        minuteries[id] = setTimeout(() => enregistrerChamp(id), delai);
-      };
-
-      document.querySelectorAll('.ressource').forEach(bloc => {
-        const cle = bloc.dataset.ressource;
-        const champ = document.getElementById(`player_${cle}_current`);
-        const changer = valeur => {
-          champ.value = Math.max(0, Math.min(entier(`player_${cle}`), valeur));
-          marquerSaisie(champ.id);
-          majJauges();
-          planifier(champ.id, 450);
-        };
-        bloc.querySelectorAll('[data-delta]').forEach(bouton =>
-          bouton.addEventListener('click', () => changer(entier(champ.id) + Number(bouton.dataset.delta))));
-        bloc.querySelector('[data-max]').addEventListener('click', () => changer(entier(`player_${cle}`)));
-      });
-
-      Object.keys(ENVOIS).forEach(id => {
-        const champ = document.getElementById(id);
-        champ.addEventListener('input', () => { marquerSaisie(id); majJauges(); });
-        champ.addEventListener('change', () => { bornerRessources(); planifier(id, 0); });
-      });
-    }
-
-    // Valeur actuelle / maximum : la saisie est bloquée entre 0 et le
-    // maximum (le serveur applique aussi cette borne).
-    const PAIRES_RESSOURCES = [
-      ['player_hp_current', 'player_hp'],
-      ['player_mana_current', 'player_mana'],
-      ['player_dura_current', 'player_dura_max'],
-      ['player_protection_current', 'player_protection_max']
-    ];
-
-    function bornerRessources() {
-      PAIRES_RESSOURCES.forEach(([idActuel, idMax]) => {
-        const actuel = document.getElementById(idActuel);
-        const max = document.getElementById(idMax);
-        if (!actuel || !max || max.value === '') return;
-        const maximum = Math.max(0, Number(max.value) || 0);
-        actuel.min = 0;
-        actuel.max = maximum;
-        if (actuel.value !== '' && Number(actuel.value) > maximum) actuel.value = maximum;
-        if (actuel.value !== '' && Number(actuel.value) < 0) actuel.value = 0;
-      });
-    }
-
-    function setupValidators() {
-      PAIRES_RESSOURCES.forEach(([idActuel]) => {
-        const actuel = document.getElementById(idActuel);
-        if (!actuel) return;
-        actuel.addEventListener('input', () => { bornerRessources(); updateArmorState(); });
-      });
-    }
-
-    function updateArmorState() {
-      const duraMax = parseInt(document.getElementById('player_dura_max').value) || 0;
-      const duraCurrent = parseInt(document.getElementById('player_dura_current').value) || 0;
-      const armorStateInput = document.getElementById('player_armor');
-      const armorStateEffect = document.getElementById('armor_effect');
-
-      let etat = '';
-      let couleur = '';
-      let effect = '';
-
-      if (duraCurrent === 0) {
-        etat = "Absence d'armure";
-        couleur = 'var(--encre)';
-        couleurs = 'var(--encre)';
-        effect = 'Plus aucune protection';
-      } else if (duraCurrent >= ((duraMax/3)*2)+1) {
-        etat = 'Armure Neuve';
-        couleur = 'var(--reussite)';
-        couleurs = 'var(--encre)';
-        effect = 'Protection maximale';
-      } else if (duraCurrent >= (duraMax/3)+1) {
-        etat = 'Armure Abîmée';
-        couleur = 'var(--tour)';
-        couleurs = 'var(--encre)';
-        effect = 'Bonus fixe supprimé';
-      } else {
-        etat = 'Armure Très Abîmée';
-        couleur = 'var(--danger)';
-        couleurs = 'var(--encre)';
-        effect = 'Résultat du jet réduite de moitié';
-      }
-
-      armorStateInput.value = etat;
-      armorStateInput.style.color = couleur;
-      armorStateEffect.textContent = effect;
-      armorStateEffect.style.color = couleurs;
-    }
-    </script>
-    <script>
-        // La fiche se charge depuis le serveur : seul l'identifiant est transmis.
-        document.getElementById("fiche-btn").addEventListener("click", () => {
-          const id = new URLSearchParams(window.location.search).get('PlayerId') || '';
-          window.location.href = `fiche_perso.html?PlayerId=${encodeURIComponent(id)}`;
+      Object.entries(ENVOIS).forEach(([id, envoi]) => {
+        const champ = $(id);
+        champ.addEventListener('input', () => saisiesEnAttente.set(id, ++numeroSaisie));
+        champ.addEventListener('change', async () => {
+          const max = champ.max === '' ? Infinity : Number(champ.max);
+          champ.value = Math.min(max, nombre(champ.value));
+          const numero = saisiesEnAttente.get(id);
+          await enregistrer(envoi(nombre(champ.value)));
+          if (saisiesEnAttente.get(id) === numero) saisiesEnAttente.delete(id);
         });
-    </script>
+      });
+    }
+  </script>
 </body>
 </html>
