@@ -86,11 +86,11 @@ async function main() {
     let lignes = await journal();
     const textes = lignes.map(l => l.texte);
     const contient = morceau => textes.some(t => t.includes(morceau));
-    verifier(contient('⚔️ Combat commencé (2 combattants)'), 'Journal : début du combat.');
+    verifier(contient('Combat commencé (2 combattants)'), 'Journal : début du combat.');
     verifier(contient('Troll : Poison (2 rounds)') && contient('Troll : Brûlure') && contient('Troll : Poison terminé'),
       `Journal : statuts appliqués et expirés (${textes.join(' | ')}).`);
     const pvTroll = lignes.find(l => l.texte === 'Troll : PV 5 → 0 (−5)');
-    verifier(lignes.some(l => l.texte === 'Troll : PV 20 → 5 (−15)' && l.source === 'mj') && pvTroll && contient('💀 Troll meurt'),
+    verifier(lignes.some(l => l.texte === 'Troll : PV 20 → 5 (−15)' && l.source === 'mj') && pvTroll && contient('Troll meurt'),
       'Journal : dégâts d\'une créature (origine MJ) et sa mort.');
     const pvJoueur = lignes.find(l => l.cible?.id === joueur.id && l.ressource === 'hp');
     verifier(pvJoueur && pvJoueur.source === 'joueur' && pvJoueur.apres === 3, 'Journal : PV changés par le joueur lui-même (origine joueur).');
@@ -117,7 +117,7 @@ async function main() {
     const etatJoueur = JSON.parse(fs.readFileSync(bacDonnees.chemin('session.json'), 'utf8')).players[joueur.id];
     verifier(r.statut === 200 && etatJoueur.hp.current === pvJoueur.avant, `Annuler : le personnage retrouve ses PV (${etatJoueur.hp.current}).`);
     await appel('POST', '/api/initiative/terminer', {}, { mj: true });
-    verifier((await journal()).some(l => l.texte === '🏁 Combat terminé'), 'Journal : fin du combat.');
+    verifier((await journal()).some(l => l.texte === 'Combat terminé'), 'Journal : fin du combat.');
     verifier(Array.isArray(JSON.parse(fs.readFileSync(bacDonnees.chemin('session.json'), 'utf8')).journal), 'Journal enregistré dans la partie.');
     console.log('PASS: journal — annulation d\'un changement de PV (créature et personnage), réservée au MJ');
   } catch (erreur) {

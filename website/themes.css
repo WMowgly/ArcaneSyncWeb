@@ -34,6 +34,7 @@
   --pv: #9b2a1c;
   --mana: #2f5878;
   --champ-partie: #e9eff2;  /* fiche : valeur de la partie en cours (bleuté) */
+  --moyen: #7a5810;         /* entre bon et grave, en texte */
   --tour: #b08532;          /* combattant dont c'est le tour */
   --tour-fond: #f6e9c9;
   /* Le menu : la reliure du livre. */
@@ -70,6 +71,7 @@
   --pv: #b3452f;
   --mana: #4d7f9f;
   --champ-partie: #1f2b33;
+  --moyen: #d9b062;
   --tour: #d9b062;
   --tour-fond: #3a2f1a;
   --barre: #100d0a;
@@ -104,6 +106,7 @@
   --pv: #a63d3d;
   --mana: #3f6f9c;
   --champ-partie: #eef3fa;
+  --moyen: #7d5f1c;
   --tour: #b8964f;
   --tour-fond: #fbf2d9;
   --barre: #ffffff;
@@ -137,6 +140,7 @@
   --pv: #b04a38;
   --mana: #4f7fa0;
   --champ-partie: #243140;
+  --moyen: #d9a45c;
   --tour: #d9a45c;
   --tour-fond: #40331f;
   --barre: #15181b;

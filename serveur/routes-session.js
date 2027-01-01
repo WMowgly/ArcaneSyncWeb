@@ -592,6 +592,8 @@ app.post('/api/session/repos/:type', (req, res) => {
     emitMapState();
   }
 
+  io.emit('campementUpdated');
+
   if (!result.success) return res.status(500).json({ message: result.message, resultats: result.resultats });
   res.json({ type: result.type, resultats: result.resultats, regles: getReglesRepos() });
 });

@@ -170,6 +170,8 @@ function normaliserMob(input = {}, options = {}) {
     // V2.4 : rencontre qui a déployé cette créature (sous-liste nommée comme
     // la rencontre sur la carte MJ et le tableau blanc). null sinon.
     rencontre: normaliserLienRencontre(input.rencontre),
+    // V2.8 : en réserve, pas comptée sur la télé. Indépendant de l'initiative.
+    cache: input.cache === true,
     createdAt: input.createdAt || now,
     updatedAt: now
   };
@@ -187,7 +189,7 @@ function createMobTemplate(data) {
   // Un modèle n'a pas de filiation : c'est lui la référence.
   // Un modèle n'appartient à aucune rencontre (cas d'une créature déployée
   // promue en modèle).
-  const template = normaliserMob({ ...data, templateId: '', rencontre: null }, { id: generateId('mobtpl') });
+  const template = normaliserMob({ ...data, templateId: '', rencontre: null, cache: false }, { id: generateId('mobtpl') });
   if (!ecrireTemplatesAfter(() => templates.push(template))) return null;
   return clone(template);
 }

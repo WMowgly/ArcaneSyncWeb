@@ -1,0 +1,136 @@
+// Bac a sable de donnees : DOIT rester le tout premier require.
+require('./_donnees');
+const path = require('path');
+const { spawn } = require('child_process');
+const armures = require('../website/armures');
+const campement = require('../campement');
+
+// ---------------------------------------------------------------------------
+// V2.8 — Télé, campement, usure des armures, sorts lancés avec de vrais dés,
+// créatures en réserve : tout fonctionne sans ordre d'initiative.
+// ---------------------------------------------------------------------------
+function verifier(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+// --- Armures ----------------------------------------------------------------------
+{
+  const user = (armure, actions) => actions.reduce((a, action) => ({ ...a, durabilite: armures.appliquer(a, action) || a.durabilite }), armure);
+  const moyenne = { type: 'Armure moyenne', resistance: '1d4 + 1', durabilite: { max: 12, current: 12 } };
+  const lourde = { type: 'Armure lourde', durabilite: { max: 21, current: 21 } };
+  const coups = n => Array(n).fill('coup');
+  verifier(armures.etat(user(moyenne, coups(3))).stade === 0 && armures.etat(user(moyenne, coups(3))).coups === 3, 'Moyenne : 3 coups, encore en parfait état.');
+  verifier(armures.etat(user(moyenne, coups(4))).stade === 1, 'Moyenne : premier dommage au 4e coup.');
+  verifier(armures.etat(user(lourde, coups(6))).stade === 0 && armures.etat(user(lourde, coups(7))).stade === 1, 'Lourde : premier dommage au 7e coup.');
+  const abimee = user(moyenne, coups(4));
+  verifier(armures.appliquer(abimee, 'coup') === null, 'Après le premier dommage, les coups ne comptent plus.');
+  verifier(armures.etat(user(abimee, ['suivant'])).stade === 2 && armures.etat(user(abimee, ['suivant', 'suivant'])).stade === 3, 'Le MJ passe les stades à la main.');
+  verifier(armures.etat(user(abimee, ['suivant', 'precedent', 'precedent'])).stade === 0, 'Le MJ peut revenir en arrière.');
+  verifier(armures.appliquer({ type: 'Armure légère', durabilite: { max: 12, current: 5 } }, 'coup') === null
+    && armures.etat({ type: 'Armure légère', durabilite: { max: 12, current: 5 } }).stade === 0, 'Une armure légère ne s\'use pas.');
+  verifier(armures.appliquer({ type: 'Armure lourde', durabilite: { max: 0, current: 0 } }, 'coup').max === 21, 'Durabilité non remplie : celle du livre.');
+  verifier(armures.protection(moyenne) === '1d4 + 1' && armures.protection(abimee) === '1d4', 'Endommagée, elle perd son bonus fixe.');
+  verifier(armures.esquive(50, moyenne) === 25 && armures.esquive(50, lourde, 10) === 5, 'Esquive : moitié de la Dextérité, poids et stress.');
+  verifier(armures.etat({}).categorie === 'aucune', 'Sans armure.');
+}
+console.log('PASS: armures — coups comptés jusqu\'au premier dommage, puis stades à la main');
+
+// --- Campement ------------------------------------------------------------------------
+{
+  const e = campement.normaliser({ confiance: 9, choix: { 2: 'vigilance', 3: 'inconnu' }, communes: ['tentes', 'piscine'], classes: ['recueil'], reposCourts: 7 });
+  verifier(e.confiance === 1 && e.choix[2] === 'vigilance' && !e.choix[3] && e.communes.join() === 'tentes' && e.reposCourts === 0, 'Valeurs inconnues écartées.');
+  verifier(campement.vieBonusAuReveil(e, ['Clerc']) === 10 && campement.vieBonusAuReveil({ ...e, principal: false }, ['Clerc']) === 4,
+    'Les améliorations de classe ne valent qu\'au camp principal.');
+  verifier(campement.decrire(e, ['Druide']).ameliorations.classes.map(a => a.classe).join() === 'Druide', 'Seules les classes du groupe sont proposées.');
+}
+console.log('PASS: campement — confiance, améliorations, réveil');
+
+// --- Routes (serveur réel) -----------------------------------------------------------------
+const PORT = 3710 + Math.floor(Math.random() * 50);
+const MJ = { 'X-ArcaneSync-Role': 'mj', 'X-ArcaneSync-MJ': 'licorne' };
+async function appel(methode, route, corps, entetes = {}) {
+  const reponse = await fetch(`http://127.0.0.1:${PORT}${route}`, {
+    method: methode, headers: { 'Content-Type': 'application/json', ...entetes }, body: corps === undefined ? undefined : JSON.stringify(corps)
+  });
+  return { statut: reponse.status, donnees: await reponse.json().catch(() => null) };
+}
+
+(async () => {
+  const serveur = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')],
+    { cwd: path.join(__dirname, '..'), env: { ...process.env, PORT: String(PORT), ARCANESYNC_MJ_CODE: 'licorne' }, stdio: ['ignore', 'ignore', 'pipe'] });
+  let erreurs = '';
+  serveur.stderr.on('data', d => { erreurs += d; });
+  try {
+    for (let i = 0; i < 80; i++) {
+      try { if ((await fetch(`http://127.0.0.1:${PORT}/api/mj/statut`)).ok) break; } catch (_) { /* pas encore prêt */ }
+      await new Promise(r => setTimeout(r, 150));
+    }
+    const tele = async () => (await appel('GET', '/api/tele')).donnees;
+    const joueurs = (await appel('GET', '/api/session/players')).donnees;
+    const [premier, second] = joueurs;
+
+    for (const [methode, route, corps] of [['PUT', '/api/tele', { vue: 'campement' }], ['PUT', '/api/campement', { confiance: 3 }], ['PUT', `/api/presents/${premier.id}`, { present: false }],
+      ['POST', `/api/session/player/${premier.id}/armure`, { action: 'coup' }], ['POST', '/api/combat/terminer', {}]]) {
+      verifier((await appel(methode, route, corps)).statut === 403, `${route} : réservé au MJ.`);
+    }
+
+    // Combat sans initiative : le nombre d'adversaires, jamais leurs PV.
+    await appel('POST', '/api/combat/terminer', {}, MJ);
+    verifier((await tele()).adversaires === 0, 'Combat terminé : plus d\'adversaire compté.');
+    const loup = (await appel('POST', '/api/mobs', { nom: 'Loup furtif', hp: { max: 10, current: 10 } }, MJ)).donnees.mob;
+    const ours = (await appel('POST', '/api/mobs', { nom: 'Ours', hp: { max: 30, current: 30 } }, MJ)).donnees.mob;
+    let vue = await tele();
+    verifier(vue.adversaires === 2 && !/Loup|Ours/.test(JSON.stringify(vue)), 'La télé reçoit un nombre, ni nom ni PV.');
+    await appel('PUT', `/api/mobs/${loup.id}/reserve`, { reserve: true }, MJ);
+    verifier((await tele()).adversaires === 1, 'Une créature en réserve n\'est pas comptée.');
+    await appel('PUT', `/api/mobs/${loup.id}`, { hp: { current: 8 } }, MJ);
+    verifier((await tele()).adversaires === 1, 'Blessée, elle reste en réserve.');
+    await appel('PUT', `/api/mobs/${ours.id}`, { hp: { current: 0 } }, MJ);
+    verifier((await tele()).adversaires === 0, 'Un adversaire tombé n\'est plus compté.');
+    const fin = (await appel('POST', '/api/combat/terminer', {}, MJ)).donnees;
+    const restants = (await appel('GET', '/api/mobs', undefined, MJ)).donnees;
+    verifier(fin.mortes >= 1 && !restants.some(m => m.id === ours.id) && restants.every(m => m.cache), 'Fin du combat : mortes retirées, autres en réserve.');
+
+    // Télé : joueurs présents, quatre au plus, sans données privées.
+    verifier(vue.joueurs.length === Math.min(4, joueurs.length) && !('personalNotes' in vue.joueurs[0]) && !('inventaire' in vue.joueurs[0]), 'Télé : le nécessaire, pas plus.');
+    await appel('PUT', `/api/presents/${premier.id}`, { present: false }, MJ);
+    verifier(!(await tele()).joueurs.some(j => j.id === premier.id), 'Un absent quitte la télé.');
+    await appel('PUT', `/api/presents/${premier.id}`, { present: true }, MJ);
+    verifier((await appel('PUT', '/api/tele', { vue: 'cinema' }, MJ)).statut === 400, 'Vue inconnue refusée.');
+    await appel('PUT', '/api/tele', { vue: 'rideau', message: 'On mange' }, MJ);
+    vue = await tele();
+    verifier(vue.vue === 'rideau' && vue.message === 'On mange', 'La vue et le message sont enregistrés.');
+
+    // Armure
+    await appel('POST', '/api/session/player', { id: second.id, nouvellesDonnees: { armure: { type: 'Armure moyenne', durabilite: { max: 0, current: 0 } } } }, MJ);
+    for (let i = 0; i < 4; i++) await appel('POST', `/api/session/player/${second.id}/armure`, { action: 'coup' }, MJ);
+    let etat = (await appel('GET', `/api/session/player/${second.id}`)).donnees;
+    verifier(etat.armure.durabilite.max === 12 && armures.etat(etat.armure).stade === 1, 'Quatre coups : moyennement endommagée, durabilité du livre.');
+    verifier((await appel('POST', `/api/session/player/${second.id}/armure`, { action: 'coup' }, MJ)).statut === 409, 'Cinquième coup : sans effet.');
+
+    // Campement et repos
+    await appel('PUT', '/api/campement', { confiance: 3, communes: ['tentes'], choix: { 2: 'vigilance' } }, MJ);
+    await appel('POST', '/api/session/player', { id: second.id, nouvellesDonnees: { intox: 5, hp: { current: 3 }, bonus_vie: 0 } }, MJ);
+    await appel('POST', '/api/session/repos/court', {}, MJ);
+    verifier((await tele()).campement.reposCourts === 1, 'Repos court compté.');
+    await appel('POST', '/api/session/repos/long', {}, MJ);
+    etat = (await appel('GET', `/api/session/player/${second.id}`)).donnees;
+    verifier(etat.intox === 0 && etat.bonus_vie === 4 && etat.hp.current === etat.hp.max && (await tele()).campement.reposCourts === 0,
+      `Repos long : intoxication à 0, +4 PV bonus des tentes (${etat.intox}, ${etat.bonus_vie}).`);
+
+    // Sort lancé avec de vrais dés
+    await appel('POST', '/api/session/player', { id: second.id, nouvellesDonnees: { mana: { max: 50, current: 50 }, spells: [{ nom: 'Essai', niveau: '2' }] } }, MJ);
+    const lancer = reussi => appel('POST', '/api/sorts/lancer', { playerId: second.id, sort: { genre: 'sort', nom: 'Essai' }, reussi });
+    verifier((await lancer(false)).donnees.mana === 40 && (await lancer(true)).donnees.mana === 20 && (await lancer(true)).donnees.mana === 0, 'Raté : la moitié ; réussi : tout le coût.');
+    const refus = await lancer(true);
+    verifier(refus.statut === 409 && /Il manque 20/.test(refus.donnees.message), 'Mana insuffisant : ce qu\'il manque est dit.');
+    verifier((await appel('GET', '/api/jets')).donnees.jets.every(j => j.libelle !== 'Essai'), 'Aucun jet n\'est enregistré.');
+    console.log('PASS: table — télé, réserve, armures, campement et sorts, sans ordre d\'initiative');
+  } catch (erreur) {
+    if (erreurs) console.error(erreurs);
+    console.error(erreur);
+    process.exitCode = 1;
+  } finally {
+    serveur.kill();
+  }
+})();

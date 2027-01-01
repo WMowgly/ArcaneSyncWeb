@@ -286,6 +286,33 @@ app.put('/api/jetons/:playerId', (req, res) => {
 });
 
 // ------------------------------------------------------------------
+// V2.8 — Sort lancé avec de vrais dés : le joueur dit seulement s'il a réussi.
+// Aucun jet n'est enregistré ; l'application retire le mana (la moitié si le
+// sort est raté).
+// ------------------------------------------------------------------
+app.post('/api/sorts/lancer', (req, res) => {
+  try {
+    const mj = roleDepuisRequete(req) === 'mj';
+    const { auteur, etat } = lireAuteur(req, mj);
+    if (auteur.kind !== 'player') throw new Refus(400, 'Personnage manquant.');
+    if (typeof req.body.reussi !== 'boolean') throw new Refus(400, 'Sort réussi ou raté : choix manquant.');
+    const sort = trouverSort(etat, req.body.sort);
+    const mana = Number(etat.mana?.current) || 0;
+    if (mana < sort.cout) throw new Refus(409, `Il manque ${sort.cout - mana} points de mana pour ${sort.nom}.`);
+    const depense = des.manaDepense(sort.cout, req.body.reussi);
+    if (depense && !session.sauvegarderEtatSession(auteur.id, { mana: { current: mana - depense } }, mj ? 'mj' : 'joueur')) {
+      throw new Refus(500, 'Impossible d\'enregistrer la dépense de mana.');
+    }
+    session.noterJournal({ type: 'sort', texte: `${auteur.nom} ${req.body.reussi ? 'réussit' : 'rate'} ${sort.nom}` });
+    prevenirPersonnage(auteur.id, 'joueur');
+    res.json({ nom: sort.nom, depense, mana: mana - depense });
+  } catch (erreur) {
+    if (!(erreur instanceof Refus)) console.error('Erreur sort :', erreur);
+    res.status(erreur.statut || 500).json({ message: erreur instanceof Refus ? erreur.message : 'Impossible de lancer ce sort.' });
+  }
+});
+
+// ------------------------------------------------------------------
 // Stress du groupe : lu par tous, réglé par le MJ.
 // ------------------------------------------------------------------
 app.get('/api/stress', (req, res) => {

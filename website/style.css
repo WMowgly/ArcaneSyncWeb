@@ -304,3 +304,5 @@ input[type="number"][readonly]::-webkit-inner-spin-button, input[type="number"]:
 
 /* V2.8 — Carte, tableau blanc et Écran retirés pour le moment (fonctions.js). */
 .sans-carte .avec-carte { display: none !important; }
+/* V2.8 — Jets de dés hors de l'application (fonctions.js). */
+.sans-jets .avec-jets { display: none !important; }

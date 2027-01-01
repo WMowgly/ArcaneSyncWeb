@@ -7,6 +7,7 @@ const initiativeModele = require('./initiative');
 const reposModele = require('./repos');
 const desModele = require('./des');
 const stressModele = require('./stress');
+const campementModele = require('./campement');
 const { bornerRessource, normaliserValeursPersonnage } = require('./etat-personnage');
 
 const cheminFichier = cheminDonnees('session.json');
@@ -348,8 +349,23 @@ let session = {
   // joueur, stress du groupe (voir des.js et stress.js).
   jets: [],
   jetons: {},
-  stress: 0
+  stress: 0,
+  // V2.8 : campement du groupe (campement.js), ce que montre la télé, et
+  // personnages absents de la séance (ni télé, ni liste de combat).
+  campement: campementModele.normaliser(null),
+  tele: { vue: 'joueurs', theme: 'nuit', message: '' },
+  absents: []
 };
+
+/** V2.8 — Réglages de la télé, choisis par le MJ. */
+function normaliserTele(tele) {
+  return {
+    vue: ['joueurs', 'campement', 'rideau'].includes(tele?.vue) ? tele.vue : 'joueurs',
+    theme: tele?.theme ? normaliserThemeEcran(tele.theme) : 'nuit',
+    message: normaliserMessageRideau(tele?.message)
+  };
+}
+const normaliserAbsents = absents => [...new Set((Array.isArray(absents) ? absents : []).filter(id => typeof id === 'string' && id))];
 
 const VUES_ECRAN = ['carte', 'tableau'];
 
@@ -423,7 +439,10 @@ function lireSession() {
       journal: normaliserJournal(donnees.journal),
       jets: desModele.normaliserJets(donnees.jets),
       jetons: desModele.normaliserJetons(donnees.jetons),
-      stress: stressModele.normaliserNiveau(donnees.stress)
+      stress: stressModele.normaliserNiveau(donnees.stress),
+      campement: campementModele.normaliser(donnees.campement),
+      tele: normaliserTele(donnees.tele),
+      absents: normaliserAbsents(donnees.absents)
     };
   } catch (err) {
     // Fichier présent mais illisible : on ne démarre pas à vide par-dessus
@@ -615,7 +634,10 @@ function importerSession(nouvelleSession) {
     journal: normaliserJournal(nouvelleSession.journal),
     jets: desModele.normaliserJets(nouvelleSession.jets),
     jetons: desModele.normaliserJetons(nouvelleSession.jetons),
-    stress: stressModele.normaliserNiveau(nouvelleSession.stress)
+    stress: stressModele.normaliserNiveau(nouvelleSession.stress),
+    campement: campementModele.normaliser(nouvelleSession.campement),
+    tele: normaliserTele(nouvelleSession.tele),
+    absents: normaliserAbsents(nouvelleSession.absents)
   };
 
   if (!ecrireSession(sessionNormalisee)) {
@@ -1184,7 +1206,7 @@ function sauvegarderMobSession(mob, source = 'mj') {
 
   const avant = session.mobs?.[mob.id];
   const entrees = avant ? entreesRessources({ kind: 'mob', id: mob.id, nom: mob.nom }, avant, mob, source) : [];
-  if (avant && avant.statut !== 'mort' && mob.statut === 'mort') entrees.push({ type: 'mort', texte: `💀 ${mob.nom} meurt` });
+  if (avant && avant.statut !== 'mort' && mob.statut === 'mort') entrees.push({ type: 'mort', texte: `${mob.nom} meurt` });
 
   const nouvelleSession = {
     ...session,
@@ -1255,12 +1277,13 @@ function supprimerJoueurSession(id) {
   delete players[id];
   const jetons = { ...session.jetons };
   delete jetons[id];
+  const absents = getAbsents().filter(autre => autre !== id);
   const initiative = initiativeSans('player', id);
   if (!avaitEtat && JSON.stringify(initiative) === JSON.stringify(initiativeModele.normaliserEtat(session.initiative))) {
     return true;
   }
 
-  const nouvelleSession = { ...session, players, jetons, initiative, lastSaved: new Date().toISOString() };
+  const nouvelleSession = { ...session, players, jetons, absents, initiative, lastSaved: new Date().toISOString() };
   if (!ecrireSession(nouvelleSession)) return false;
   session = nouvelleSession;
   return true;
@@ -1291,18 +1314,84 @@ function appliquerRepos(type, ids) {
   const regle = getReglesRepos()[type];
   const cibles = Array.isArray(ids) ? ids : Object.keys(session.players);
   const resultats = [];
+  const vieBonus = type === 'long' ? campementModele.vieBonusAuReveil(session.campement, classesDuGroupe()) : 0;
 
   for (const id of cibles) {
     const joueur = session.players[id];
     if (!joueur) continue;
     const { avant, apres, modifications } = reposModele.calculerRepos(avecMaximumsEnJeu(joueur), regle);
-    if (!modifications) continue;
-    if (!sauvegarderEtatSession(id, modifications, 'repos')) {
+    // V2.8 — Repos long : l'intoxication retombe à 0 et le campement donne sa
+    // vie bonus (elle ne s'ajoute pas à celle de la veille).
+    const reveil = {};
+    if (type === 'long') {
+      avant.intox = Number(joueur.intox) || 0;
+      avant.bonus_vie = Number(joueur.bonus_vie) || 0;
+      apres.intox = 0;
+      apres.bonus_vie = Math.max(avant.bonus_vie, vieBonus);
+      if (avant.intox) reveil.intox = 0;
+      if (apres.bonus_vie !== avant.bonus_vie) reveil.bonus_vie = apres.bonus_vie;
+    }
+    if (!modifications && !Object.keys(reveil).length) continue;
+    if (!sauvegarderEtatSession(id, { ...modifications, ...reveil }, 'repos')) {
       return { success: false, message: `Repos interrompu : ${joueur.nom || id} n'a pas pu être enregistré.`, resultats };
     }
     resultats.push({ id, nom: joueur.nom || '', avant, apres });
   }
+  // Le campement compte les repos courts pris depuis le dernier repos long.
+  const pris = type === 'long' ? 0 : Math.min(campementModele.REPOS_COURTS_MAX, getCampement().reposCourts + 1);
+  if (cibles.length) setCampement({ reposCourts: pris });
   return { success: true, type, resultats };
+}
+
+// ---------------------------------------------------------------------------
+// V2.8 — Campement, télé et personnages présents.
+// ---------------------------------------------------------------------------
+function enregistrerChamps(champs, message) {
+  const nouvelleSession = { ...session, ...champs, lastSaved: new Date().toISOString() };
+  if (!ecrireSession(nouvelleSession)) return { success: false, message };
+  session = nouvelleSession;
+  return { success: true };
+}
+
+/** Classes des personnages présents (améliorations de classe du campement). */
+function classesDuGroupe() {
+  return Object.values(session.players).filter(j => !session.absents.includes(j.id)).map(j => j.classe).filter(Boolean);
+}
+
+const getCampement = () => campementModele.normaliser(session.campement);
+const decrireCampement = () => campementModele.decrire(session.campement, classesDuGroupe());
+function setCampement(partiel = {}) {
+  return enregistrerChamps({ campement: campementModele.normaliser({ ...getCampement(), ...partiel }) }, 'Impossible d\'enregistrer le campement.');
+}
+
+const getTele = () => normaliserTele(session.tele);
+function setTele(partiel = {}) {
+  const tele = normaliserTele({ ...getTele(), ...partiel });
+  if (partiel.vue !== undefined && tele.vue !== partiel.vue) return { success: false, invalide: true, message: 'Vue de la télé inconnue.' };
+  if (partiel.theme !== undefined && tele.theme !== partiel.theme) return { success: false, invalide: true, message: 'Thème inconnu.' };
+  return enregistrerChamps({ tele }, 'Impossible d\'enregistrer l\'affichage de la télé.');
+}
+
+const getAbsents = () => normaliserAbsents(session.absents);
+function setPresence(id, present) {
+  const absents = getAbsents().filter(autre => autre !== id);
+  return enregistrerChamps({ absents: present ? absents : [...absents, id] }, 'Impossible d\'enregistrer la présence.');
+}
+
+/**
+ * Fin du combat : les créatures mortes quittent la partie, les autres passent
+ * en réserve, et l'ordre du tour (s'il servait) est effacé.
+ */
+function terminerCombat() {
+  const mobs = {};
+  let mortes = 0;
+  Object.entries(session.mobs || {}).forEach(([id, mob]) => {
+    if (mob.statut === 'mort') mortes += 1;
+    else mobs[id] = { ...mob, cache: true };
+  });
+  const journal = ajouterAuJournal(session.journal, [{ type: 'combat', texte: 'Combat terminé' }]);
+  const resultat = enregistrerChamps({ mobs, initiative: initiativeModele.normaliserEtat(null), journal }, 'Impossible de terminer le combat.');
+  return { ...resultat, mortes, reserve: Object.keys(mobs).length };
 }
 
 // ---------------------------------------------------------------------------
@@ -1412,6 +1501,15 @@ function viderJets() {
 }
 
 module.exports = {
+  getCampement,
+  decrireCampement,
+  setCampement,
+  getTele,
+  setTele,
+  getAbsents,
+  setPresence,
+  terminerCombat,
+  avecMaximumsEnJeu,
   getStress,
   setStress,
   getJets,

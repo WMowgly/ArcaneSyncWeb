@@ -25,7 +25,10 @@ function estHorsJeu(entree) {
 
 /** État complet pour le MJ, projection pour les autres ; morts signalés. */
 function vuePour(req, etat) {
-  const vue = roleDepuisRequete(req) === 'mj' ? etat : initiative.projectionTable(etat);
+  // V2.8 : une créature en réserve (`cache` sur la créature) est cachée elle aussi.
+  const complet = { ...etat, entrees: etat.entrees.map(entree =>
+    (entree.kind === 'mob' && getSessionMobById(entree.entityId)?.cache ? { ...entree, cache: true } : entree)) };
+  const vue = roleDepuisRequete(req) === 'mj' ? complet : initiative.projectionTable(complet);
   return { ...vue, entrees: vue.entrees.map(entree => (estHorsJeu(entree) ? { ...entree, horsJeu: true } : entree)) };
 }
 
@@ -64,7 +67,7 @@ function noterSiActif(texte, conditionVerifiee) {
 
 app.post('/api/initiative/demarrer', (req, res) => {
   appliquer(req, res, () => demarrerCombat(req.body?.entrees, { ordreManuel: req.body?.ordreManuel === true }));
-  noterSiActif(`⚔️ Combat commencé (${getInitiative()?.entrees?.length || 0} combattants)`, res.statusCode === 200 && getInitiative()?.actif);
+  noterSiActif(`Combat commencé (${getInitiative()?.entrees?.length || 0} combattants)`, res.statusCode === 200 && getInitiative()?.actif);
 });
 // V2.4 : les créatures mortes sont sautées. V2.7 : un nouveau round fait
 // baisser la durée des statuts des créatures (retirés à 0).
@@ -90,7 +93,7 @@ app.post('/api/initiative/cacher', (req, res) =>
 app.post('/api/initiative/terminer', (req, res) => {
   const enCombat = getInitiative()?.actif === true;
   appliquer(req, res, () => ({ success: true, etat: initiative.ETAT_VIDE }));
-  noterSiActif('🏁 Combat terminé', enCombat && res.statusCode === 200);
+  noterSiActif('Combat terminé', enCombat && res.statusCode === 200);
 });
 
 module.exports = instanceIo => {
