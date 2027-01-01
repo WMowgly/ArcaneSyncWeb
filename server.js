@@ -81,6 +81,7 @@ app.use(require('./serveur/routes-cartes')(io));
 app.use(require('./serveur/routes-initiative')(io));
 app.use(require('./serveur/routes-reseau')(io));
 app.use(require('./serveur/routes-rencontres')(io));
+app.use(require('./serveur/routes-jets')(io));
 
 // ------------------------------------------------------------------
 // V1.12 — Reconnexion & resynchronisation de l'état autoritaire

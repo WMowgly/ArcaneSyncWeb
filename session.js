@@ -5,6 +5,8 @@ const crypto = require('crypto');
 const { creerDepot, cheminDonnees, signalerFichierIllisible } = require('./storage');
 const initiativeModele = require('./initiative');
 const reposModele = require('./repos');
+const desModele = require('./des');
+const stressModele = require('./stress');
 const { bornerRessource, normaliserValeursPersonnage } = require('./etat-personnage');
 
 const cheminFichier = cheminDonnees('session.json');
@@ -341,7 +343,12 @@ let session = {
   // Règles des repos court / long, choisies par le MJ (voir repos.js).
   repos: reposModele.normaliserRegles(null),
   // V2.7 : journal de partie (MJ seulement), les 300 derniers événements.
-  journal: []
+  journal: [],
+  // V2.8 : jets de dés de la table, jetons d'avantage / de désavantage par
+  // joueur, stress du groupe (voir des.js et stress.js).
+  jets: [],
+  jetons: {},
+  stress: 0
 };
 
 const VUES_ECRAN = ['carte', 'tableau'];
@@ -413,7 +420,10 @@ function lireSession() {
       ecranTheme: normaliserThemeEcran(donnees.ecranTheme),
       initiative: initiativeModele.normaliserEtat(donnees.initiative),
       repos: reposModele.normaliserRegles(donnees.repos),
-      journal: normaliserJournal(donnees.journal)
+      journal: normaliserJournal(donnees.journal),
+      jets: desModele.normaliserJets(donnees.jets),
+      jetons: desModele.normaliserJetons(donnees.jetons),
+      stress: stressModele.normaliserNiveau(donnees.stress)
     };
   } catch (err) {
     // Fichier présent mais illisible : on ne démarre pas à vide par-dessus
@@ -602,7 +612,10 @@ function importerSession(nouvelleSession) {
     ecranTheme: normaliserThemeEcran(nouvelleSession.ecranTheme),
     initiative: initiativeModele.normaliserEtat(nouvelleSession.initiative),
     repos: reposModele.normaliserRegles(nouvelleSession.repos),
-    journal: normaliserJournal(nouvelleSession.journal)
+    journal: normaliserJournal(nouvelleSession.journal),
+    jets: desModele.normaliserJets(nouvelleSession.jets),
+    jetons: desModele.normaliserJetons(nouvelleSession.jetons),
+    stress: stressModele.normaliserNiveau(nouvelleSession.stress)
   };
 
   if (!ecrireSession(sessionNormalisee)) {
@@ -694,8 +707,9 @@ function synchroniserSessionDepuisPersonnage(joueur) {
   if (ancienEtat) {
     const garder = (nouveau, ancien) =>
       bornerRessource({ ...nouveau, current: ancien?.current ?? nouveau.current });
-    nouvelEtat.hp = garder(definition.hp, ancienEtat.hp);
-    nouvelEtat.mana = garder(definition.mana, ancienEtat.mana);
+    // V2.8 : maximums baissés tant que le groupe est en « Pression ».
+    nouvelEtat.hp = stressModele.plafonner('hp', garder(definition.hp, ancienEtat.hp), session.stress);
+    nouvelEtat.mana = stressModele.plafonner('mana', garder(definition.mana, ancienEtat.mana), session.stress);
     nouvelEtat.armure = {
       ...definition.armure,
       durabilite: garder(definition.armure.durabilite, ancienEtat.armure?.durabilite),
@@ -825,20 +839,24 @@ function sauvegarderEtatSession(id, nouvellesDonnees, source = 'mj') {
     return false;
   }
 
-  const hp = bornerRessource({ ...(joueurSession.hp || {}), ...(nouvellesDonnees.hp || {}) });
+  // V2.8 : maximums baissés tant que le groupe est en « Pression » (stress.js).
+  const hp = stressModele.plafonner('hp',
+    bornerRessource({ ...(joueurSession.hp || {}), ...(nouvellesDonnees.hp || {}) }), session.stress);
+  // V2.8 : un personnage qui sort de l'agonie repart avec des jets de survie vides.
+  const releve = (Number(joueurSession.hp?.current) || 0) <= 0 && (Number(hp.current) || 0) > 0;
 
   const nouvelEtat = normaliserValeursPersonnage({
     ...joueurSession,
     ...nouvellesDonnees,
     id,
     hp,
-    mana: bornerRessource({
+    mana: stressModele.plafonner('mana', bornerRessource({
       ...(joueurSession.mana || {}),
       ...(nouvellesDonnees.mana || {})
-    }),
+    }), session.stress),
     ...(nouvellesDonnees.survie !== undefined
       ? { survie: normaliserSurvie(nouvellesDonnees.survie) }
-      : {}),
+      : releve ? { survie: normaliserSurvie(null) } : {}),
     statuts: synchroniserAgonie({
       ...joueurSession,
       ...nouvellesDonnees,
@@ -1235,12 +1253,14 @@ function supprimerJoueurSession(id) {
   const players = { ...session.players };
   const avaitEtat = Boolean(players[id]);
   delete players[id];
+  const jetons = { ...session.jetons };
+  delete jetons[id];
   const initiative = initiativeSans('player', id);
   if (!avaitEtat && JSON.stringify(initiative) === JSON.stringify(initiativeModele.normaliserEtat(session.initiative))) {
     return true;
   }
 
-  const nouvelleSession = { ...session, players, initiative, lastSaved: new Date().toISOString() };
+  const nouvelleSession = { ...session, players, jetons, initiative, lastSaved: new Date().toISOString() };
   if (!ecrireSession(nouvelleSession)) return false;
   session = nouvelleSession;
   return true;
@@ -1275,7 +1295,7 @@ function appliquerRepos(type, ids) {
   for (const id of cibles) {
     const joueur = session.players[id];
     if (!joueur) continue;
-    const { avant, apres, modifications } = reposModele.calculerRepos(joueur, regle);
+    const { avant, apres, modifications } = reposModele.calculerRepos(avecMaximumsEnJeu(joueur), regle);
     if (!modifications) continue;
     if (!sauvegarderEtatSession(id, modifications, 'repos')) {
       return { success: false, message: `Repos interrompu : ${joueur.nom || id} n'a pas pu être enregistré.`, resultats };
@@ -1285,7 +1305,122 @@ function appliquerRepos(type, ids) {
   return { success: true, type, resultats };
 }
 
+// ---------------------------------------------------------------------------
+// V2.8 — Stress du groupe (0 à 5), réglé par le MJ.
+// ---------------------------------------------------------------------------
+function getStress() {
+  return stressModele.decrire(session.stress);
+}
+
+/** Copie d'un personnage dont les maximums de PV et de mana tiennent compte du stress. */
+function avecMaximumsEnJeu(joueur) {
+  const copie = { ...joueur };
+  ['hp', 'mana'].forEach(cle => {
+    if (joueur?.[cle]) copie[cle] = { ...joueur[cle], max: stressModele.maximumEnJeu(cle, joueur[cle].max, session.stress) };
+  });
+  return copie;
+}
+
+/**
+ * Change le niveau de stress. En « Pression » et au-delà, les PV et la mana
+ * qui dépassent le maximum abaissé sont ramenés à ce maximum ; tout est noté
+ * au journal, en une seule écriture.
+ * Résultat : { success, stress, modifies: [ids des personnages touchés] }.
+ */
+function setStress(niveau) {
+  if (!Number.isInteger(niveau) || niveau < 0 || niveau >= stressModele.NIVEAUX.length) {
+    return { success: false, message: 'Stress : un niveau entre 0 et 5.' };
+  }
+  const avant = getStress();
+  if (avant.niveau === niveau) return { success: true, stress: avant, modifies: [] };
+
+  const apres = stressModele.decrire(niveau);
+  const entrees = [{ type: 'stress', texte: `Stress du groupe : ${avant.niveau} – ${avant.nom} → ${apres.niveau} – ${apres.nom}` }];
+  const players = { ...session.players };
+  const modifies = [];
+  for (const [id, joueur] of Object.entries(players)) {
+    const hp = stressModele.plafonner('hp', joueur.hp, niveau);
+    const mana = stressModele.plafonner('mana', joueur.mana, niveau);
+    if (hp?.current === joueur.hp?.current && mana?.current === joueur.mana?.current) continue;
+    players[id] = { ...joueur, hp, mana, lastSaved: new Date().toISOString() };
+    entrees.push(...entreesRessources({ kind: 'player', id, nom: joueur.nom || 'Personnage' }, joueur, players[id], 'stress'));
+    modifies.push(id);
+  }
+
+  const nouvelleSession = {
+    ...session, players, stress: niveau,
+    journal: ajouterAuJournal(session.journal, entrees), lastSaved: new Date().toISOString()
+  };
+  if (!ecrireSession(nouvelleSession)) return { success: false, message: 'Impossible de sauvegarder le stress.' };
+  session = nouvelleSession;
+  return { success: true, stress: getStress(), modifies };
+}
+
+// ---------------------------------------------------------------------------
+// V2.8 — Jets de dés de la table et jetons d'avantage / de désavantage.
+// ---------------------------------------------------------------------------
+function getJets() {
+  return desModele.normaliserJets(session.jets);
+}
+
+function getJetons() {
+  return desModele.normaliserJetons(session.jetons);
+}
+
+function getJeton(playerId) {
+  return desModele.normaliserJeton(session.jetons?.[playerId]);
+}
+
+/** Ajoute un jet ; `jeton` : nouveaux jetons du joueur qui a lancé, s'ils changent. */
+function enregistrerJet(jet, jeton) {
+  const entree = { id: crypto.randomUUID(), le: new Date().toISOString(), ...jet };
+  const nouvelleSession = {
+    ...session,
+    jets: desModele.normaliserJets([...getJets(), entree]),
+    ...(jeton ? { jetons: { ...getJetons(), [jet.auteur.id]: desModele.normaliserJeton(jeton) } } : {}),
+    lastSaved: new Date().toISOString()
+  };
+  if (!ecrireSession(nouvelleSession)) return null;
+  session = nouvelleSession;
+  return entree;
+}
+
+/** Le MJ donne, retire ou impose un jeton (champs absents : inchangés). */
+function setJeton(playerId, partiel = {}) {
+  if (!session.players[playerId]) return { success: false, introuvable: true, message: 'Personnage introuvable.' };
+  const jeton = desModele.normaliserJeton({ ...getJeton(playerId), ...partiel });
+  const nouvelleSession = { ...session, jetons: { ...getJetons(), [playerId]: jeton }, lastSaved: new Date().toISOString() };
+  if (!ecrireSession(nouvelleSession)) return { success: false, message: 'Impossible de sauvegarder les jetons.' };
+  session = nouvelleSession;
+  return { success: true, jeton };
+}
+
+/** Note sur un jet de dégâts la cible à laquelle le MJ l'a appliqué. */
+function noterApplicationJet(jetId, application) {
+  const jets = getJets().map(j => (j.id === jetId ? { ...j, applications: [...(j.applications || []), application] } : j));
+  const nouvelleSession = { ...session, jets, lastSaved: new Date().toISOString() };
+  if (!ecrireSession(nouvelleSession)) return false;
+  session = nouvelleSession;
+  return true;
+}
+
+function viderJets() {
+  const nouvelleSession = { ...session, jets: [], lastSaved: new Date().toISOString() };
+  if (!ecrireSession(nouvelleSession)) return false;
+  session = nouvelleSession;
+  return true;
+}
+
 module.exports = {
+  getStress,
+  setStress,
+  getJets,
+  getJetons,
+  getJeton,
+  setJeton,
+  enregistrerJet,
+  noterApplicationJet,
+  viderJets,
   getSession,
   getSessionPlayerById,
   ensureSessionPlayer,
