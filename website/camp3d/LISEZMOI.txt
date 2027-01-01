@@ -1,0 +1,13 @@
+Campement en 3D de la télé (tele.html, vue Campement).
+
+  scene.js          clairière, feu, lumières, caméra, qualité selon l'écran
+  ameliorations.js  ce que chaque achat ajoute (un identifiant de campement.js = une fonction)
+  outils.js         matières, modèles, formes, flammes
+  secours.webp      image montrée pendant le chargement, ou si l'écran n'a pas de 3D
+  three/            three.js r170 (licence MIT, LICENSE) ; imports rendus relatifs
+  modeles/, photos/ Poly Haven (https://polyhaven.com), licence CC0, allégés :
+                    textures en webp 512 ou 1024, maillages simplifiés.
+                    Les sapins sont des images du modèle fir_sapling_medium.
+
+Tout est servi par le site : rien ne vient d'Internet pendant la partie.
+tele.html?leger force l'image fixe (télé peu puissante).

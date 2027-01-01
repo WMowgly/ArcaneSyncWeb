@@ -88,6 +88,14 @@ module.exports = {
     verifier(/relancer le jet de perception/.test(camp) && /Campement de base/.test(camp) && !/prochain réveil/i.test(camp),
       'télé : avantages de la confiance, campement de base, plus de « prochain réveil »');
     await page.capture('table-campement.png');
+    // La scène 3D suit les achats en direct ; sans 3D, une image la remplace.
+    const enPlace = async () => page.evaluer("scene.then(s => s ? s.etat().enPlace.join() : 'sans-3d')");
+    const attendu = async liste => { for (let i = 0; i < 40; i++) { const vu = await enPlace(); if (vu === liste || vu === 'sans-3d') return true; await page.attendre('false', 3); } return false; };
+    await api('PUT', '/api/campement', { confiance: 2, communes: [], classes: [] }, mj);
+    verifier(await attendu(''), 'télé : au départ, seulement le feu de camp');
+    await api('PUT', '/api/campement', { confiance: 2, communes: ['tentes'], classes: [] }, mj);
+    verifier(await page.attendre("!document.getElementById('camp-annonce').hidden && document.getElementById('camp-annonce').textContent.includes('Tentes')", 20)
+      && await attendu('tentes') && await page.evaluer("document.querySelectorAll('.camp-amelioration.en-place').length") === 1, 'télé : un achat est annoncé et apparaît dans la scène');
     await api('PUT', '/api/tele', { vue: 'rideau', message: 'On reprend dans dix minutes' }, mj);
     verifier(await page.attendre("!document.getElementById('tele-rideau').hidden && document.getElementById('tele-message').textContent.includes('dix minutes')", 20), 'télé : rideau et message');
 

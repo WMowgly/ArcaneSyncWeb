@@ -21,6 +21,8 @@
       <div class="tele-vues"><span id="vue-joueurs" data-picto="groupe">Joueurs</span><span id="vue-campement" data-picto="camp">Campement</span></div>
       <div class="tele-stress" id="tele-stress"></div>
     </header>
+    <!-- Campement : la scène 3D reste en place, les panneaux passent devant. -->
+    <div class="camp-scene" id="camp-scene" hidden><p class="camp-annonce" id="camp-annonce" hidden></p></div>
     <div id="tele-corps"></div>
   </main>
   <div class="tele-rideau" id="tele-rideau" hidden><b>Pause</b><p id="tele-message"></p></div>
@@ -87,21 +89,58 @@
         + (avecNote ? `<section class="tele-note"><h2>${e(t.note.titre)}</h2>${e(t.note.texte)}</section>` : '');
     }
 
-    function dessinerCampement({ campement: c }) {
-      const corps = $('tele-corps');
-      const groupe = (titre, liste, note = '') => (liste.length ? `<h2>${titre}</h2>${note ? `<p class="doux camp-note">${note}</p>` : ''}${liste.map(a =>
-        `<div class="camp-amelioration${a.enPlace ? ' en-place' : ''}"><p><strong>${e(a.nom)}${a.classe ? ` <span>${e(a.classe)}</span>` : ''}</strong>${e(a.effet)}</p>
-          <b>${a.enPlace ? 'Acheté' : `${a.prix} PO`}</b></div>`).join('')}` : '');
-      corps.className = 'tele-campement';
-      corps.innerHTML = `<section><h2>Confiance du groupe</h2>${c.niveaux.map(n => {
-          const pris = n.choix.some(x => x.pris);
-          return `<div class="camp-niveau ${n.atteint ? 'atteint' : 'a-venir'}${n.actuel ? ' actuel' : ''}"><b>${n.chiffre}</b>
-            <div><strong>${e(n.nom)}${n.atteint && n.choix.length && !pris ? ' <em>Choix à faire</em>' : ''}</strong>${n.choix.length ? `<div class="camp-options">${n.choix.map(x =>
-              `<p class="${x.pris && n.atteint ? 'pris' : pris && n.atteint ? 'ecarte' : ''}"><b>${e(x.nom)}</b>${e(x.effet)}</p>`).join('')}</div>` : `<p>${e(n.effet)}</p>`}</div></div>`;
-        }).join('')}</section>
-        <section>${groupe('Campement de base', c.ameliorations.communes)}
-          ${groupe('Améliorations de classe', c.ameliorations.classes, c.principal ? '' : 'Sans effet ce soir : vous n\'êtes pas au camp principal.')}</section>`;
+    // --- Campement : ce qui est acheté apparaît dans la scène 3D (camp3d/scene.js) -------------
+    let scene = null, campVu = null;       // scene : promesse ; campVu : ce qui était en place
+    const leger = new URLSearchParams(location.search).has('leger');
+    function ouvrirScene() {
+      const marges = () => {
+        const boite = id => document.getElementById(id)?.getBoundingClientRect();
+        const s = $('camp-scene').getBoundingClientRect();
+        return { droite: s.right - (boite('camp-achats')?.left ?? s.right), bas: s.bottom - (boite('camp-confiance')?.top ?? s.bottom) };
+      };
+      let palier = leger ? 3 : 0;
+      try { palier = Math.max(palier, Number(sessionStorage.getItem('arcanesync-camp-palier')) || 0); } catch (_) { /* stockage indisponible */ }
+      // Écran trop lent : la scène devient une image, et le reste (surFixe).
+      const surFixe = () => { try { sessionStorage.setItem('arcanesync-camp-palier', '3'); } catch (_) { /* idem */ } };
+      return import('./camp3d/scene.js').then(m => m.ouvrir($('camp-scene'), { marges, palier, surFixe }))
+        .catch(erreur => { console.warn('Campement sans 3D :', erreur); $('camp-scene').classList.add('sans-3d'); return null; });
     }
+    function annoncer(a) {
+      const annonce = $('camp-annonce');
+      annonce.innerHTML = `${picto(a.id)}<span><b>${e(a.nom)}</b>${e(a.effet)}</span>`;
+      annonce.hidden = false;
+      clearTimeout(annoncer.fin);
+      annoncer.fin = setTimeout(() => { annonce.hidden = true; }, 9000);
+    }
+
+    function dessinerCampement({ campement: c }) {
+      const corps = $('tele-corps'), { communes, classes } = c.ameliorations;
+      const groupe = (titre, liste, note = '') => (liste.length ? `<h2>${titre}</h2>${note ? `<p class="doux camp-note">${note}</p>` : ''}${liste.map(a =>
+        `<button type="button" class="camp-amelioration${a.enPlace ? ' en-place' : ''}" data-voir="${a.id}"${a.enPlace ? '' : ' disabled'}>${picto(a.id)}<span><strong>${e(a.nom)}</strong>${e(a.effet)}</span>
+          <b>${a.enPlace ? '<i aria-label="Acheté">✓</i>' : `${a.prix} PO`}</b></button>`).join('')}` : '');
+      const option = x => `<p><b>${e(x.nom)}</b> ${e(x.effet)}</p>`;
+      const suivant = c.niveaux.find(n => !n.atteint);       // ses avantages sont détaillés aussi
+      const niveau = n => {
+        const pris = n.choix.find(x => x.pris);
+        const texte = !n.choix.length ? (n.actuel ? `<p>${e(n.effet)}</p>` : '') : !n.atteint ? (n === suivant ? n.choix.map(option).join('') : `<p>${n.choix.map(x => e(x.nom)).join(' ou ')}</p>`)
+          : pris ? option(pris) : `<em>Choix à faire</em>${n.choix.map(option).join('')}`;
+        return `<div class="camp-niveau ${n.atteint ? 'atteint' : 'a-venir'}${n.actuel ? ' actuel' : ''}${n.choix.length && (n === suivant || (n.atteint && !pris)) ? ' detail' : ''}"><h3><b>${n.chiffre}</b> ${e(n.nom)}</h3>${texte}</div>`;
+      };
+      corps.className = 'tele-campement';
+      corps.innerHTML = `<section id="camp-confiance"><h2>${picto('confiance')} Confiance du groupe</h2><div class="camp-niveaux">${c.niveaux.map(niveau).join('')}</div></section>
+        <section id="camp-achats">${groupe('Campement de base', communes)}
+          ${groupe('Améliorations de classe', classes, c.principal ? '' : 'Restées au camp principal.')}</section>`;
+      const enPlace = [...communes, ...(c.principal ? classes : [])].filter(a => a.enPlace);
+      const nouveau = campVu && enPlace.filter(a => !campVu.includes(a.id)).pop();
+      campVu = enPlace.map(a => a.id);
+      if (nouveau) annoncer(nouveau);
+      scene ||= ouvrirScene();
+      scene.then(s => { s?.mettreAJour({ enPlace: campVu, classes: classes.map(a => a.id) }); });
+    }
+    $('tele-corps').addEventListener('click', event => {
+      const ligne = event.target.closest('[data-voir]');
+      if (ligne) scene?.then(s => s?.voir(ligne.dataset.voir));
+    });
 
     function dessiner(t) {
       ArcaneOutils.appliquerTheme(t.theme);
@@ -109,6 +148,7 @@
       $('tele-rideau').hidden = !rideau;
       $('tele').hidden = rideau;
       $('tele-message').textContent = t.message || '';
+      scene?.then(s => s?.animer(t.vue === 'campement'));
       if (rideau) return;
       ['joueurs', 'campement'].forEach(vue => {
         if (t.vue === vue) $(`vue-${vue}`).setAttribute('aria-current', 'page');
@@ -118,7 +158,9 @@
       $('tele-stress').innerHTML = `<div><b>Stress : ${e(nom)}</b><span class="doux">${malus ? `−${malus}, déjà retiré des stats` : 'aucun malus'}</span></div>
         <div class="tele-barres" role="img" aria-label="Stress du groupe : ${niveau} sur 5">${[1, 2, 3, 4, 5].map(i =>
           `<i class="${i <= niveau ? 'plein' : ''}" style="height:${2.4 + i}rem"></i>`).join('')}</div>`;
-      if (t.vue === 'campement') dessinerCampement(t); else dessinerJoueurs(t);
+      const camp = t.vue === 'campement';
+      $('camp-scene').hidden = !camp;
+      if (camp) dessinerCampement(t); else dessinerJoueurs(t);
     }
 
     // Une seule lecture par rafale d'évènements ; la dernière réponse gagne.

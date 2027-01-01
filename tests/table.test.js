@@ -52,6 +52,24 @@ console.log('PASS: armures — coups comptés jusqu\'au premier dommage, puis st
 }
 console.log('PASS: campement — confiance, améliorations, réveil');
 
+// --- Campement en 3D : tout achat a son décor, et rien ne vient d'Internet ------------
+{
+  const fs = require('fs'), dossier = path.join(__dirname, '..', 'website', 'camp3d');
+  const lire = nom => fs.readFileSync(path.join(dossier, nom), 'utf8');
+  const code = ['scene.js', 'ameliorations.js', 'outils.js'].map(lire).join('\n');
+  const bati = lire('ameliorations.js').match(/export const BATIR = \{([^}]*)\}/)[1].split(',').map(x => x.trim());
+  [...campement.COMMUNES, ...campement.CLASSES].forEach(a => verifier(bati.includes(a.id), `Campement 3D : « ${a.nom} » n'a pas de décor.`));
+  const manque = (noms, chemin) => noms.filter(nom => !fs.existsSync(path.join(dossier, chemin(nom))));
+  const modeles = [...new Set([...code.matchAll(/(?:modele|maillesDe)\('([\w]+)'/g), ...code.matchAll(/\? '([a-z]+_\d+)' : '/g), ...code.matchAll(/' : '([a-z]+_[a-z]+)', \{ piece/g), ...code.matchAll(/\['([a-z_0-9]+)', \{ x/g)].map(m => m[1]))];
+  const matieres = [...new Set([...code.matchAll(/matiere\('(\w+)'/g)].map(m => m[1]))];
+  verifier(modeles.length > 20 && !manque(modeles, n => `modeles/${n}.glb`).length, `Modèles absents : ${manque(modeles, n => `modeles/${n}.glb`)}`);
+  verifier(!manque(matieres.flatMap(n => ['c', 'n', 'r'].map(s => `${n}-${s}`)), n => `photos/${n}.webp`).length, 'Photos absentes.');
+  const inutiles = fs.readdirSync(path.join(dossier, 'modeles')).filter(f => !modeles.includes(f.replace('.glb', '')));
+  verifier(!inutiles.length, `Modèles inutilisés : ${inutiles}`);
+  verifier(!/https?:\/\//.test(code), 'Le campement 3D ne doit rien chercher sur Internet.');
+}
+console.log('PASS: campement 3D — un décor par amélioration, fichiers présents');
+
 // --- Routes (serveur réel) -----------------------------------------------------------------
 const PORT = 3710 + Math.floor(Math.random() * 50);
 const MJ = { 'X-ArcaneSync-Role': 'mj', 'X-ArcaneSync-MJ': 'licorne' };
