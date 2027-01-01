@@ -271,8 +271,8 @@ function buildEditForm(joueur) {
       <section class="mj-edit-section">
         <h3>Ressources</h3>
         <div class="mj-edit-grid">
-          <label>HP actuels<input name="hp_current" type="number" min="0" value="${Number(hp.current ?? 0)}"></label>
-          <label>HP maximum<input name="hp_max" type="number" min="0" value="${Number(hp.max ?? 0)}"></label>
+          <label>PV actuels<input name="hp_current" type="number" min="0" value="${Number(hp.current ?? 0)}"></label>
+          <label>PV maximum<input name="hp_max" type="number" min="0" value="${Number(hp.max ?? 0)}"></label>
           <label>Mana actuel<input name="mana_current" type="number" min="0" value="${Number(mana.current ?? 0)}"></label>
           <label>Mana maximum<input name="mana_max" type="number" min="0" value="${Number(mana.max ?? 0)}"></label>
           <label>Vie bonus<input name="bonus_vie" type="number" min="0" value="${Number(joueur.bonus_vie ?? 0)}"></label>
@@ -408,7 +408,7 @@ export function showMJPopup(joueur) {
       <span class="close-btn" aria-label="Fermer">&times;</span>
       <h2>${escapeHtml(joueur.nom)}</h2>
       <div class="mj-player-summary">
-        <p><strong>HP :</strong> ${joueur.hp?.current ?? 0} / ${joueur.hp?.max ?? 0}</p>
+        <p><strong>PV :</strong> ${joueur.hp?.current ?? 0} / ${joueur.hp?.max ?? 0}</p>
         <p><strong>Mana :</strong> ${joueur.mana?.current ?? 0} / ${joueur.mana?.max ?? 0}</p>
         <p><strong>Protection :</strong> ${joueur.armure?.protection?.current ?? 0} / ${joueur.armure?.protection?.max ?? 0}</p>
       </div>
@@ -472,7 +472,7 @@ export function showMJPopup(joueur) {
         const nouvellesDonnees = collectEditData(form);
         if (!nouvellesDonnees.nom) throw new Error('Le nom du joueur est obligatoire.');
         if (nouvellesDonnees.hp.current > nouvellesDonnees.hp.max) {
-          throw new Error('Les HP actuels ne peuvent pas dépasser les HP maximum.');
+          throw new Error('Les PV actuels ne peuvent pas dépasser les PV maximum.');
         }
         if (nouvellesDonnees.mana.current > nouvellesDonnees.mana.max) {
           throw new Error('Le Mana actuel ne peut pas dépasser le Mana maximum.');

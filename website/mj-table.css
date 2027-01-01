@@ -1,0 +1,153 @@
+/* mj-table.css
+   ---------------------------------------------------------------------------
+   V2.8 — Page du MJ : barre d'onglets et télé, combat sur un seul écran,
+   campement. Complète mj.css et jets.css ; chargée en dernier.
+   --------------------------------------------------------------------------- */
+.hors-ecran { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+body:has(.mj-page) .navbar-container { margin-bottom: 0; }
+.mj-page { max-width: none; font-size: 17px; }
+.mj-page > section.card { max-width: 1560px; margin: 0 auto 36px; }
+.doux, .combat-vide { color: var(--encre-douce); }
+
+/* --- Onglets, et ce que montre la télé ------------------------------------------ */
+.mj-barre { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin: 0 calc(-1 * var(--marge)) 22px; padding: 0 var(--marge); border-bottom: 1px solid var(--barre-filet); background: var(--barre); color: var(--barre-encre); }
+.mj-barre .mj-sommaire { position: static; flex: 1 1 auto; margin: 0; padding: 0; border: 0; background: none; gap: 0; }
+.mj-barre .mj-sommaire a { padding: 12px 16px; color: inherit; font-weight: 700; }
+.mj-barre .mj-sommaire a:hover { box-shadow: none; background: color-mix(in srgb, var(--barre-actif) 12%, transparent); color: inherit; }
+.mj-barre .mj-sommaire a[aria-current] { background: var(--barre-actif); color: var(--barre-sur-actif); }
+.mj-tele { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.mj-tele > a { color: inherit; font-weight: 600; }
+.tele-message { display: flex; flex: 1 0 100%; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 0 8px; }
+.tele-message input { width: min(420px, 60vw); }
+.segments { display: flex; overflow: hidden; border: 1px solid var(--bord); border-radius: 6px; }
+.segments button { min-height: 36px; padding: 0 13px; border: 0; border-radius: 0; background: var(--panneau); font-size: 16px; }
+.segments button[aria-pressed="true"] { background: var(--encre); color: var(--parchemin); }
+.table-statut:empty { display: none; }
+.table-statut { margin: 0 0 16px; padding: 8px 14px; border-left: 4px solid var(--danger); background: var(--danger-fond); color: var(--danger); font-weight: 600; }
+
+/* --- Combat ------------------------------------------------------------------------ */
+.page-combat { display: grid; grid-template-columns: minmax(0, 1fr) 370px; align-items: start; gap: 0 36px; }
+.page-combat[hidden] { display: none; }
+.combat-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; margin-bottom: 14px; }
+.combat-tete h2, .mj-page > section.card > h2 { font-size: 33px; line-height: 1.2; }
+.combat-tete h2 { margin: 0; }
+.combat-option { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.combat-option input { width: 22px; height: 22px; }
+.combat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: auto; }
+.combat-actions > span { font-weight: 600; }
+.combat-actions > button { min-height: 40px; font-size: 16px; }
+.page-combat h3, .camp-colonnes h3 { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--bord-clair); color: var(--encre); font-size: 20px; }
+.rangs { margin: 0 0 26px; padding: 0; list-style: none; }
+.rang { display: flex; align-items: center; gap: 16px; min-height: 78px; padding: 8px 14px; border-bottom: 1px solid var(--bord-clair); }
+.rang:last-child { border-bottom: 0; }
+.rang-valeur { flex: 0 0 34px; font: 700 23px var(--police-titre); }
+.rang-nom { flex: 1 1 180px; min-width: 120px; }
+.rang-nom button[data-seuils] { min-height: 0; padding: 0; border: 0; background: none; font: 700 19px/1.25 var(--police-titre); text-align: left; overflow-wrap: anywhere; }
+.rang-nom button:hover, .rang-nom button[aria-pressed="true"] { background: none; color: var(--titre); }
+.rang-nom button[aria-pressed="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.rang.adversaire .rang-nom button[data-seuils] { font: italic 700 20px/1.25 var(--police); }
+.mj-page .rang-nom .rang-reserve { display: block; min-height: 0; padding: 0; border: 0; background: none; color: var(--encre-douce); font: 400 15px/1.5 var(--police); text-decoration: underline; text-underline-offset: 3px; }
+.rang-nom small { display: block; font-size: 16px; }
+.rang.courant { background: var(--tour-fond); box-shadow: inset 0 -3px 0 var(--tour); }
+.rang.mort { opacity: .6; } .rang.mort .rang-nom button[data-seuils] { text-decoration: line-through; }
+.rang .rang-jauge { display: grid; flex: 2 1 200px; grid-template-columns: auto 1fr; align-items: baseline; min-width: 110px; min-height: 52px; padding: 4px 6px 6px; border: 1px solid transparent; background: none; font-size: 16px; text-align: left; }
+.rang .rang-jauge.mana { flex: 1.5 1 150px; }
+.rang .rang-jauge:hover { border-color: var(--bord); background: none; }
+.rang-jauge[aria-pressed="true"].mana { border-color: var(--mana); }
+.rang-jauge span { color: var(--encre-douce); font-weight: 400; }
+.rang-jauge b { font: 700 19px/1.35 var(--police-titre); text-align: right; white-space: nowrap; }
+.rang-jauge.hp b { font-size: 23px; }
+.rang-jauge.bas b { color: var(--danger); }
+.rang-jauge > i { grid-column: 1 / -1; height: 10px; border-radius: 2px; overflow: hidden; background: var(--piste); }
+.rang-jauge.mana > i { height: 7px; }
+.rang-jauge i i { display: block; height: 100%; background: var(--pv); transition: width .25s ease; }
+.rang-jauge.mana i i { background: var(--mana); }
+.rang-commandes { display: flex; flex: none; align-items: center; gap: 6px; }
+.rang-commandes input { width: 56px; min-height: 40px; padding: 4px; text-align: center; font-weight: 650; -moz-appearance: textfield; appearance: textfield; }
+.rang-commandes input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.rang-commandes .gm-moins, .rang-commandes .gm-plus { width: 44px; min-height: 40px; padding: 0; font-size: 22px; line-height: 1; }
+.rang-commandes .gm-moins { border-color: var(--danger); background: var(--danger-fond); color: var(--danger); }
+.rang-commandes .gm-plus { border-color: var(--reussite); background: var(--reussite-fond); color: var(--reussite); }
+.combat-vide { margin: 12px 0 24px; }
+.combat-reserve { margin-bottom: 20px; border-top: 1px solid var(--bord-clair); }
+.combat-reserve summary, .ordre-tour > summary { padding: 11px 0; font-weight: 600; cursor: pointer; }
+.combat-reserve ul { margin: 0; padding: 0; list-style: none; }
+.combat-reserve li { display: flex; align-items: center; gap: 16px; padding: 6px 14px; border-top: 1px solid var(--bord-clair); }
+.combat-reserve li span:first-child { flex: 1; font-weight: 600; }
+.ordre-tour { margin-bottom: 18px; padding: 0 16px; border: 1px solid var(--tour); background: var(--panneau); }
+.ordre-tour[open] { padding-bottom: 14px; }
+
+.combat-cote h3 { margin-top: 26px; } .combat-cote > h3:first-child { margin-top: 4px; }
+.combat-cote .stress-niveaux { flex-wrap: nowrap; margin-top: 10px; }
+.combat-cote .stress-niveaux button { flex: 1; min-height: 46px; padding: 0; text-align: center; }
+.combat-cote .stress-niveaux button b { font-size: 19px; }
+.combat-cote .stress-niveaux button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.stress-effet { margin: 8px 0 0; color: var(--encre-douce); font-size: 16px; }
+.armure-rang { display: flex; align-items: center; gap: 8px; min-height: 68px; border-bottom: 1px solid var(--bord-clair); }
+.armure-rang .armure-dessin { height: 54px; }
+.armure-rang p { flex: 1; min-width: 0; margin: 0; line-height: 1.25; }
+.armure-rang p span { display: block; font-size: 16px; }
+.armure-rang button { flex: none; min-height: 40px; }
+.armure-rang button[data-armure="precedent"] { padding: 0 11px; }
+.seuils { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; margin: 0 0 10px; }
+.seuils div { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--bord-clair); }
+.seuils dt { color: var(--encre-douce); } .seuils dd { margin: 0; font-weight: 700; }
+.combat-armes { margin: 0 0 10px; }
+.combat-journal { margin: 0; padding: 0; list-style: none; }
+.combat-journal li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding: 4px 0; border-bottom: 1px solid var(--bord-clair); line-height: 1.3; }
+.combat-journal .combat-vide { margin: 0; }
+.combat-journal li.annulee span { color: var(--encre-douce); text-decoration: line-through; }
+.mj-page .combat-journal button { min-height: 28px; padding: 0 9px; }
+
+/* --- Ajouter un adversaire ------------------------------------------------------------ */
+.feuille-mj { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 22px 26px; overflow-y: auto; border: 0; border-top: 3px solid var(--titre); background: var(--parchemin); color: var(--encre); box-shadow: var(--ombre); font-size: 17px; }
+.feuille-mj::backdrop { background: rgba(20, 12, 6, .55); }
+.feuille-mj h3 { margin: 22px 0 6px; color: var(--encre); }
+.ajout-rapide { display: grid; grid-template-columns: minmax(0, 1fr) 76px 76px auto; align-items: end; gap: 10px; margin-top: 12px; }
+.ajout-bestiaire div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--bord-clair); }
+#ajout-statut { min-height: 1.5em; margin: 12px 0 0; font-weight: 600; }
+.ajout-bas { text-align: right; }
+
+/* --- Groupe ------------------------------------------------------------------------------ */
+.presents { margin: 0 0 20px; padding: 0; border: 0; }
+.presents legend { padding: 0; font-weight: 700; }
+.presents label { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; margin-right: 26px; font-weight: 400; cursor: pointer; }
+.presents p { margin: 4px 0 0; color: var(--danger); }
+
+/* --- Campement ------------------------------------------------------------------------------- */
+.camp-colonnes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr) minmax(0, .74fr); align-items: start; gap: 30px 44px; margin-top: 20px; }
+.camp-colonnes > div > h3:not(:first-child) { margin-top: 30px; }
+.camp-colonnes > div > p.doux { margin: 8px 0; }
+.camp-case { display: flex; align-items: center; gap: 16px; min-height: 62px; border-bottom: 1px solid var(--bord-clair); font-weight: 400; cursor: pointer; }
+.camp-case input { flex: none; width: 22px; height: 22px; }
+.camp-case span { flex: 1; color: var(--encre-douce); line-height: 1.3; } .camp-case span b { display: block; color: var(--encre); font-size: 18px; }
+.camp-case .camp-prix { flex: none; font-weight: 600; }
+.camp-rang { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 9px 12px; border-bottom: 1px solid var(--bord-clair); }
+.camp-rang.actuel { background: var(--tour-fond); }
+.camp-rang.a-venir { color: var(--encre-douce); }
+.camp-chiffre { flex: 0 0 40px; font: 700 25px var(--police-titre); }
+.camp-rang .doux { display: block; }
+.camp-choix, .camp-niveaux { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 5px; } .camp-niveaux { margin-top: 18px; }
+.camp-choix button { min-height: 36px; padding: 4px 12px; }
+.camp-choix button[aria-pressed="true"] { border-color: var(--encre); background: var(--encre); color: var(--parchemin); }
+.camp-reveil { margin: 0; padding: 8px 0; border-bottom: 1px solid var(--bord-clair); } .camp-reveil b, .camp-reveil span { display: block; line-height: 1.3; }
+.camp-repos { margin: 18px 0 10px; }
+
+@media (max-width: 1180px) {
+  .page-combat { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .camp-colonnes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .mj-barre { position: static; }
+  .mj-barre .mj-sommaire { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--marge)); padding: 0 var(--marge); }
+  .mj-tele { flex-wrap: wrap; }
+  .tele-message { justify-content: flex-start; flex-wrap: wrap; } .tele-message input { width: 100%; }
+  .combat-actions { margin-left: 0; }
+  .rang { flex-wrap: wrap; gap: 6px 10px; padding: 10px 0; }
+  .rang-nom { flex: 1 1 calc(100% - 50px); }
+  .rang .rang-jauge, .rang .rang-jauge.mana { flex: 1 1 130px; }
+  .rang-commandes { flex: 1 1 100%; }
+  .camp-colonnes { grid-template-columns: minmax(0, 1fr); }
+  .ajout-rapide { grid-template-columns: 1fr 1fr; } .ajout-rapide label:first-child { grid-column: 1 / -1; } .ajout-rapide button { grid-column: 1 / -1; }
+  .mj-page { overflow-wrap: anywhere; }
+}

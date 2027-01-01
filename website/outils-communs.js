@@ -65,10 +65,11 @@ window.ArcaneOutils = Object.freeze({
   },
 
   /**
-   * V2.7 — Menu ⚙️ Options dans `conteneur` : thème de cet appareil (gardé
-   * dans ce navigateur) et, pour le MJ (`themeEcran`), thème de l'Écran.
+   * V2.7 — Menu Options dans `conteneur` : thème de cet appareil (gardé
+   * dans ce navigateur) et, pour le MJ, thème de la télé (`themeTele`, V2.8)
+   * et de l'Écran (`themeEcran`).
    */
-  monterOptions(conteneur, { themeEcran = false } = {}) {
+  monterOptions(conteneur, { themeEcran = false, themeTele = false } = {}) {
     if (!conteneur) return;
     const O = window.ArcaneOutils;
     if (!document.getElementById('style-options')) {
@@ -106,6 +107,8 @@ window.ArcaneOutils = Object.freeze({
     panneau.innerHTML = `<strong>Thème de cet appareil</strong>
       <div class="options-themes">${O.THEMES.map(([id, nom]) => `<button type="button" data-theme-choix="${id}" aria-pressed="${id === actuel}">
         <span class="pastille" style="background:${PASTILLES[id]}"></span>${nom}</button>`).join('')}</div>
+      ${themeTele ? `<strong>Thème de la télé</strong>
+        <select data-theme-tele aria-label="Thème de la télé">${O.THEMES.map(([id, nom]) => `<option value="${id}">${nom}</option>`).join('')}</select>` : ''}
       ${themeEcran ? `<strong>Thème de l'Écran</strong>
         <select data-theme-ecran aria-label="Thème de l'Écran">${O.THEMES.map(([id, nom]) => `<option value="${id}">${nom}</option>`).join('')}</select>` : ''}`;
     // Le panneau est posé sur la page elle-même : dans la barre de navigation
@@ -119,6 +122,16 @@ window.ArcaneOutils = Object.freeze({
       try { localStorage.setItem('arcanesync-theme', theme); } catch (_) { /* stockage indisponible */ }
       panneau.querySelectorAll('[data-theme-choix]').forEach(b => b.setAttribute('aria-pressed', String(b === choix)));
     }));
+    const selectTele = panneau.querySelector('[data-theme-tele]');
+    if (selectTele) {
+      fetch('/api/tele').then(r => r.json()).then(etat => { selectTele.value = etat.theme; }).catch(() => {});
+      selectTele.addEventListener('change', async () => {
+        const reponse = await fetch('/api/tele', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: selectTele.value })
+        }).catch(() => null);
+        if (!reponse?.ok) alert('Impossible de changer le thème de la télé.');
+      });
+    }
     const selectEcran = panneau.querySelector('[data-theme-ecran]');
     if (selectEcran) {
       fetch('/api/ecran').then(r => r.json()).then(etat => { selectEcran.value = etat.theme || 'parchemin'; }).catch(() => {});

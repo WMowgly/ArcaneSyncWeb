@@ -78,8 +78,8 @@ document.addEventListener('DOMContentLoaded', () => {
     </div>
   `;
   document.body.insertBefore(navbar, document.body.firstChild);
-  // Thème de cet appareil ; le MJ règle aussi celui de l'Écran.
-  window.ArcaneOutils?.monterOptions(document.getElementById('js-options'), { themeEcran: iface === 'mj' && avecCarte });
+  // Thème de cet appareil ; le MJ règle aussi celui de la télé (et de l'Écran).
+  window.ArcaneOutils?.monterOptions(document.getElementById('js-options'), { themeTele: iface === 'mj', themeEcran: iface === 'mj' && avecCarte });
 
   // Petit écran : le bouton déplie les liens sous la barre (styles : style.css).
   const bouton = document.getElementById('js-navbar-toggle');

@@ -3,15 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MJ - ArcaneSync V1.6.1</title>
+  <title>MJ - ArcaneSync</title>
   <link rel="stylesheet" href="style.css"/> 
   <link rel="icon" type="image/png" href="img/icon.png"/>
   <script src="/socket.io/socket.io.js"></script>
   <script src="mj-code.js"></script>
   <link rel="stylesheet" href="mj.css"/>
   <link rel="stylesheet" href="jets.css"/>
+  <link rel="stylesheet" href="armures.css"/>
+  <link rel="stylesheet" href="mj-table.css"/>
   <script src="fonctions.js"></script>
   <script src="outils-communs.js"></script>
+  <script src="armures.js"></script>
   <script src="jets.js"></script>
   <script src="choix-ecran.js"></script>
 </head>
@@ -19,36 +22,106 @@
   <div id="navbar-placeholder"></div>
 
   <div class="mj-page">
-    <header class="mj-header">
-      <h1>Interface du Maître du Jeu</h1>
-      <!-- V1.13 : accès direct à la table de jeu, pendant du lien
-           « Ouvrir ma carte » de l'Interface de Jeu du joueur. -->
-      <a class="mj-cta" href="modification.html">Données de jeu</a>
-      <a class="mj-cta avec-carte" href="map.html">Ouvrir la carte de jeu</a>
-      <div id="choix-ecran" class="avec-carte"></div>
+    <h1 class="hors-ecran">Maître du jeu</h1>
+    <!-- V2.8 : une page à la fois, et ce que montre la télé, toujours sous la main. -->
+    <div class="mj-barre">
+      <nav class="mj-sommaire" aria-label="Pages du MJ">
+        <a href="#combat-management">Combat</a>
+        <a href="#players-management">Groupe</a>
+        <a href="#campement-management">Campement</a>
+        <a href="#mob-management">Créatures</a>
+        <a href="#jets-management" class="avec-jets">Jets</a>
+        <a href="#journal-management">Journal</a>
+        <a href="#public-notes-management">Notes</a>
+        <a href="#session-management">Partie</a>
+      </nav>
+      <div class="mj-tele" role="group" aria-label="Sur la télé">
+        <a href="tele.html" target="_blank" title="Ouvrir la télé dans un nouvel onglet">Sur la télé</a>
+        <div class="segments" id="tele-vues">
+          <button type="button" data-vue="joueurs">Joueurs</button><button type="button" data-vue="campement">Campement</button><button type="button" data-vue="rideau">Rideau</button>
+        </div>
+      </div>
+      <label class="tele-message" id="tele-message-ligne" hidden>Message du rideau <input type="text" id="tele-message" maxlength="200" placeholder="facultatif"></label>
+    </div>
+    <p id="table-statut" class="table-statut" role="alert"></p>
+    <header class="mj-header avec-carte">
+      <a class="mj-cta" href="map.html">Ouvrir la carte de jeu</a>
+      <div id="choix-ecran"></div>
     </header>
 
-    <!-- V2.7 : sommaire fixé en haut ; chaque section se replie par son titre. -->
-    <nav class="mj-sommaire" aria-label="Sections de la page">
-      <a href="#players-management">Joueurs</a>
-      <a href="#mob-management">Mobs</a>
-      <a href="#jets-management">Jets et stress</a>
-      <a href="#initiative-management">Initiative</a>
-      <a href="#journal-management">Journal</a>
-      <a href="#session-management">Partie</a>
-      <a href="#public-notes-management">Notes</a>
-    </nav>
+    <section class="card page-combat" id="combat-management">
+      <div class="combat-principal">
+        <div class="combat-tete">
+          <h2 id="combat-titre">Combat</h2>
+          <label class="combat-option"><input type="checkbox" id="combat-ordre"> Suivre l'ordre du tour</label>
+          <div class="combat-actions">
+            <button type="button" id="combat-precedent" hidden>Précédent</button>
+            <button type="button" id="combat-suivant" class="principal" hidden>Tour suivant</button>
+            <button type="button" id="combat-ajouter">Ajouter un adversaire</button>
+            <button type="button" id="combat-terminer">Terminer le combat</button>
+          </div>
+        </div>
+    <!-- Ordre du tour : facultatif, rien d'autre n'en dépend. -->
+    <details class="ordre-tour" id="initiative-management" hidden>
+      <summary>Préparer l'ordre du tour</summary>
+      <div id="initiative-preparation">
+        <p class="initiative-aide">Cochez les combattants et saisissez leur initiative, puis commencez : ils seront
+          classés par initiative. Pour imposer un autre ordre, saisissez l'encoche ⠿ d'une ligne et déplacez-la.
+          <span class="avec-carte">Une créature « cachée » n'apparaît pas sur l'Écran.</span></p>
+        <div class="initiative-table-wrap">
+          <table class="initiative-table">
+            <thead><tr><th aria-label="Déplacer"></th><th>Participe</th><th>Combattant</th><th>Initiative</th><th class="avec-carte">Cachée</th></tr></thead>
+            <tbody id="initiative-preparation-liste"></tbody>
+          </table>
+        </div>
+        <p id="initiative-ordre-manuel" class="initiative-ordre-manuel" hidden>
+          Ordre manuel : le combat suivra l'ordre de la liste, sans tri par initiative.
+          <button type="button" id="initiative-trier">Trier par initiative</button>
+        </p>
+        <div class="initiative-actions">
+          <button type="button" id="initiative-recharger">Actualiser la liste</button>
+          <button type="button" id="initiative-demarrer" class="initiative-principal">Commencer</button>
+        </div>
+      </div>
+      <div id="initiative-combat" hidden>
+        <p class="initiative-round">Round <strong id="initiative-round">1</strong></p>
+        <p class="initiative-aide">Pour changer l'ordre, saisissez l'encoche ⠿ d'un combattant et déplacez-le, ou utilisez ▲ ▼.</p>
+        <ol id="initiative-ordre" class="initiative-ordre"></ol>
+        <div class="initiative-actions">
+          <button type="button" id="initiative-precedent">Précédent</button>
+          <button type="button" id="initiative-suivant" class="initiative-principal">Suivant</button>
+          <button type="button" id="initiative-terminer" class="initiative-danger">Abandonner l'ordre du tour</button>
+        </div>
+      </div>
+      <p id="initiative-statut" class="initiative-statut"></p>
+    </details>
 
-    <!-- Ordre de la page : ce qui sert pendant la partie d'abord
-         (joueurs, puis mobs), l'administration ensuite. -->
-    <section class="card" id="players-management">
-      <h2>Liste des joueurs</h2>
+        <div id="combat-listes"><p>Chargement...</p></div>
+      </div>
+      <aside class="combat-cote">
+        <h3>Stress du groupe</h3>
+        <div id="stress-niveaux" class="stress-niveaux" role="group" aria-label="Niveau de stress du groupe"></div>
+        <p id="stress-effet" class="stress-effet" aria-live="polite"></p>
+        <h3>Armures</h3>
+        <div id="combat-armures"></div>
+        <div id="combat-seuils"></div>
+        <h3>Journal</h3>
+        <ol id="combat-journal" class="combat-journal"></ol>
+      </aside>
+    </section>
+
+    <section class="card" id="campement-management">
+      <div class="combat-tete">
+        <h2>Le campement</h2>
+        <div class="combat-actions">
+          <span>Le groupe dort</span>
+          <div class="segments" id="camp-lieu"><button type="button" data-principal="1">Au camp principal</button><button type="button" data-principal="0">En bivouac</button></div>
+          <button type="button" data-repos="court">Repos court</button>
+          <button type="button" data-repos="long" class="principal">Repos long</button>
+        </div>
+      </div>
       <!-- Repos : rend PV, mana et protection au groupe selon des règles
            choisies par le MJ, enregistrées dans la partie. -->
-      <div class="repos-actions">
-        <button type="button" data-repos="court">Repos court</button>
-        <button type="button" data-repos="long">Repos long</button>
-      </div>
       <div id="repos-panneau" class="repos-panneau" hidden>
         <h3 id="repos-titre">Repos</h3>
         <div class="repos-colonnes">
@@ -69,28 +142,34 @@
         </div>
         <div id="repos-resultat" class="repos-resultat" aria-live="polite"></div>
       </div>
+      <div class="camp-colonnes" id="camp-contenu"></div>
+    </section>
+
+    <section class="card" id="players-management">
+      <h2>Le groupe</h2>
+      <fieldset class="presents"><legend>Présents à la séance</legend><div id="presents-liste"></div></fieldset>
       <div id="joueurs-list"></div>
     </section>
 
   <section class="card mob-manager" id="mob-management">
-    <h2>Gestion des Mobs / NPC</h2>
+    <h2>Créatures</h2>
 
     <div class="mob-actions">
-      <button id="new-mob-btn" class="game-button" type="button">Créer un mob</button>
+      <button id="new-mob-btn" class="game-button" type="button">Créer une créature</button>
       <!-- V2.3 : les modèles (bestiaire) se gèrent dans Données de jeu. -->
       <a class="game-button" href="modification.html#bestiaire">Gérer le bestiaire</a>
     </div>
 
     <!-- Formulaire masqué hors création / modification. -->
     <div id="mob-form-container" class="mob-form-container" hidden>
-      <h3 id="mob-form-title">Nouveau mob</h3>
+      <h3 id="mob-form-title">Nouvelle créature</h3>
       <input type="hidden" id="mob-id">
 
       <div class="mob-form-grid">
         <label>Nom<input id="mob-name" type="text"></label>
         <label>Description<input id="mob-description" type="text"></label>
-        <label>HP max<input id="mob-hp-max" type="number" min="0" value="10"></label>
-        <label>HP actuel<input id="mob-hp-current" type="number" min="0" value="10"></label>
+        <label>PV max<input id="mob-hp-max" type="number" min="0" value="10"></label>
+        <label>PV actuels<input id="mob-hp-current" type="number" min="0" value="10"></label>
         <label>Mana max<input id="mob-mana-max" type="number" min="0" value="0"></label>
         <label>Mana actuel<input id="mob-mana-current" type="number" min="0" value="0"></label>
         <label>Type d'armure<input id="mob-armor-type" type="text"></label>
@@ -99,7 +178,7 @@
         <label>Durabilité actuelle<input id="mob-dura-current" type="number" min="0" value="0"></label>
         <label>Protection max<input id="mob-protection-max" type="number" min="0" value="0"></label>
         <label>Protection actuelle<input id="mob-protection-current" type="number" min="0" value="0"></label>
-        <label>Bonus de vie<input id="mob-bonus-hp" type="number" value="0"></label>
+        <label>Vie bonus<input id="mob-bonus-hp" type="number" value="0"></label>
         <label>Intoxication<input id="mob-intox" type="number" value="0"></label>
       </div>
 
@@ -123,13 +202,13 @@
       </div>
 
       <div class="mob-actions">
-        <button id="save-mob-btn" class="game-button" type="button">Ajouter le mob à la partie</button>
+        <button id="save-mob-btn" class="game-button" type="button">Ajouter à la partie</button>
         <button id="cancel-mob-btn" class="game-button" type="button">Annuler</button>
       </div>
     </div>
     <p id="mob-form-status"></p>
 
-    <h3>Mobs de la partie active</h3>
+    <h3>Créatures de la partie</h3>
     <div id="active-mobs-list"></div>
 
     <details class="mob-templates-box">
@@ -140,13 +219,9 @@
     </details>
   </section>
 
-    <!-- V2.8 : stress du groupe, avantages, jets de dés et dégâts à valider. -->
-    <section class="card" id="jets-management">
-      <h2>Jets et stress</h2>
-      <h3>Stress du groupe</h3>
-      <div id="stress-niveaux" class="stress-niveaux" role="group" aria-label="Niveau de stress du groupe"></div>
-      <p id="stress-effet" class="stress-effet" aria-live="polite"></p>
-
+    <!-- Jets dans l'application : retirés pour le moment (fonctions.js, JETS_DE_DES). -->
+    <section class="card avec-jets" id="jets-management">
+      <h2>Jets de dés</h2>
       <h3>Avantages et désavantages</h3>
       <ul id="jetons-liste" class="jetons-liste"></ul>
 
@@ -174,54 +249,16 @@
       <ol id="jets-liste" class="jets-liste"></ol>
     </section>
 
-    <!-- Ordre de tour du combat : le MJ le prépare et le fait avancer ;
-         l'Écran affiche le round et le combattant qui joue. -->
-    <section class="card" id="initiative-management">
-      <h2>Initiative</h2>
-      <div id="initiative-preparation">
-        <p class="initiative-aide">Cochez les combattants et saisissez leur initiative, puis lancez le combat : ils seront
-          classés par initiative. Pour imposer un autre ordre, saisissez l'encoche ⠿ d'une ligne et déplacez-la.
-          <span class="avec-carte">Une créature « cachée » n'apparaît pas sur l'Écran.</span></p>
-        <div class="initiative-table-wrap">
-          <table class="initiative-table">
-            <thead><tr><th aria-label="Déplacer"></th><th>Participe</th><th>Combattant</th><th>Initiative</th><th class="avec-carte">Cachée</th></tr></thead>
-            <tbody id="initiative-preparation-liste"></tbody>
-          </table>
-        </div>
-        <p id="initiative-ordre-manuel" class="initiative-ordre-manuel" hidden>
-          Ordre manuel : le combat suivra l'ordre de la liste, sans tri par initiative.
-          <button type="button" id="initiative-trier">↕ Trier par initiative</button>
-        </p>
-        <div class="initiative-actions">
-          <button type="button" id="initiative-recharger">↻ Actualiser la liste</button>
-          <button type="button" id="initiative-demarrer" class="initiative-principal">Lancer le combat</button>
-        </div>
-      </div>
-      <div id="initiative-combat" hidden>
-        <p class="initiative-round">Round <strong id="initiative-round">1</strong></p>
-        <p class="initiative-aide">Pour changer l'ordre, saisissez l'encoche ⠿ d'un combattant et déplacez-le, ou utilisez ▲ ▼.</p>
-        <ol id="initiative-ordre" class="initiative-ordre"></ol>
-        <div class="initiative-actions">
-          <button type="button" id="initiative-precedent">◀ Précédent</button>
-          <button type="button" id="initiative-suivant" class="initiative-principal">Suivant ▶</button>
-          <button type="button" id="initiative-terminer" class="initiative-danger">Terminer le combat</button>
-        </div>
-      </div>
-      <p id="initiative-statut" class="initiative-statut"></p>
-    </section>
-
     <!-- V2.7 : journal de partie (MJ seulement). -->
     <section class="card" id="journal-management">
       <h2>Journal de partie</h2>
-      <p class="journal-aide">Les derniers événements, du plus récent au plus ancien. « ↶ Annuler » remet la valeur d'avant un changement de PV ou de mana.</p>
+      <p class="journal-aide">Les derniers événements, du plus récent au plus ancien. « Annuler » remet la valeur d'avant un changement de PV ou de mana.</p>
       <ol id="journal-liste" class="journal-liste"></ol>
       <p id="journal-statut" class="initiative-statut" aria-live="polite"></p>
     </section>
 
-    <!-- Administration : deux panneaux courts côte à côte. -->
-    <div class="mj-top">
   <section class="card" id="session-management">
-    <h2>Gestion de la partie active</h2>
+    <h2>Partie</h2>
     <p>
       Exportez la session pour la déplacer vers un autre serveur, ou importez
       une session précédemment exportée. L'import remplace la partie active.
@@ -252,44 +289,23 @@
     </div>
     <div id="public-notes-list"><p>Chargement...</p></div>
   </section>
-    </div><!-- /.mj-top -->
   </div><!-- /.mj-page -->
 
+  <dialog class="feuille-mj" id="ajout-adversaire" aria-labelledby="ajout-titre">
+    <h2 id="ajout-titre">Ajouter un adversaire</h2>
+    <form id="ajout-rapide" class="ajout-rapide">
+      <label>Nom <input type="text" id="ajout-nom" maxlength="80" required></label>
+      <label>PV <input type="number" id="ajout-pv" min="1" max="9999" value="10" required></label>
+      <label>Mana <input type="number" id="ajout-mana" min="0" max="9999" value="0"></label>
+      <button type="submit" class="principal">Ajouter</button>
+    </form>
+    <h3>Depuis le bestiaire</h3>
+    <div id="ajout-bestiaire" class="ajout-bestiaire"></div>
+    <p id="ajout-statut" role="status"></p>
+    <div class="ajout-bas"><button type="button" id="ajout-fermer">Fermer</button></div>
+  </dialog>
+
   <script src="navbar.js"></script>
-  <script>
-    // V2.7 — Page MJ plus courte : chaque section se replie par son titre
-    // (état mémorisé dans ce navigateur) ; le sommaire ouvre la section visée.
-    (() => {
-      const CLE = 'arcanesync.mj.sectionsRepliees';
-      let repliees = new Set();
-      try { repliees = new Set(JSON.parse(localStorage.getItem(CLE)) || []); } catch (_) { /* stockage indisponible */ }
-      const basculer = (section, replier) => {
-        section.classList.toggle('repliee', replier);
-        section.querySelector(':scope > h2').setAttribute('aria-expanded', String(!replier));
-        if (replier) repliees.add(section.id); else repliees.delete(section.id);
-        try { localStorage.setItem(CLE, JSON.stringify([...repliees])); } catch (_) { /* stockage indisponible */ }
-      };
-      document.querySelectorAll('.mj-page section.card[id]').forEach(section => {
-        const titre = section.querySelector(':scope > h2');
-        if (!titre) return;
-        titre.classList.add('section-titre');
-        titre.tabIndex = 0;
-        titre.setAttribute('role', 'button');
-        section.classList.toggle('repliee', repliees.has(section.id));
-        titre.setAttribute('aria-expanded', String(!repliees.has(section.id)));
-        titre.addEventListener('click', () => basculer(section, !section.classList.contains('repliee')));
-        titre.addEventListener('keydown', event => {
-          if (event.key !== 'Enter' && event.key !== ' ') return;
-          event.preventDefault();
-          basculer(section, !section.classList.contains('repliee'));
-        });
-      });
-      document.querySelectorAll('.mj-sommaire a').forEach(lien => lien.addEventListener('click', () => {
-        const section = document.querySelector(lien.getAttribute('href'));
-        if (section?.classList.contains('repliee')) basculer(section, false);
-      }));
-    })();
-  </script>
   <script type="module">
     import { showMJPopup } from './popupmj.js';
 
@@ -331,34 +347,6 @@
       });
       if (etat.focus) {
         carteDe(etat.focus.id)?.querySelector(`input[data-a="${etat.focus.a}"]`)?.focus({ preventScroll: true });
-      }
-    }
-
-    function getArmorState(duraCurrent, duraMax) {
-      if (duraCurrent === 0) {
-        return { 
-          etat: "Absence d'armure", 
-          couleur: 'var(--encre)',
-          effet: 'Plus aucune protection'
-        };
-      } else if (duraCurrent >= ((duraMax/3)*2)+1) {
-        return { 
-          etat: 'Armure Neuve', 
-          couleur: 'var(--reussite)',
-          effet: 'Protection maximale'
-        };
-      } else if (duraCurrent >= (duraMax/3)+1) {
-        return { 
-          etat: 'Armure Abîmée', 
-          couleur: 'var(--tour)',
-          effet: 'Bonus fixe supprimé'
-        };
-      } else {
-        return { 
-          etat: 'Armure Très Abîmée', 
-          couleur: 'var(--danger)',
-          effet: 'Résultat du jet réduite de moitié'
-        };
       }
     }
 
@@ -514,23 +502,21 @@
           const hpPercentage = hpMax > 0 ? (hpCurrent / hpMax) * 100 : 0;
           const manaPercentage = manaMax > 0 ? (manaCurrent / manaMax) * 100 : 0;
 
-          const duraCurrent = joueur.armure?.durabilite?.current || 0;
-          const duraMax = joueur.armure?.durabilite?.max || 0;
-          const armorState = getArmorState(duraCurrent, duraMax);
+          const armure = ArcaneArmures.etat(joueur.armure);
 
           card.innerHTML = `
             <h3>${escapeHtml(joueur.nom)}</h3>
             <!-- Jauges groupées (Vie puis Mana), puis leurs commandes dans le
                  même ordre ; chaque ligne porte l'étiquette colorée de sa jauge. -->
             <div class="gm-ressource">
-              <label><span class="gm-pastille gm-pastille-pv"></span>Points de Vie</label>
+              <label><span class="gm-pastille gm-pastille-pv"></span>PV</label>
               <div class="stat-bar">
                 <div class="stat-bar-fill hp-bar" style="width: ${hpPercentage}%"></div>
                 <div class="stat-bar-text">${hpCurrent} / ${hpMax}</div>
               </div>
             </div>
             <div class="gm-ressource">
-              <label><span class="gm-pastille gm-pastille-mana"></span>Points de Mana</label>
+              <label><span class="gm-pastille gm-pastille-mana"></span>Mana</label>
               <div class="stat-bar">
                 <div class="stat-bar-fill mana-bar" style="width: ${manaPercentage}%"></div>
                 <div class="stat-bar-text">${manaCurrent} / ${manaMax}</div>
@@ -553,12 +539,8 @@
               </div>
             </div>
 
-            <p>Bonus HP: ${escapeHtml(joueur.bonus_vie ?? 0)}</p>
-            <p>Intox: ${escapeHtml(joueur.intox ?? 0)} / ${Number(joueur?.stats?.constitution) > 0 ? escapeHtml(joueur.stats.constitution) : '—'}</p>
-            <p>
-              <span style="color: ${armorState.couleur}">${escapeHtml(armorState.etat)}</span><br>
-              <small style="color:var(--encre); font-size:.8em;">${escapeHtml(armorState.effet)}</small>
-            </p>
+            <p>Vie bonus : ${escapeHtml(joueur.bonus_vie ?? 0)}. Intoxication : ${escapeHtml(joueur.intox ?? 0)}${Number(joueur?.stats?.constitution) > 0 ? ` sur ${escapeHtml(joueur.stats.constitution)}` : ''}.</p>
+            <p>Armure ${escapeHtml(ArcaneArmures.libelle(joueur.armure))}${armure.categorie === 'aucune' ? '' : ` : <span class="ton-${armure.ton}">${escapeHtml(armure.nom.toLowerCase())}</span>`}</p>
 
             <details class="gm-personal-notes">
               <summary>Notes personnelles de ${escapeHtml(joueur.nom)}</summary>
@@ -652,6 +634,8 @@
       reconnectionAttempts: Infinity
     });
 
+    window.ArcaneMjSocket = socket;   // même connexion pour mj-table.js
+
     // V1.12 : le MJ récupère automatiquement l'état autoritaire
     // après la connexion initiale et après chaque reconnexion.
     socket.on('connect', () => {
@@ -719,7 +703,7 @@
         document.getElementById('repos-joueurs').innerHTML = joueurs.length ? joueurs.map(j => {
           const aTerre = (Number(j.hp?.current) || 0) <= 0;
           return `<label><input type="checkbox" value="${escapeHtml(j.id)}" ${aTerre ? '' : 'checked'}>
-            ${escapeHtml(j.nom)} <small>PV ${j.hp?.current ?? 0}/${j.hp?.max ?? 0} · Mana ${j.mana?.current ?? 0}/${j.mana?.max ?? 0}</small>
+            ${escapeHtml(j.nom)} <small>PV ${j.hp?.current ?? 0}/${j.hp?.max ?? 0} · mana ${j.mana?.current ?? 0}/${j.mana?.max ?? 0}</small>
             ${aTerre ? '<span class="a-terre">à terre</span>' : ''}</label>`;
         }).join('') : '<p>Aucun personnage dans la partie.</p>';
       } catch (error) {
@@ -816,7 +800,7 @@
     }
     function etiquetteRencontre(mobId) {
       const r = rencontreParMob.get(mobId);
-      return r ? ` <span class="etiquette-rencontre" style="--teinte:${r.teinte}" title="Rencontre « ${escapeHtml(r.titre)} »">⚔️ ${escapeHtml(r.titre)}</span>` : '';
+      return r ? ` <span class="etiquette-rencontre" style="--teinte:${r.teinte}" title="Rencontre « ${escapeHtml(r.titre)} »">${escapeHtml(r.titre)}</span>` : '';
     }
 
     // Combattants proposés : les personnages, puis les créatures vivantes.
@@ -839,14 +823,16 @@
         if (ligneActive) focus = { cle: cleDe(ligneActive.dataset.kind, ligneActive.dataset.entity), a: document.activeElement.dataset.a };
       }
 
-      const [joueurs, mobs] = await Promise.all([
+      const [tous, mobs, { presents }] = await Promise.all([
         fetch('/api/session/players').then(r => r.json()),
-        fetch('/api/mobs').then(r => (r.ok ? r.json() : []))
+        fetch('/api/mobs').then(r => (r.ok ? r.json() : [])),
+        fetch('/api/presents').then(r => r.json())
       ]);
+      const joueurs = tous.filter(j => presents.includes(j.id));
       memoriserRencontres(mobs);
       let lignes = [
         ...joueurs.map(j => ({ kind: 'player', entityId: j.id, nom: j.nom })),
-        ...mobs.filter(m => (Number(m.hp?.current) || 0) > 0)
+        ...mobs.filter(m => (Number(m.hp?.current) || 0) > 0 && !m.cache)
           .map(m => ({ kind: 'mob', entityId: m.id, nom: m.nom, valeur: Number.isInteger(m.initiative) ? m.initiative : null }))
       ];
       if (garderSaisies && ordreManuel) {
@@ -861,7 +847,7 @@
         ? lignes.map(l => `<tr data-kind="${l.kind}" data-entity="${escapeHtml(l.entityId)}" data-nom="${escapeHtml(l.nom)}">
             <td class="cellule-poignee"><span class="poignee" title="Saisir pour déplacer" aria-hidden="true">⠿</span></td>
             <td><input type="checkbox" data-a="participe" checked aria-label="${escapeHtml(l.nom)} participe"></td>
-            <td class="${l.kind === 'mob' ? 'initiative-mob' : ''}">${l.kind === 'mob' ? '👹' : '👤'} ${escapeHtml(l.nom)}${l.kind === 'mob' ? etiquetteRencontre(l.entityId) : ''}</td>
+            <td class="${l.kind === 'mob' ? 'initiative-mob' : ''}">${escapeHtml(l.nom)}${l.kind === 'mob' ? etiquetteRencontre(l.entityId) : ''}</td>
             <td><input type="number" data-a="valeur" min="-99" max="999" step="1" placeholder="0"${l.valeur !== null && l.valeur !== undefined ? ` value="${l.valeur}"` : ''} aria-label="Initiative de ${escapeHtml(l.nom)}"></td>
             <td class="avec-carte">${l.kind === 'mob' ? `<input type="checkbox" data-a="cache" aria-label="Cacher ${escapeHtml(l.nom)}">` : ''}</td>
           </tr>`).join('')
@@ -973,7 +959,7 @@
             <button type="button" data-a="descendre" title="Descendre" aria-label="Descendre ${escapeHtml(e.nom)}" ${i === dernier ? 'disabled' : ''}>▼</button>
           </span>
           <span class="valeur">${e.valeur}</span>
-          <span class="nom">${e.horsJeu ? '💀' : e.kind === 'mob' ? '👹' : '👤'} ${escapeHtml(e.nom)}${e.kind === 'mob' ? etiquetteRencontre(e.entityId) : ''}${e.cache ? ' <span class="cache">(cachée)</span>' : ''}</span>
+          <span class="nom">${escapeHtml(e.nom)}${e.horsJeu ? ' (mort)' : ''}${e.kind === 'mob' ? etiquetteRencontre(e.entityId) : ''}${e.cache ? ' <span class="cache">(cachée)</span>' : ''}</span>
           ${e.kind === 'mob' ? `<button type="button" class="avec-carte" data-a="cacher" title="${e.cache ? 'Montrer sur l’Écran' : 'Cacher de l’Écran'}">${e.cache ? 'Montrer' : 'Cacher'}</button>` : ''}
           <button type="button" data-a="retirer" title="Retirer du combat">✖</button>
         </li>`).join('');
@@ -1006,7 +992,7 @@
         }));
       try {
         afficherInitiative(await appelInitiative('demarrer', { entrees, ordreManuel }));
-        initiativeStatut('Combat lancé.');
+        initiativeStatut('');
       } catch (error) { initiativeStatut(error.message); }
     });
     for (const [bouton, action] of [['initiative-suivant', 'suivant'], ['initiative-precedent', 'precedent']]) {
@@ -1016,8 +1002,8 @@
       });
     }
     document.getElementById('initiative-terminer').addEventListener('click', async () => {
-      if (!confirm('Terminer le combat ? L’ordre d’initiative sera effacé.')) return;
-      try { await appelInitiative('terminer'); await chargerInitiative(); initiativeStatut('Combat terminé.'); }
+      if (!confirm('Abandonner l’ordre du tour ? Les combattants restent en place.')) return;
+      try { await appelInitiative('terminer'); await chargerInitiative(); initiativeStatut(''); }
       catch (error) { initiativeStatut(error.message); }
     });
     async function deplacerCombattant(id, position) {
@@ -1047,6 +1033,7 @@
 
     // Rechargements automatiques : la préparation en cours n'est pas effacée.
     socket.on('initiativeUpdated', () => chargerInitiative({ garderSaisies: true }));
+    socket.on('presentsUpdated', () => chargerInitiative({ garderSaisies: true }));
     // Une créature qui meurt est signalée (et sera sautée) sans attendre le tour suivant.
     socket.on('mobUpdated', () => chargerInitiative({ garderSaisies: true }));
 
@@ -1068,8 +1055,8 @@
 
       const renderStress = () => {
         $('stress-niveaux').innerHTML = NOMS_STRESS.map((nom, i) =>
-          `<button type="button" data-niveau="${i}" class="${i && i <= (stress?.niveau || 0) ? 'atteint' : ''}" aria-pressed="${stress?.niveau === i}"><b>${i}</b>${nom}</button>`).join('');
-        $('stress-effet').textContent = stress?.effet || '';
+          `<button type="button" data-niveau="${i}" class="${i && i <= (stress?.niveau || 0) ? 'atteint' : ''}" aria-pressed="${stress?.niveau === i}"><b>${i}</b><span>${nom}</span></button>`).join('');
+        $('stress-effet').textContent = stress ? `${stress.nom} : ${stress.effet.charAt(0).toLowerCase()}${stress.effet.slice(1)}` : '';
       };
       $('stress-niveaux').addEventListener('click', event => {
         const niveau = event.target.closest('[data-niveau]')?.dataset.niveau;
@@ -1222,7 +1209,7 @@
           const etiquettes = [e.source ? SOURCES_JOURNAL[e.source] : '', e.annulee ? 'annulé' : ''].filter(Boolean)
             .map(t => `<span class="journal-source">${escapeHtml(t)}</span>`).join('');
           const bouton = e.type === 'ressource' && !e.annulee
-            ? `<button type="button" data-annuler="${escapeHtml(e.id)}" title="Remettre la valeur d'avant">↶ Annuler</button>` : '';
+            ? `<button type="button" data-annuler="${escapeHtml(e.id)}" title="Remettre la valeur d'avant">Annuler</button>` : '';
           return `<li class="journal-${escapeHtml(e.type)}${e.annulee ? ' annulee' : ''}"><time>${heure}</time>
             <span class="journal-texte">${escapeHtml(e.texte)}</span>${etiquettes}${bouton}</li>`;
         }).join('')
@@ -1255,7 +1242,7 @@
     });
 
     // ---------------------------------------------------------------
-    // Gestion de la partie active : export / import
+    // Partie : export / import
     // ---------------------------------------------------------------
     const exportSessionButton = document.getElementById('export-session-btn');
     const importSessionButton = document.getElementById('import-session-btn');
@@ -1431,7 +1418,7 @@
       mobForm.chance.value=st.chance??0;mobForm.intelligence.value=st.intelligence??0;
       mobForm.weapons.value=arrayToLines(m.armes);mobForm.spells.value=arrayToLines(m.spells);
       mobForm.skills.value=arrayToLines(m.competences);mobForm.notes.value=m.notes||'';
-      mobFormTitle.textContent=m.id?`Modifier : ${m.nom}`:'Nouveau mob';
+      mobFormTitle.textContent=m.id?`Modifier : ${m.nom}`:'Nouvelle créature';
     }
 
     // Le formulaire reste masqué hors création / modification : la liste
@@ -1448,33 +1435,33 @@
     function resetMobForm(){
       fillMobForm({hp:{max:10,current:10},mana:{max:0,current:0},armure:{durabilite:{max:0,current:0},protection:{max:0,current:0}},stats:{}});
       mobForm.id.value='';
-      mobFormTitle.textContent='Nouveau mob';
-      document.getElementById('save-mob-btn').textContent='Ajouter le mob à la partie';
+      mobFormTitle.textContent='Nouvelle créature';
+      document.getElementById('save-mob-btn').textContent='Ajouter à la partie';
     }
 
     function nouveauFormulaireMob(){
       resetMobForm();
-      setMobStatus('Ce formulaire crée directement un mob dans la partie active.');
+      setMobStatus('La créature rejoint directement la partie.');
       ouvrirFormulaireMob();
     }
 
     function setMobStatus(msg,error=false){mobFormStatus.textContent=msg;mobFormStatus.style.color=error?'var(--danger)':'var(--reussite)';}
 
     async function loadMobTemplates(){
-      const r=await fetch('/api/mob-templates'); if(!r.ok)throw new Error('Impossible de charger les templates.');
+      const r=await fetch('/api/mob-templates'); if(!r.ok)throw new Error('Impossible de charger le bestiaire.');
       const list=await r.json(); mobTemplatesList.innerHTML='';
       if(!list.length){mobTemplatesList.innerHTML='<p>Aucun modèle dans le bestiaire.</p>';return;}
       list.forEach(t=>{
         const c=document.createElement('div'); c.className='mob-template-card';
         c.innerHTML=`<strong>${escapeHtml(t.nom)}</strong><p>${escapeHtml(t.description||'Aucune description.')}</p>
-          <small>HP ${escapeHtml(t.hp?.max??0)} | Mana ${escapeHtml(t.mana?.max??0)}</small>
+          <small>PV ${escapeHtml(t.hp?.max??0)}, mana ${escapeHtml(t.mana?.max??0)}</small>
           <div><button data-a="spawn">Créer dans la partie</button></div>`;
         c.querySelector('[data-a="spawn"]').onclick=async()=>{
           if(!confirm(`Créer "${t.nom}" dans la partie active ?`))return;
           const r=await fetch(`/api/mob-templates/${encodeURIComponent(t.id)}/spawn`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
           const x=await r.json();
           if(!r.ok){setMobStatus(x.message||'Erreur.',true);return;}
-          setMobStatus(`Mob "${x.mob.nom}" créé dans la partie.`);
+          setMobStatus(`${x.mob.nom} rejoint la partie.`);
           await loadActiveMobs();
         };
         mobTemplatesList.appendChild(c);
@@ -1482,16 +1469,16 @@
     }
 
     async function loadActiveMobs(){
-      const r=await fetch('/api/mobs'); if(!r.ok)throw new Error('Impossible de charger les mobs actifs.');
+      const r=await fetch('/api/mobs'); if(!r.ok)throw new Error('Impossible de charger les créatures.');
       const list=await r.json();
       const saisies=memoriserSaisies(activeMobsList);
       activeMobsList.innerHTML='';
-      if(!list.length){activeMobsList.innerHTML='<p>Aucun mob dans la partie.</p>';return;}
+      if(!list.length){activeMobsList.innerHTML='<p>Aucune créature dans la partie.</p>';return;}
 
       // V2.4 : les mobs d'une même rencontre déployée sont regroupés dans un
       // bloc repliable nommé comme la rencontre (comme sur la carte et le
       // tableau blanc), après les mobs isolés. V2.6 : les mortes sont rangées
-      // à part, dans « 💀 Mortes » (replié par défaut), même celles d'une
+      // à part, dans « Mortes » (replié par défaut), même celles d'une
       // rencontre ; chaque bloc a ses boutons, comme sur la carte.
       const estMorte=m=>(Number(m.hp?.current)||0)<=0;
       // Noms et effectifs calculés sur toutes les créatures, mortes comprises :
@@ -1532,7 +1519,7 @@
         const total=effectifs.get(groupe.cle)||groupe.liste.length;
         const tombees=total-groupe.liste.length;
         const cle=escapeHtml(groupe.cle);
-        const bloc=nouveauBloc(groupe.cle,'',true,`<span class="mobs-rencontre-nom">⚔️ ${escapeHtml(titre)}</span>
+        const bloc=nouveauBloc(groupe.cle,'',true,`<span class="mobs-rencontre-nom">${escapeHtml(titre)}</span>
           <span class="mobs-rencontre-compte">${groupe.liste.length} créature(s)${tombees?` · ${tombees} morte(s)`:''}</span>
           <span class="mobs-rencontre-actions">
             <button type="button" class="avec-carte" data-rencontre-act="visibilite" data-deploiement="${cle}" data-visible="false"
@@ -1546,7 +1533,7 @@
         groupe.liste.forEach(m=>grilleDe.set(m.id,grille));
       });
       if(mortes.length){
-        const bloc=nouveauBloc('mortes','mobs-mortes',false,`<span class="mobs-rencontre-nom">💀 Mortes</span>
+        const bloc=nouveauBloc('mortes','mobs-mortes',false,`<span class="mobs-rencontre-nom">Mortes</span>
           <span class="mobs-rencontre-compte">${mortes.length} créature(s)</span>
           <span class="mobs-rencontre-actions">
             <button type="button" data-rencontre-act="retirer-mortes" data-nombre="${mortes.length}" class="danger"
@@ -1571,7 +1558,7 @@
         const manaCur=Math.max(0,Math.min(Number(m.mana?.current)||0,manaMax));
         const pct=max>0?Math.max(0,Math.min(100,cur/max*100)):0;
         const isDead=cur<=0;
-        const statusText=isDead?'MORT':'VIVANT';
+        const statusText=isDead?'Mort':'Vivant';
 
         const manaPct=manaMax>0?Math.max(0,Math.min(100,manaCur/manaMax*100)):0;
         if(isDead)c.classList.add('dead');
@@ -1580,16 +1567,16 @@
             <h4>${escapeHtml(m.nom)}</h4>
             <span class="mob-status ${isDead?'dead':''}">${statusText}</span>
           </div>
-          ${isDead&&m.rencontre&&titres.get(m.rencontre.deploiement)?`<p class="active-mob-origine">⚔️ ${escapeHtml(titres.get(m.rencontre.deploiement))}</p>`:''}
+          ${isDead&&m.rencontre&&titres.get(m.rencontre.deploiement)?`<p class="active-mob-origine">${escapeHtml(titres.get(m.rencontre.deploiement))}</p>`:''}
           ${m.description?`<p class="active-mob-desc">${escapeHtml(m.description)}</p>`:''}
           <!-- Même format que les cartes joueurs : jauges groupées, puis une
                ligne de commandes par jauge, repérée par sa couleur. -->
           <div class="gm-ressource">
-            <label><span class="gm-pastille gm-pastille-pv"></span>Points de Vie</label>
+            <label><span class="gm-pastille gm-pastille-pv"></span>PV</label>
             <div class="stat-bar"><div class="stat-bar-fill hp-bar" style="width:${pct}%"></div><div class="stat-bar-text">${cur} / ${max}</div></div>
           </div>
           <div class="gm-ressource">
-            <label><span class="gm-pastille gm-pastille-mana"></span>Points de Mana</label>
+            <label><span class="gm-pastille gm-pastille-mana"></span>Mana</label>
             <div class="stat-bar"><div class="stat-bar-fill mana-bar" style="width:${manaPct}%"></div><div class="stat-bar-text">${manaCur} / ${manaMax}</div></div>
           </div>
 
@@ -1613,7 +1600,7 @@
           <p class="active-mob-meta"><strong>Protection :</strong> ${m.armure?.protection?.current??0} / ${m.armure?.protection?.max??0}</p>
           <div class="active-mob-buttons">
             <button data-a="edit" type="button">Modifier</button>
-            <button data-a="duplicate" type="button" title="Ajouter une copie indépendante à la partie">⧉ Dupliquer</button>
+            <button data-a="duplicate" type="button" title="Ajouter une copie indépendante à la partie">Dupliquer</button>
             ${isDead?'<button data-a="revive" type="button">Réanimer</button>':''}
             <button data-a="delete" type="button">Retirer de la partie</button>
           </div>`;
@@ -1627,14 +1614,14 @@
             });
             const result=await response.json();
             if(!response.ok){
-              setMobStatus(result.message||'Erreur lors de la mise à jour du mob.',true);
+              setMobStatus(result.message||'Erreur lors de la mise à jour de la créature.',true);
               return;
             }
             setMobStatus(successMessage);
             await loadActiveMobs();
           }catch(error){
             console.error('Erreur mise à jour ressources mob:',error);
-            setMobStatus('Impossible de mettre à jour le mob.',true);
+            setMobStatus('Impossible de mettre à jour la créature.',true);
           }
         }
 
@@ -1643,7 +1630,7 @@
           const newHp=Math.max(0,cur-amount);
           await updateMobResources(
             {hp:{current:newHp}},
-            newHp===0?`${m.nom} est maintenant MORT.`:`${amount} HP retiré(s) à ${m.nom}.`
+            newHp===0?`${m.nom} est mort.`:`${amount} PV retirés à ${m.nom}.`
           );
         };
         c.querySelector('[data-a="heal"]').onclick=async()=>{
@@ -1651,7 +1638,7 @@
           const newHp=Math.min(max,cur+amount);
           await updateMobResources(
             {hp:{current:newHp}},
-            `${amount} HP ajouté(s) à ${m.nom}.`
+            `${amount} PV ajoutés à ${m.nom}.`
           );
         };
 
@@ -1660,7 +1647,7 @@
           const newMana=Math.max(0,manaCur-amount);
           await updateMobResources(
             {mana:{current:newMana}},
-            `${amount} Mana retiré(s) à ${m.nom}.`
+            `${amount} mana retiré à ${m.nom}.`
           );
         };
         c.querySelector('[data-a="restore-mana"]').onclick=async()=>{
@@ -1668,7 +1655,7 @@
           const newMana=Math.min(manaMax,manaCur+amount);
           await updateMobResources(
             {mana:{current:newMana}},
-            `${amount} Mana ajouté(s) à ${m.nom}.`
+            `${amount} mana ajouté à ${m.nom}.`
           );
         };
 
@@ -1683,13 +1670,13 @@
         const reviveButton=c.querySelector('[data-a="revive"]');
         if(reviveButton){
           reviveButton.onclick=async()=>{
-            if(!confirm(`Réanimer "${m.nom}" avec ses HP et son Mana au maximum ?`))return;
+            if(!confirm(`Réanimer "${m.nom}" avec ses PV et son mana au maximum ?`))return;
             await updateMobResources(
               {
                 hp:{current:max},
                 mana:{current:manaMax}
               },
-              `${m.nom} a été réanimé avec ses HP et son Mana au maximum.`
+              `${m.nom} a été réanimé avec ses PV et son mana au maximum.`
             );
           };
         }
@@ -1714,7 +1701,7 @@
             await loadActiveMobs();
           }catch(error){
             console.error('Erreur duplication mob:',error);
-            setMobStatus('Impossible de dupliquer le mob.',true);
+            setMobStatus('Impossible de dupliquer la créature.',true);
           }
         };
 
@@ -1795,7 +1782,7 @@
     document.getElementById('save-mob-btn').onclick=async()=>{
       try{
         const mob=mobFromForm();
-        if(!mob.nom){setMobStatus('Le nom du mob est obligatoire.',true);return;}
+        if(!mob.nom){setMobStatus('Il faut un nom.',true);return;}
         const id=mobForm.id.value;
         const url=id?`/api/mobs/${encodeURIComponent(id)}`:'/api/mobs';
         const method=id?'PUT':'POST';
@@ -1807,14 +1794,14 @@
         const x=await r.json();
         if(!r.ok){setMobStatus(x.message||'Erreur de sauvegarde.',true);return;}
         setMobStatus(id
-          ? `Mob "${x.mob.nom}" modifié.`
-          : `Mob "${x.mob.nom}" ajouté à la partie active.`);
+          ? `${x.mob.nom} : modifications enregistrées.`
+          : `${x.mob.nom} rejoint la partie.`);
         await loadActiveMobs();
         resetMobForm();
         fermerFormulaireMob();
       }catch(error){
         console.error('Erreur création/modification mob:',error);
-        setMobStatus(`Erreur : ${error.message||'Impossible de créer le mob.'}`,true);
+        setMobStatus(`Erreur : ${error.message||'Impossible de créer la créature.'}`,true);
       }
     };
 
@@ -1827,5 +1814,6 @@
     resetMobForm();
 
 </script>
+<script type="module" src="mj-table.js"></script>
 </body>
 </html>
