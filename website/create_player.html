@@ -5,17 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Création de Personnage</title>
   <link rel="stylesheet" href="style.css"/>
+  <link rel="stylesheet" href="armures.css">
   <link rel="stylesheet" href="fiche.css"/>
   <link rel="stylesheet" href="joueur-mobile.css"/>
   <script src="fonctions.js"></script>
   <script src="outils-communs.js"></script>
   <script src="armures.js"></script>
+  <script src="fiche-armure.js"></script>
 </head>
 <body class="page-fiche">
   <h1>Création de Personnage</h1>
 
   <div class="section">
-    <h2>Informations Générales</h2>
+    <h2 data-picto="personnage">Informations Générales</h2>
     <div class="grid">
       <div class="field"><label for="player_name">Nom <span class="requis" title="Champ obligatoire">*</span></label><input id="player_name" type="text" required></div>
       <div class="field"><label for="player_class">Classe</label><select id="player_class"></select></div>
@@ -26,48 +28,45 @@
 
   <div class="duo">
     <div class="section">
-      <h2>Statistiques</h2>
+      <h2 data-picto="fiche">Statistiques</h2>
       <div class="grid">
-        <div class="field"><label for="stat_force">Force</label><input id="stat_force" type="number" value="0"></div>
-        <div class="field"><label for="stat_dexterite">Dextérité</label><input id="stat_dexterite" type="number" value="0"></div>
-        <div class="field"><label for="stat_magie">Magie</label><input id="stat_magie" type="number" value="0"></div>
-        <div class="field"><label for="stat_constitution">Constitution</label><input id="stat_constitution" type="number" value="0"></div>
-        <div class="field"><label for="stat_charisme">Charisme</label><input id="stat_charisme" type="number" value="0"></div>
-        <div class="field"><label for="stat_perception">Perception</label><input id="stat_perception" type="number" value="0"></div>
-        <div class="field"><label for="stat_chance">Chance</label><input id="stat_chance" type="number" value="0"></div>
-        <div class="field"><label for="stat_intelligence">Intelligence</label><input id="stat_intelligence" type="number" value="0"></div>
+        <div class="field"><label for="stat_force" data-picto="force">Force</label><input id="stat_force" type="number" value="0"></div>
+        <div class="field"><label for="stat_dexterite" data-picto="dexterite">Dextérité</label><input id="stat_dexterite" type="number" value="0"></div>
+        <div class="field"><label for="stat_magie" data-picto="magie">Magie</label><input id="stat_magie" type="number" value="0"></div>
+        <div class="field"><label for="stat_constitution" data-picto="constitution">Constitution</label><input id="stat_constitution" type="number" value="0"></div>
+        <div class="field"><label for="stat_charisme" data-picto="charisme">Charisme</label><input id="stat_charisme" type="number" value="0"></div>
+        <div class="field"><label for="stat_perception" data-picto="perception">Perception</label><input id="stat_perception" type="number" value="0"></div>
+        <div class="field"><label for="stat_chance" data-picto="chance">Chance</label><input id="stat_chance" type="number" value="0"></div>
+        <div class="field"><label for="stat_intelligence" data-picto="intelligence">Intelligence</label><input id="stat_intelligence" type="number" value="0"></div>
       </div>
     </div>
 
     <div class="section">
-      <h2>Survie et Défense</h2>
+      <h2 data-picto="pv">Survie et Défense</h2>
       <div class="grid grid-2">
-        <div class="field"><label for="player_hp">Vie (max) <span class="requis" title="Champ obligatoire">*</span></label><input id="player_hp" type="number" min="1" required></div>
-        <div class="field"><label for="player_mana">Mana (max)</label><input id="player_mana" type="number" min="0"></div>
-        <div class="field"><label for="def_bonus_vie">Vie bonus</label><input id="def_bonus_vie" type="number" min="0" value="0"></div>
-        <div class="field"><label for="def_intox">Intox.</label><input id="def_intox" type="number" min="0" value="0"></div>
+        <div class="field"><label for="player_hp" data-picto="pv">Vie (max) <span class="requis" title="Champ obligatoire">*</span></label><input id="player_hp" type="number" min="1" required></div>
+        <div class="field"><label for="player_mana" data-picto="mana">Mana (max)</label><input id="player_mana" type="number" min="0"></div>
+        <div class="field"><label for="def_bonus_vie" data-picto="vie-bonus">Vie bonus</label><input id="def_bonus_vie" type="number" min="0" value="0"></div>
+        <div class="field"><label for="def_intox" data-picto="intox">Intox.</label><input id="def_intox" type="number" min="0" value="0"></div>
       </div>
     </div>
   </div>
 
   <div class="duo">
     <div class="section">
-      <h2>Armure</h2>
+      <h2 data-picto="armure">Armure</h2>
       <div class="pile">
-      <div class="field"><label for="eq_armure">Type d'armure</label><select id="eq_armure"></select></div>
+      <div class="field"><label for="eq_armure" data-picto="armure">Type d'armure</label><select id="eq_armure"></select></div>
       <div class="field"><label for="eq_resistance">Résistance</label><input id="eq_resistance" type="text"></div>
-      <div class="field"><label for="eq_durabilite">Durabilité (max)</label><input id="eq_durabilite" type="number" min="0"></div>
-      <div class="field">
-        <label for="player_armor">État de l'armure</label>
-        <input type="text" id="player_armor" readonly>
-        <div id="armor_effect" class="status-text"></div>
+      <div class="field"><label for="def_protection_max" data-picto="protection">Valeur de Protection (max)</label><input id="def_protection_max" type="number" min="0"></div>
       </div>
-      <div class="field"><label for="def_protection_max">Valeur de Protection (max)</label><input id="def_protection_max" type="number" min="0"></div>
-      </div>
+      <!-- L'armure est neuve : ces deux champs suivent le type et les bonus. -->
+      <input type="hidden" id="eq_durabilite"><input type="hidden" id="eq_durabilite_actuelle">
+      <div class="paliers-fiche" id="armure-paliers"></div>
     </div>
 
     <div class="section">
-      <h2>Armes</h2>
+      <h2 data-picto="armes">Armes</h2>
       <table class="weapons-table">
         <thead><tr><th>Type</th><th>Dégâts</th></tr></thead>
         <tbody>
@@ -83,13 +82,13 @@
 
   <!-- Inventaire : il se complète ensuite depuis la Fiche de Personnage. -->
   <div class="section">
-    <h2>Sac</h2>
+    <h2 data-picto="sac">Sac</h2>
     <textarea id="eq_sac" class="textarea-courte"></textarea>
   </div>
 
   <div class="double-section-container">
     <div class="section">
-      <h2>Sorts</h2>
+      <h2 data-picto="sorts">Sorts</h2>
       <div class="filtre-type-ligne"><label>Type <select class="filtre-type" data-conteneur="sorts-container" aria-label="Filtrer par type"><option value="">Tous les types</option></select></label></div>
       <div class="sort-entetes"><span>Sort</span><span>Dégâts</span><span>Niveau</span><span></span></div>
       <div id="sorts-container"></div>
@@ -97,7 +96,7 @@
     </div>
 
     <div class="section">
-      <h2>Attaques Spéciales</h2>
+      <h2 data-picto="attaques">Attaques Spéciales</h2>
       <div class="filtre-type-ligne"><label>Type <select class="filtre-type" data-conteneur="attack-special-container" aria-label="Filtrer par type"><option value="">Tous les types</option></select></label></div>
       <div class="sort-entetes"><span>Attaque</span><span>Dégâts</span><span>Niveau</span><span></span></div>
       <div id="attack-special-container"></div>
@@ -106,7 +105,7 @@
   </div>
 
   <div class="section">
-    <h2>Sorts mineurs</h2>
+    <h2 data-picto="mineurs">Sorts mineurs</h2>
     <div class="filtre-type-ligne"><label>Type <select class="filtre-type" data-conteneur="sorts-mineurs-container" aria-label="Filtrer par type"><option value="">Tous les types</option></select></label></div>
     <div class="sort-entetes sans-niveau"><span>Sort mineur</span><span>Dégâts</span><span></span></div>
     <div id="sorts-mineurs-container"></div>
@@ -114,7 +113,7 @@
   </div>
 
   <div class="section">
-    <h2>Compétences de classe et passifs</h2>
+    <h2 data-picto="competences">Compétences de classe et passifs</h2>
     <h3>Compétences de Classe</h3>
     <table class="competences-table" id="competences-classe-table">
       <thead><tr><th>Nom</th><th>Effets</th><th>Niveau</th></tr></thead>
@@ -128,17 +127,17 @@
   </div>
 
   <div class="section">
-    <h2>Compétences spéciales du personnage</h2>
+    <h2 data-picto="competences">Compétences spéciales du personnage</h2>
     <textarea id="skills_speciales"></textarea>
   </div>
 
   <div class="section">
-    <h2>Biographie</h2>
+    <h2 data-picto="notes">Biographie</h2>
     <textarea id="bio"></textarea>
   </div>
 
   <div class="section">
-    <h2>Choix de level up et Effets permanents</h2>
+    <h2 data-picto="ajouter">Choix de level up et Effets permanents</h2>
     <textarea id="levelup"></textarea>
   </div>
 
@@ -207,18 +206,10 @@
     }
 
     // --- Armure -----------------------------------------------------------------
-    // À la création, l'armure est neuve : durabilité actuelle = maximum.
-    function majEtatArmure() {
-      const duraMax = parseInt(document.getElementById('eq_durabilite').value) || 0;
-      const stade = ArcaneArmures.etat({ type: document.getElementById('eq_armure').value, durabilite: { max: duraMax, current: duraMax } });
-      const [etat, couleur, effet] = [stade.nom, stade.ton === 'bon' ? 'var(--reussite)' : 'var(--encre)', stade.effet];
-      const champ = document.getElementById('player_armor');
-      champ.value = etat;
-      champ.style.color = couleur;
-      const texte = document.getElementById('armor_effect');
-      texte.textContent = effet;
-      texte.style.color = couleur;
-    }
+    const ficheArmure = ArcaneFicheArmure.creer({
+      conteneur: document.getElementById('armure-paliers'), type: document.getElementById('eq_armure'),
+      max: document.getElementById('eq_durabilite'), actuel: document.getElementById('eq_durabilite_actuelle')
+    });
 
     // --- Sorts et attaques ------------------------------------------------------
     // type : 'majeur' | 'mineur' | 'special'. Les options sont regroupées
@@ -351,13 +342,13 @@
         console.error('Erreur:', error);
         alert('Erreur lors du chargement des données du jeu');
       }
-      majEtatArmure();
+      // La liste choisit d'office la première armure : sa durabilité suit.
+      document.getElementById('eq_armure').dispatchEvent(new Event('change'));
+      ficheArmure.afficher([0, 0, 0]);
     });
 
     document.getElementById('player_class').addEventListener('change', majCompetences);
     document.getElementById('player_race').addEventListener('change', majCompetences);
-    document.getElementById('eq_durabilite').addEventListener('input', majEtatArmure);
-    document.getElementById('eq_armure').addEventListener('change', majEtatArmure);
 
     const ajouter = (bouton, conteneur, type) => document.getElementById(bouton).addEventListener('click', async () => {
       document.getElementById(conteneur).appendChild(await creerLigne(type));
@@ -430,6 +421,7 @@
         armure: {
           type: valeur('eq_armure'),
           resistance: valeur('eq_resistance'),
+          paliers: ficheArmure.paliers(),
           durabilite: { max: durabilite, current: durabilite },
           protection: { max: protection, current: protection }
         },

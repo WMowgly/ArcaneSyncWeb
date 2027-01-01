@@ -17,7 +17,20 @@ textarea.textarea-courte { min-height: 80px; }
 .section input.etat-partie { border-color: var(--mana); background: var(--champ-partie); }
 .section input.lecture-seule { color: var(--encre-douce); }
 .note-etat-partie, .creation-legende { margin: 0 0 12px; color: var(--encre-douce); font-size: 15px; }
-#player_armor { padding-left: 0; font-weight: 650; }
+
+/* Les états d'une armure (fiche-armure.js) : un dessin, sa durabilité, son bonus. */
+.paliers-fiche { display: grid; gap: 10px; margin-top: 16px; }
+.palier-fiche { display: flex; gap: 16px; padding: 10px 14px; border: 1px solid var(--bord-clair); background: var(--panneau); }
+.palier-fiche.actuel { border-color: var(--titre); box-shadow: inset 4px 0 0 var(--titre); }
+.palier-fiche > div { flex: 1; min-width: 0; }
+.palier-fiche .armure-dessin { height: 104px; }
+.palier-fiche h3 { margin: 0; }
+.palier-fiche p { margin: 0; color: var(--encre-douce); font-size: 16px; }
+.palier-compte { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0; }
+.palier-compte label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: inherit; }
+.palier-compte input { width: 52px; min-height: 36px; text-align: center; }
+.palier-fiche .palier-reste { color: var(--encre); }
+.palier-fiche button { margin-top: 4px; }
 
 /* Tableaux du livre : un cadre, un en-tête souligné de rouge, des filets. */
 .competences-table, #inventory-table { width: 100%; border-collapse: collapse; border: 1px solid var(--bord-clair); background: var(--panneau); }
@@ -34,7 +47,10 @@ textarea.textarea-courte { min-height: 80px; }
 .weapons-table { width: 100%; border-spacing: 0 6px; margin-top: -6px; }
 .weapons-table th { color: var(--encre-douce); font-size: 15px; font-weight: 600; text-align: left; }
 .weapons-table td { padding: 0; }
-.weapons-table td:first-child { width: 62%; padding-right: 8px; }
+.weapons-table td + td { padding-left: 8px; }
+.weapons-table td:first-child { width: 32%; } .weapons-table td:nth-child(2) { width: 20%; }
+.weapons-table textarea { display: block; min-height: 0; height: auto; resize: vertical; field-sizing: content; }
+.weapons-table tr { vertical-align: top; }
 
 /* Listes de sorts et d'attaques. */
 .filtre-type-ligne { display: flex; justify-content: flex-end; margin-bottom: 6px; }

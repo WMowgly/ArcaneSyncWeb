@@ -5743,6 +5743,23 @@ RETOURS SUR LA TÉLÉ
     - Campement : avantages de chaque palier de confiance, campement de base et
       améliorations de classe séparés, achats en vert, plus de réveil.
 
+RETOURS SUR TOUTES LES PAGES
+    - Pictogrammes (pictos.svg, ArcaneOutils.picto, ou data-picto="…" dans le
+      HTML) : caractéristiques, ressources, armes, éléments, menus, titres.
+      Dessins de game-icons.net, licence CC BY 3.0, crédités sur l'accueil.
+    - Un seul compteur de PV et de mana (compteur.js) pour le MJ et le joueur :
+      − et +, ou valeur tapée en direct (« 12 », « -7 », « +5 »).
+    - MJ, combat : joueurs et adversaires en deux colonnes de couleurs
+      différentes ; armure réduite à son type et au nombre de l'état en cours ;
+      journal hors du combat (onglet à part). Groupe : PNJ avec leurs PV, à
+      mettre ou non dans le combat. Créatures : un nom et des PV suffisent.
+    - Joueur : description des sorts, attaques et armes (il peut l'écrire),
+      compétences dans l'onglet Jouer sur téléphone, sac en texte libre,
+      réglages dans une seule fenêtre derrière l'engrenage.
+    - Fiche et création : les trois états de l'armure, leur durabilité selon le
+      type (4 ou 7 points chacun) et un bonus par état (fiche-armure.js,
+      `armure.paliers`).
+
 JETS DE DÉS RETIRÉS POUR LE MOMENT (fonctions.js)
     - Les dés se lancent à la table. Code conservé : JETS_DE_DES à true dans
       fonctions.js, ou ARCANESYNC_JETS=1 pour un seul lancement.
@@ -5753,7 +5770,7 @@ DONNÉES DE LA PARTIE (session.json)
 
 VALIDATION
 - npm test : 25 suites                                         : PASS
-- npm run test:e2e : 25 scénarios / 446 contrôles              : PASS
+- npm run test:e2e : 25 scénarios / 450 contrôles              : PASS
     Nouveaux : jets.test.js, table.test.js, e2e/jets, e2e/table.
 ======================================================================
 FIN VERSION V2.8

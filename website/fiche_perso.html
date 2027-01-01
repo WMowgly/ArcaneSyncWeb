@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Fiche de Personnage</title>
   <link rel="stylesheet" href="style.css"/>
+  <link rel="stylesheet" href="armures.css">
   <script src="/socket.io/socket.io.js"></script>
   <script src="filtre-groupes.js"></script> 
   <link rel="stylesheet" href="fiche.css"/>
@@ -12,6 +13,7 @@
   <script src="fonctions.js"></script>
   <script src="outils-communs.js"></script>
   <script src="armures.js"></script>
+  <script src="fiche-armure.js"></script>
 </head>
 <body class="page-fiche">
   <div id="navbar-placeholder"></div>
@@ -21,7 +23,7 @@
   </div>
 
   <div class="section">
-    <h2>Informations Générales</h2>
+    <h2 data-picto="personnage">Informations Générales</h2>
     <div class="grid">
       <div class="field"><label>Nom</label><input type="text" id="player_name"></div>
       <div class="field"><label>Classe</label><select id="player_class"></select></div>
@@ -33,24 +35,24 @@
   <!-- Mise en page compacte : sections courtes deux par deux. -->
   <div class="duo">
     <div class="section">
-      <h2>Statistiques</h2>
+      <h2 data-picto="fiche">Statistiques</h2>
       <div class="grid">
-        <div class="field"><label>Force</label><input type="number" id="stat_force"></div>
-        <div class="field"><label>Dextérité</label><input type="number" id="stat_dexterite"></div>
-        <div class="field"><label>Magie</label><input type="number" id="stat_magie"></div>
-        <div class="field"><label>Constitution</label><input type="number" id="stat_constitution"></div>
-        <div class="field"><label>Charisme</label><input type="number" id="stat_charisme"></div>
-        <div class="field"><label>Perception</label><input type="number" id="stat_perception"></div>
-        <div class="field"><label>Chance</label><input type="number" id="stat_chance"></div>
-        <div class="field"><label>Intelligence</label><input type="number" id="stat_intelligence"></div>
+        <div class="field"><label data-picto="force">Force</label><input type="number" id="stat_force"></div>
+        <div class="field"><label data-picto="dexterite">Dextérité</label><input type="number" id="stat_dexterite"></div>
+        <div class="field"><label data-picto="magie">Magie</label><input type="number" id="stat_magie"></div>
+        <div class="field"><label data-picto="constitution">Constitution</label><input type="number" id="stat_constitution"></div>
+        <div class="field"><label data-picto="charisme">Charisme</label><input type="number" id="stat_charisme"></div>
+        <div class="field"><label data-picto="perception">Perception</label><input type="number" id="stat_perception"></div>
+        <div class="field"><label data-picto="chance">Chance</label><input type="number" id="stat_chance"></div>
+        <div class="field"><label data-picto="intelligence">Intelligence</label><input type="number" id="stat_intelligence"></div>
       </div>
     </div>
     <div class="section">
-      <h2>Survie et Défense</h2>
+      <h2 data-picto="pv">Survie et Défense</h2>
       <p class="note-etat-partie">Les champs sur fond bleuté sont les valeurs de la partie en cours : les modifier ici met aussi la partie à jour à l'enregistrement. Une valeur sans cadre est en lecture seule.</p>
       <div class="grid grid-2">
           <div class="field">
-          <label>Vie</label>
+          <label data-picto="pv">Vie</label>
           <div class="dual-input">
             <input type="number" id="player_hp_current" class="etat-partie" title="Valeur de la partie en cours : l'enregistrer met aussi la partie à jour.">
             <span class="divider-span">/</span>
@@ -59,7 +61,7 @@
         </div>
 
         <div class="field">
-          <label>Mana</label>
+          <label data-picto="mana">Mana</label>
           <div class="dual-input">
             <input type="number" id="player_mana_current" class="etat-partie" title="Valeur de la partie en cours : l'enregistrer met aussi la partie à jour.">
             <span class="divider-span">/</span>
@@ -68,11 +70,11 @@
         </div>
 
           <div class="field">
-            <label>Vie bonus</label>
+            <label data-picto="vie-bonus">Vie bonus</label>
             <input type="number" id="player_vie_bonus" class="etat-partie" title="Valeur de la partie en cours : l'enregistrer met aussi la partie à jour.">
           </div>
           <div class="field">
-            <label>Intox. <small>actuelle / Constitution</small></label>
+            <label data-picto="intox">Intox. <small>actuelle / Constitution</small></label>
             <div class="dual-input">
               <input type="number" id="player_intox" class="etat-partie" min="0" title="Valeur de la partie en cours : l'enregistrer met aussi la partie à jour.">
               <span class="divider-span">/</span>
@@ -88,27 +90,21 @@
       <div class="duo">
           <!-- Section Armure -->
           <div class="section">
-              <h2>Armure</h2>
+              <h2 data-picto="armure">Armure</h2>
               <div class="armor-section">
                   <div class="armor-fields">
-                      <div class="field"><label>Type d'armure</label><select id="eq_armure"></select></div>
+                      <div class="field"><label data-picto="armure">Type d'armure</label><select id="eq_armure"></select></div>
                       <div class="field"><label>Résistance</label><input type="text" id="eq_resistance"></div>
                       <div class="field">
-                        <label>Durabilité</label>
+                        <label>Durabilité restante <small>tous états réunis</small></label>
                         <div class="dual-input">
                           <input type="number" id="player_dura_current" class="etat-partie" title="Valeur de la partie en cours : l'enregistrer met aussi la partie à jour.">
                           <span class="divider-span">/</span>
-                          <input type="number" id="player_dura_max" placeholder="Max">
+                          <input type="number" id="player_dura_max" class="lecture-seule" readonly tabindex="-1" aria-label="Durabilité totale">
                         </div>
                       </div>
-        
                       <div class="field">
-                        <label>État de l'armure</label>
-                        <input type="text" id="player_armor" readonly>
-                        <div id="armor_effect" class="status-text"></div>
-                      </div>
-                      <div class="field">
-                        <label>Valeur de Protection</label>
+                        <label data-picto="protection">Valeur de Protection</label>
                         <div class="dual-input">
                           <input type="number" id="def_protection" class="etat-partie" title="Valeur de la partie en cours : l'enregistrer met aussi la partie à jour.">
                           <span class="divider-span">/</span>
@@ -116,38 +112,45 @@
                         </div>
                       </div>
                     </div>
+                    <div class="paliers-fiche" id="armure-paliers"></div>
               </div>
           </div>
           <!-- Section Armes -->
           <div class="section">
-              <h2>Armes</h2>
+              <h2 data-picto="armes">Armes</h2>
               <table class="weapons-table">
                   <thead>
                       <tr>
                           <th>Type</th>
                           <th>Dégâts</th>
+                          <th>Description</th>
                       </tr>
                   </thead>
                   <tbody>
                       <tr>
                           <td><input type="text" id="weapon_type_1"></td>
                           <td><input type="text" id="weapon_dmg_1"></td>
+                          <td><textarea id="weapon_desc_1" rows="1" aria-label="Description de l\'arme 1"></textarea></td>
                       </tr>
                       <tr>
                           <td><input type="text" id="weapon_type_2"></td>
                           <td><input type="text" id="weapon_dmg_2"></td>
+                          <td><textarea id="weapon_desc_2" rows="1" aria-label="Description de l\'arme 2"></textarea></td>
                       </tr>
                       <tr>
                           <td><input type="text" id="weapon_type_3"></td>
                           <td><input type="text" id="weapon_dmg_3"></td>
+                          <td><textarea id="weapon_desc_3" rows="1" aria-label="Description de l\'arme 3"></textarea></td>
                       </tr>
                       <tr>
                           <td><input type="text" id="weapon_type_4"></td>
                           <td><input type="text" id="weapon_dmg_4"></td>
+                          <td><textarea id="weapon_desc_4" rows="1" aria-label="Description de l\'arme 4"></textarea></td>
                       </tr>
                       <tr>
                           <td><input type="text" id="weapon_type_5"></td>
                           <td><input type="text" id="weapon_dmg_5"></td>
+                          <td><textarea id="weapon_desc_5" rows="1" aria-label="Description de l\'arme 5"></textarea></td>
                       </tr>
                   </tbody>
               </table>
@@ -156,7 +159,7 @@
 
         <!-- V1.11 : Inventaire structuré et équipement -->
         <div class="section">
-            <h2>Inventaire & équipement</h2>
+            <h2 data-picto="sac">Inventaire & équipement</h2>
             <p>Ajoutez les objets, gérez leurs quantités et indiquez directement ceux qui sont équipés.</p>
             <div id="inventory-editor">
                 <table id="inventory-table">
@@ -175,7 +178,7 @@
 
         <!-- Section Sac -->
         <div class="section">
-            <h2>Sac</h2>
+            <h2 data-picto="sac">Sac</h2>
             <div class="content-area">
                 <textarea id="eq_sac" class="textarea-courte"></textarea>
             </div>
@@ -189,7 +192,7 @@
 
     <div class="double-section-container">
         <div class="section">
-            <h2>Sorts</h2>
+            <h2 data-picto="sorts">Sorts</h2>
             <div class="filtre-type-ligne"><label>Type <select class="filtre-type" data-conteneur="sorts-container" aria-label="Filtrer par type"><option value="">Tous les types</option></select></label></div>
             <div class="sort-entetes"><span>Sort</span><span>Dégâts</span><span>Niveau</span><span></span></div>
             <div id="sorts-container">
@@ -199,7 +202,7 @@
         </div>
             
         <div class="section">
-            <h2>Attaques Spéciales</h2>
+            <h2 data-picto="attaques">Attaques Spéciales</h2>
             <div class="filtre-type-ligne"><label>Type <select class="filtre-type" data-conteneur="attack-special-container" aria-label="Filtrer par type"><option value="">Tous les types</option></select></label></div>
             <div class="sort-entetes"><span>Attaque</span><span>Dégâts</span><span>Niveau</span><span></span></div>
             <div id="attack-special-container">
@@ -210,7 +213,7 @@
     </div>
 
     <div class="section">
-        <h2>Sorts mineurs</h2>
+        <h2 data-picto="mineurs">Sorts mineurs</h2>
         <div class="filtre-type-ligne"><label>Type <select class="filtre-type" data-conteneur="sorts-mineurs-container" aria-label="Filtrer par type"><option value="">Tous les types</option></select></label></div>
         <div class="sort-entetes sans-niveau"><span>Sort mineur</span><span>Dégâts</span><span></span></div>
         <div id="sorts-mineurs-container">
@@ -220,7 +223,7 @@
     </div>
 
   <div class="section">
-  <h2>Compétences de classe et passifs</h2>
+  <h2 data-picto="competences">Compétences de classe et passifs</h2>
     <div id="competences-container">
     <!-- Compétences de classe -->
     <h3>Compétences de Classe</h3>
@@ -257,27 +260,27 @@
   <!-- Druides : formes animales de la référence (sorts.json), en lecture
        seule. Les formes accessibles au niveau du personnage sont mises en avant. -->
   <div class="section" id="metamorphoses-section" hidden>
-    <h2>Métamorphoses</h2>
+    <h2 data-picto="creature">Métamorphoses</h2>
     <p class="metamorphoses-regles" id="metamorphoses-regles"></p>
     <div class="metamorphoses-liste" id="metamorphoses-liste"></div>
   </div>
 
   <div class="section">
-    <h2>Compétences spéciales du personnage</h2>
+    <h2 data-picto="competences">Compétences spéciales du personnage</h2>
     <div class="field">
       <textarea id="skills_speciales"></textarea>
     </div>
   </div>
 
   <div class="section">
-    <h2>Biographie</h2>
+    <h2 data-picto="notes">Biographie</h2>
     <div class="field">
       <textarea id="bio"></textarea>
     </div>
   </div>
 
   <div class="section">
-    <h2>Choix de level up et Effets permanents</h2>
+    <h2 data-picto="ajouter">Choix de level up et Effets permanents</h2>
     <div class="field">
       <textarea id="levelup"></textarea>
     </div>
@@ -503,6 +506,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       fillField('player_dura_current', joueur.armure?.durabilite?.current ?? 0);
       fillField('eq_armure', joueur.armure?.type || '');
       fillField('eq_resistance', joueur.armure?.resistance || '');
+      ficheArmure.afficher(joueur.armure?.paliers);
 
       // Inventaire / notes / informations complémentaires
       fillField('eq_sac', joueur.sac || '');
@@ -518,6 +522,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         const arme = armes[index] || {};
         fillField(`weapon_type_${index + 1}`, arme.type || '');
         fillField(`weapon_dmg_${index + 1}`, arme.degats || '');
+        fillField(`weapon_desc_${index + 1}`, arme.description || '');
       }
 
       // Sorts majeurs.
@@ -703,6 +708,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       armure: {
           type: document.getElementById('eq_armure').value,
           resistance: document.getElementById('eq_resistance').value,
+          paliers: ficheArmure.paliers(),
           durabilite: {
               max: parseInt(document.getElementById('player_dura_max').value) || 0,
               current: parseInt(document.getElementById('player_dura_current').value) || 0
@@ -926,7 +932,8 @@ function getArmes() {
       if (type) {
         armes.push({
           type: type,
-          degats: row.querySelector('input[id^="weapon_dmg_"]')?.value || ''
+          degats: row.querySelector('input[id^="weapon_dmg_"]')?.value || '',
+          description: row.querySelector('textarea')?.value.trim() || ''
         });
       }
     });
@@ -934,27 +941,12 @@ function getArmes() {
   return armes;
 }
 
-// Fonction pour mettre à jour l'état de l'armure
-function updateArmorState() {
-  // V2.8 : même règle que partout ailleurs (armures.js).
-  const valeur = id => parseInt(document.getElementById(id).value) || 0;
-  const etat = ArcaneArmures.etat({
-    type: document.getElementById('eq_armure').value,
-    durabilite: { max: valeur('player_dura_max'), current: valeur('player_dura_current') }
-  });
-  const champ = document.getElementById('player_armor');
-  const effet = document.getElementById('armor_effect');
-  const couleur = { bon: 'var(--reussite)', moyen: 'var(--moyen)', grave: 'var(--danger)', neutre: 'var(--encre)' }[etat.ton];
-  champ.value = etat.nom;
-  champ.style.color = couleur;
-  effet.textContent = etat.effet;
-  effet.style.color = couleur;
-}
-
-// Ajouter ces écouteurs d'événements dans le DOMContentLoaded
-document.getElementById('player_dura_current').addEventListener('input', updateArmorState);
-document.getElementById('player_dura_max').addEventListener('input', updateArmorState);
-document.getElementById('eq_armure').addEventListener('change', updateArmorState);
+// V2.8 : les trois états de l'armure, leur durabilité et leurs bonus (fiche-armure.js).
+const ficheArmure = ArcaneFicheArmure.creer({
+  conteneur: document.getElementById('armure-paliers'), type: document.getElementById('eq_armure'),
+  max: document.getElementById('player_dura_max'), actuel: document.getElementById('player_dura_current'), enPartie: true
+});
+function updateArmorState() { ficheArmure.rafraichir(); }
 
 // Appeler updateArmorState après le chargement initial des données
 updateArmorState();
