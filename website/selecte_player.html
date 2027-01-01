@@ -90,8 +90,8 @@
                     <div class="stat-bar-text">${echapper(joueur.mana?.current || 0)} / ${echapper(joueur.mana?.max || 0)}</div>
                   </div>
                 </div>
-                <p class="intox">${ArcaneOutils.picto('intox', 'devant')}Intox : ${echapper(joueur.intox ?? 0)} / ${Number(joueur?.stats?.constitution) > 0 ? echapper(joueur.stats.constitution) : '—'}</p>
-                <span class="jouer">${ArcaneOutils.picto('armes', 'devant')}Jouer</span>
+                <p class="intox">Intox : ${echapper(joueur.intox ?? 0)} / ${Number(joueur?.stats?.constitution) > 0 ? echapper(joueur.stats.constitution) : '—'}</p>
+                <span class="jouer">Jouer</span>
               </a>
               ${appareilMj ? `<details class="menu-carte">
                 <summary title="Plus d'actions (MJ)" aria-label="Plus d'actions (MJ)">⋯</summary>

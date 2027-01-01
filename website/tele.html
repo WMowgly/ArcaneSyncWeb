@@ -62,8 +62,8 @@
       const mana = nombre(joueur.mana?.current), manaMax = nombre(joueur.mana?.max);
       const [classe, sante] = etatDeSante(pv, pvMax);
       const bonus = nombre(joueur.bonus_vie);
-      const lignes = [['intox', 'Intoxication', `${nombre(joueur.intox)} / ${nombre(joueur.stats?.constitution)}`],
-        ...STATS.map(([cle, nom]) => [cle, nom, Math.max(0, nombre(joueur.stats?.[cle]) - malus)])];
+      const lignes = [['Intoxication', `${nombre(joueur.intox)} / ${nombre(joueur.stats?.constitution)}`],
+        ...STATS.map(([cle, nom]) => [nom, Math.max(0, nombre(joueur.stats?.[cle]) - malus)])];
       return `<section class="tele-joueur ${classe}" data-id="${e(joueur.id)}">
         <div class="tele-nom"><h2>${e(joueur.nom)}</h2><p class="doux">${e(joueur.classe)}${joueur.niveau ? `, niveau ${e(joueur.niveau)}` : ''}</p></div>
         <div class="tele-vie">
@@ -74,7 +74,7 @@
             <p class="tele-mana">${picto('mana')} <b>${mana}</b><span>/${manaMax} mana</span></p></div>
         </div>
         ${armure(joueur)}
-        <dl class="tele-stats">${lignes.map(([cle, nom, valeur]) => `<div><dt>${picto(cle)} ${nom}</dt><dd>${valeur}</dd></div>`).join('')}</dl>
+        <dl class="tele-stats">${lignes.map(([nom, valeur]) => `<div><dt>${nom}</dt><dd>${valeur}</dd></div>`).join('')}</dl>
       </section>`;
     }
 
@@ -107,7 +107,7 @@
     }
     function annoncer(a) {
       const annonce = $('camp-annonce');
-      annonce.innerHTML = `${picto(a.id)}<span><b>${e(a.nom)}</b>${e(a.effet)}</span>`;
+      annonce.innerHTML = `<span><b>${e(a.nom)}</b>${e(a.effet)}</span>`;
       annonce.hidden = false;
       clearTimeout(annoncer.fin);
       annoncer.fin = setTimeout(() => { annonce.hidden = true; }, 9000);
@@ -116,7 +116,7 @@
     function dessinerCampement({ campement: c }) {
       const corps = $('tele-corps'), { communes, classes } = c.ameliorations;
       const groupe = (titre, liste, note = '') => (liste.length ? `<h2>${titre}</h2>${note ? `<p class="doux camp-note">${note}</p>` : ''}${liste.map(a =>
-        `<button type="button" class="camp-amelioration${a.enPlace ? ' en-place' : ''}" data-voir="${a.id}"${a.enPlace ? '' : ' disabled'}>${picto(a.id)}<span><strong>${e(a.nom)}</strong>${e(a.effet)}</span>
+        `<button type="button" class="camp-amelioration${a.enPlace ? ' en-place' : ''}" data-voir="${a.id}"${a.enPlace ? '' : ' disabled'}><span><strong>${e(a.nom)}</strong>${e(a.effet)}</span>
           <b>${a.enPlace ? '<i aria-label="Acheté">✓</i>' : `${a.prix} PO`}</b></button>`).join('')}` : '');
       const option = x => `<p><b>${e(x.nom)}</b> ${e(x.effet)}</p>`;
       const suivant = c.niveaux.find(n => !n.atteint);       // ses avantages sont détaillés aussi

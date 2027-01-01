@@ -34,8 +34,12 @@ module.exports = {
     const sac = () => session(joueur.id).inventaire.map(o => o.nom);
     await page.evaluer("document.getElementById('sac-texte').value = 'Une fiole bleue'; document.getElementById('sac-ajout').requestSubmit()");
     verifier(await page.attendre("document.getElementById('equipement-panel').textContent.includes('Une fiole bleue')", 20) && sac().includes('Une fiole bleue'), 'sac : élément ajouté en texte libre');
-    await page.evaluer("[...document.querySelectorAll('.objet')].find(o => o.textContent.includes('Une fiole bleue')).querySelector('[data-retirer-objet]').click()");
-    verifier(await page.attendre("!document.getElementById('equipement-panel').textContent.includes('Une fiole bleue')", 20) && !sac().includes('Une fiole bleue'), 'sac : élément retiré');
+    verifier(await page.evaluer("!document.querySelector('.objet .picto:not([data-retirer-objet] .picto), .sort .picto, .stat-chip .picto')"), 'logos : aucun sur chaque objet, sort ou caractéristique');
+    await page.evaluer("[...document.querySelectorAll('.objet')].find(o => o.textContent.includes('Une fiole bleue')).querySelector('[data-modifier-objet]').click(); document.getElementById('objet-nom').value = 'Une fiole rouge'; document.getElementById('objet-quantite').value = 2; document.getElementById('objet-form').requestSubmit()");
+    verifier(await page.attendre("document.getElementById('equipement-panel').textContent.includes('Une fiole rouge')", 20) && !(await texte()).includes('fiole bleue')
+      && session(PLAYER).inventaire.find(o => o.nom === 'Une fiole rouge')?.quantite === 2 && !(await page.evaluer("document.getElementById('feuille-objet').open")), 'sac : élément modifié (nom et quantité)');
+    await page.evaluer("[...document.querySelectorAll('.objet')].find(o => o.textContent.includes('Une fiole rouge')).querySelector('[data-retirer-objet]').click()");
+    verifier(await page.attendre("!document.getElementById('equipement-panel').textContent.includes('Une fiole rouge')", 20) && !sac().includes('Une fiole rouge'), 'sac : élément retiré');
 
     // Description écrite par le joueur ; un autre joueur ne peut pas y toucher.
     const decrire = playerId => api('PUT', `/api/session/player/${PLAYER}/description`, { role: 'player', playerId, genre: 'arme', nom: 'Épée courte', texte: 'Lame gravée.' });
@@ -49,6 +53,11 @@ module.exports = {
     await page.ouvrir(`interface_jeu.html?PlayerId=${PLAYER}`);
     await page.attendre("document.querySelectorAll('#equipement-contenu .objet').length > 0", 40);
     verifier(await page.evaluer("document.getElementById('onglet-sac').offsetParent !== null && document.getElementById('onglet-jouer').offsetParent === null"), 'téléphone : l\'onglet Sac reste ouvert au retour');
+    await page.evaluer("document.querySelector('[data-aller=\"jouer\"]').click()");
+    verifier(await page.evaluer("[...document.querySelectorAll('.sort .ligne-description, #competences-contenu .ligne-description')].every(d => !d.checkVisibility()) && document.querySelectorAll('.sort .ligne-description').length > 0"), 'téléphone : descriptions cachées dans la liste');
+    await page.evaluer("document.querySelector('[data-groupe=\"armes\"] .sort').click()");
+    verifier(await page.evaluer("document.getElementById('feuille-sort').open && document.querySelector('.sort-description').textContent.includes('Lame gravée.')"), 'téléphone : la description s\'ouvre au toucher');
+    await page.evaluer("document.getElementById('feuille-sort').close()");
     await page.largeur(1500);
     await page.capture('equipement-pc.png', '#equipement-panel');
 

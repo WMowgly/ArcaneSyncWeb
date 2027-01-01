@@ -175,6 +175,14 @@ app.put('/api/session/player/:id/sac',(req,res)=>completerFiche(req,res,joueur=>
   const nom=String(req.body?.ajouter??'').trim().slice(0,300);
   const inventaire=joueur.inventaire||[];
   if(nom) return {inventaire:[...inventaire,{nom,type:'Objet',quantite:1,equipe:false}]};
+  const {modifier}=req.body||{};
+  if(modifier) {
+    const nouveauNom=String(req.body.nom??'').trim().slice(0,300);
+    if(!nouveauNom||!inventaire.some(objet=>objet.id===modifier)) return null;
+    const quantite=Math.min(9999,Math.max(1,Math.trunc(Number(req.body.quantite))||1));
+    const description=String(req.body.description??'').trim().slice(0,1500);
+    return {inventaire:inventaire.map(objet=>objet.id===modifier?{...objet,nom:nouveauNom,quantite,description,equipe:Boolean(req.body.equipe)}:objet)};
+  }
   const reste=inventaire.filter(objet=>objet.id!==req.body?.retirer);
   return reste.length<inventaire.length?{inventaire:reste}:null;
 }));

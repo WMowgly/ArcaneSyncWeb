@@ -120,12 +120,12 @@ function rang(c, { valeur = null, courant = false, groupe = false } = {}) {
   const aTerre = c.kind === 'player' && ressource(c, 'hp').actuel === 0 && ressource(c, 'hp').max;
   const note = [courant ? 'C\'est son tour' : '', mort ? (f.pnj ? 'À terre' : 'Mort') : '', aTerre ? 'À terre' : ''].filter(Boolean).join(', ');
   const deplie = !groupe && c.cle === choisi;
-  const actions = groupe ? `<button type="button" data-reserve="${f.cache ? 0 : 1}" aria-pressed="${!f.cache}" class="avec-picto">${P('combat')}Dans le combat</button>
+  const actions = groupe ? `<button type="button" data-reserve="${f.cache ? 0 : 1}" aria-pressed="${!f.cache}" >Dans le combat</button>
       <button type="button" data-modifier>Modifier</button><button type="button" data-retirer>Retirer</button>`
-    : c.kind === 'mob' && !mort ? `<button type="button" class="rang-reserve avec-picto" data-reserve="1" title="Le retirer du combat sans le supprimer">${P('reserve')}Réserve</button>` : '';
+    : c.kind === 'mob' && !mort ? `<button type="button" class="rang-reserve" data-reserve="1" title="Le retirer du combat sans le supprimer">Réserve</button>` : '';
   return `<li class="rang ${genre}${mort ? ' mort' : ''}${courant ? ' courant' : ''}" data-cle="${e(c.cle)}">
     <div class="rang-nom">${valeur === null ? '' : `<span class="rang-valeur">${valeur}</span>`}
-      ${groupe ? `<b class="avec-picto">${P(picto)}${e(f.nom)}</b>` : `<button type="button" class="avec-picto" data-seuils aria-expanded="${deplie}" title="Voir ses caractéristiques">${P(mort ? 'mort' : picto)}<span class="hors-ecran">${nomGenre} : </span>${e(f.nom)}</button>`}
+      ${groupe ? `<b>${e(f.nom)}</b>` : `<button type="button" class="avec-picto" data-seuils aria-expanded="${deplie}" title="Voir ses caractéristiques">${mort ? P('mort') : valeur === null ? '' : P(picto)}<span class="hors-ecran">${nomGenre} : </span>${e(f.nom)}</button>`}
       ${note ? `<small>${note}</small>` : genre === 'pnj' && !groupe ? '<small>PNJ</small>' : ''}<span class="rang-actions">${actions}</span></div>
     ${compteur(c, 'hp')}${ressource(c, 'mana').max ? compteur(c, 'mana') : ''}${armureReglable(c)}
     ${deplie ? seuils(c) : ''}</li>`;
@@ -178,8 +178,8 @@ function seuils(c) {
   const protection = nombre(c.fiche.armure?.protection?.max) ? `${nombre(c.fiche.armure.protection.current)}/${nombre(c.fiche.armure.protection.max)}` : '';
   const textes = liste => (Array.isArray(liste) ? liste : []).map(x => (typeof x === 'string' ? x : [x?.nom || x?.type, x?.degats].filter(Boolean).join(', '))).filter(Boolean);
   const armes = c.kind === 'mob' ? [...textes(c.fiche.armes), ...textes(c.fiche.spells)] : [];
-  const lignes = [...stats.map(([cle, nom]) => [cle, nom, Math.max(0, nombre(c.fiche.stats[cle]) - malus)]), ...(protection ? [['protection', 'Protection', protection]] : [])];
-  return `<div class="rang-seuils">${lignes.length ? `<dl class="seuils">${lignes.map(([cle, nom, v]) => `<div><dt class="avec-picto">${P(cle)}${nom}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '<p class="combat-vide">Aucune caractéristique remplie.</p>'}
+  const lignes = [...stats.map(([cle, nom]) => [nom, Math.max(0, nombre(c.fiche.stats[cle]) - malus)]), ...(protection ? [['Protection', protection]] : [])];
+  return `<div class="rang-seuils">${lignes.length ? `<dl class="seuils">${lignes.map(([nom, v]) => `<div><dt>${nom}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '<p class="combat-vide">Aucune caractéristique remplie.</p>'}
     ${malus ? '<p class="doux">Stress déjà retiré.</p>' : ''}${armes.length ? `<p>${armes.map(e).join('<br>')}</p>` : ''}
     ${c.kind === 'mob' ? '<button type="button" data-modifier>Modifier</button>' : ''}</div>`;
 }
@@ -330,7 +330,7 @@ function dessinerCampement(c) {
   camp = c;
   $('camp-lieu').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.principal === '1') === c.principal)));
   const cases = (groupe, liste) => liste.map(a => `<label class="camp-case"><input type="checkbox" data-groupe="${groupe}" value="${a.id}" ${a.enPlace ? 'checked' : ''}>
-    ${P(a.id)}<span><b>${e(a.nom)}</b>${a.classe ? `${e(a.classe)} : ` : ''}${e(a.effet)}</span><span class="camp-prix">${a.prix} PO</span></label>`).join('');
+    <span><b>${e(a.nom)}</b>${a.classe ? `${e(a.classe)} : ` : ''}${e(a.effet)}</span><span class="camp-prix">${a.prix} PO</span></label>`).join('');
   const suivant = c.niveaux[c.confiance], precedent = c.niveaux[c.confiance - 2];
   $('camp-contenu').innerHTML = `
     <div><h3>Améliorations communes</h3>${cases('communes', c.ameliorations.communes)}

@@ -86,11 +86,11 @@
       <div id="jeu-armure" class="jeu-armure"></div>
 
       <div class="jeu-valeurs">
-        <div><span class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#esquive"/></svg>Esquive</span><b id="jeu-esquive">–</b></div>
-        <label><span class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#vie-bonus"/></svg>Vie bonus</span><input type="number" id="player_vie_bonus" min="0" placeholder="0" inputmode="numeric"></label>
+        <div><span>Esquive</span><b id="jeu-esquive">–</b></div>
+        <label><span>Vie bonus</span><input type="number" id="player_vie_bonus" min="0" placeholder="0" inputmode="numeric"></label>
         <!-- Intoxication : au plus la Constitution. -->
-        <label><span class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#intox"/></svg>Intox.</span><input type="number" id="player_intox" min="0" placeholder="0" inputmode="numeric"><span id="player_intox_max"></span></label>
-        <label id="ligne-protection"><span class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#protection"/></svg>Protection</span><input type="number" id="player_protection_current" min="0" placeholder="0" inputmode="numeric"><span id="player_protection_max"></span></label>
+        <label><span>Intox.</span><input type="number" id="player_intox" min="0" placeholder="0" inputmode="numeric"><span id="player_intox_max"></span></label>
+        <label id="ligne-protection"><span>Protection</span><input type="number" id="player_protection_current" min="0" placeholder="0" inputmode="numeric"><span id="player_protection_max"></span></label>
       </div>
 
       <div id="competences-personnage"></div>
@@ -145,16 +145,30 @@
   <!-- Options : tout tient dans une feuille, sur tous les téléphones. -->
   <dialog class="feuille" id="reglages" aria-labelledby="reglages-titre">
     <h2 id="reglages-titre" class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#options"/></svg>Options</h2>
-    <h3 class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#theme"/></svg>Couleurs</h3>
+    <h3>Couleurs</h3>
     <div id="reglages-themes" class="reglages-themes"></div>
-    <a class="bouton reglages-lien avec-picto" id="reglages-fiche" href="#"><svg class="picto" aria-hidden="true"><use href="pictos.svg#fiche"/></svg>Ouvrir la fiche complète</a>
-    <a class="bouton reglages-lien avec-picto" href="selecte_player.html"><svg class="picto" aria-hidden="true"><use href="pictos.svg#echange"/></svg>Changer de personnage</a>
-    <a class="bouton reglages-lien avec-picto" href="index.html"><svg class="picto" aria-hidden="true"><use href="pictos.svg#accueil"/></svg>Retour à l'accueil</a>
+    <a class="bouton reglages-lien" id="reglages-fiche" href="#">Ouvrir la fiche complète</a>
+    <a class="bouton reglages-lien" href="selecte_player.html">Changer de personnage</a>
+    <a class="bouton reglages-lien" href="index.html">Retour à l'accueil</a>
     <button type="button" class="feuille-fermer" data-fermer>Fermer</button>
   </dialog>
 
   <!-- Un sort ou une attaque : ce qu'il faut faire aux dés, puis le résultat. -->
   <dialog class="feuille" id="feuille-sort" aria-labelledby="sort-titre"><div id="sort-contenu"></div></dialog>
+
+  <!-- Un objet du sac. -->
+  <dialog class="feuille" id="feuille-objet" aria-labelledby="objet-titre">
+    <h2 id="objet-titre">Modifier l'objet</h2>
+    <form id="objet-form" class="objet-form">
+      <label>Nom<input type="text" id="objet-nom" maxlength="300" required autocomplete="off"></label>
+      <label>Quantité<input type="number" id="objet-quantite" min="1" max="9999" inputmode="numeric" required></label>
+      <label>Description<textarea id="objet-description" maxlength="1500" rows="3"></textarea></label>
+      <label class="objet-coche"><input type="checkbox" id="objet-equipe">Équipé</label>
+      <p id="objet-erreur" class="sort-manque" role="alert"></p>
+      <button type="submit" class="principal">Enregistrer</button>
+    </form>
+    <button type="button" class="feuille-fermer" data-fermer>Annuler</button>
+  </dialog>
 
   <script src="navbar.js"></script>
   <script>
@@ -296,7 +310,7 @@
       $('stats-aide').textContent = stress?.malus ? 'stress déjà retiré' : '';
       const balise = avecJets ? 'button type="button"' : 'div';
       $('player-stats').innerHTML = STATISTIQUES.map(([cle, libelle]) =>
-        `<${balise} class="stat-chip" data-jet-stat="${cle}"><span class="avec-picto">${ArcaneOutils.picto(cle)}${libelle}</span><strong>${valeurStat(cle)}</strong></${avecJets ? 'button' : 'div'}>`).join('');
+        `<${balise} class="stat-chip" data-jet-stat="${cle}"><span>${libelle}</span><strong>${valeurStat(cle)}</strong></${avecJets ? 'button' : 'div'}>`).join('');
     }
 
     function renderArmure(joueur) {
@@ -455,20 +469,6 @@
       ].filter(groupe => groupe.liste.length);
     }
 
-    const PICTOS_ARMES = [[/arbal/i, 'arbalete'], [/\barc\b/i, 'arc'], [/pistolet|fusil|mousquet|revolver/i, 'pistolet'], [/dague|couteau|poignard/i, 'dague'],
-      [/hache/i, 'hache'], [/marteau|masse|gourdin/i, 'marteau'], [/lance|hallebarde|pique|javelot/i, 'lance'], [/b[âa]ton|sceptre|baguette/i, 'baton'],
-      [/poing|gant|griffe/i, 'poing'], [/[ée]p[ée]e|sabre|rapi[èe]re|lame|katana/i, 'epee']];
-    const PICTOS_ELEMENTS = { FEU: 'feu', GLACE: 'glace', ELEC: 'foudre', EAU: 'eau' };
-    const PICTOS_ECOLES = { arcanique: 'magie', druidique: 'nature', elementaire: 'feu', lumiere: 'lumiere', draconique: 'creature', imposition: 'soin' };
-    const PICTOS_MOTS = [[/feu|flamme|br[ûu]l|incend/i, 'feu'], [/glace|givre|gel\b/i, 'glace'], [/foudre|[ée]clair|orage|tonnerre/i, 'foudre'], [/\beau|vague|pluie/i, 'eau'],
-      [/vent|air\b|temp[êe]te/i, 'air'], [/soin|gu[ée]ri/i, 'soin'], [/lumi[èe]re|sol(eil|aire)/i, 'lumiere'], [/ombre|nuit|t[ée]n[èe]bre/i, 'ombre'], [/terre|roche|pierre/i, 'terre'], [/bouclier|protection/i, 'protection']];
-    /** Pictogramme d'une arme (d'après son nom), d'un sort (élément, puis école) ou d'une attaque. */
-    function pictoDe({ genre, nom, detail }) {
-      if (genre === 'arme') return PICTOS_ARMES.find(([mot]) => mot.test(nom))?.[1] || 'armes';
-      if (genre === 'attaque') return PICTOS_ARMES.find(([mot]) => mot.test(String(detail?.armes || '').split(',')[0]))?.[1] || 'attaques';
-      return PICTOS_ELEMENTS[detail?.element] || PICTOS_MOTS.find(([mot]) => mot.test(nom))?.[1] || PICTOS_ECOLES[detail?.ecole] || (genre === 'mineur' ? 'mineurs' : 'sorts');
-    }
-
     function renderSorts(joueur) {
       const e = escapeNotesHtml;
       const groupes = entreesDe(joueur);
@@ -484,7 +484,7 @@
               : entree.genre === 'mineur' ? '' : `${seuil(entree.stat)} ou moins`;
             const sous = manque ? `Il manque ${manque} point${manque > 1 ? 's' : ''} de mana` : entree.formule;
             return `<button type="button" class="sort ligne${manque ? ' trop-cher' : ''}" data-ouvrir="${rang}" aria-haspopup="dialog">
-              ${ArcaneOutils.picto(pictoDe(entree), 'ligne-picto')}<span class="ligne-nom"><b>${e(entree.nom)}</b>${sous ? `<small class="ligne-effet">${e(sous)}</small>` : ''}</span><span class="ligne-droite">${droite}</span>
+              <span class="ligne-nom"><b>${e(entree.nom)}</b>${sous ? `<small class="ligne-effet">${e(sous)}</small>` : ''}</span><span class="ligne-droite">${droite}</span>
               ${entree.description ? `<span class="ligne-description">${e(entree.description)}</span>` : ''}</button>` + boutonsJet(entree, rang);
           }).join('')}
         </div>`).join('') : '<p class="jeu-vide">Ni arme, ni sort, ni attaque spéciale : ils se choisissent sur la fiche complète.</p>';
@@ -499,7 +499,7 @@
       const mana = actuel('mana');
       const manque = Math.max(0, (entree.cout || 0) - mana);
       const rate = Math.floor((entree.cout || 0) / 2);   // comme le serveur (des.js, manaDepense)
-      $('sort-contenu').innerHTML = `<h2 id="sort-titre" class="avec-picto">${ArcaneOutils.picto(pictoDe(entree))}${e(entree.nom)}</h2>
+      $('sort-contenu').innerHTML = `<h2 id="sort-titre">${e(entree.nom)}</h2>
         ${entree.description ? `<p class="sort-description">${e(entree.description)}</p>` : ''}
         <details class="sort-ecrire"><summary>${entree.description ? 'Modifier la description' : 'Ajouter une description'}</summary>
           <textarea id="sort-texte" maxlength="1500" rows="3" aria-label="Description">${e(entree.description)}</textarea>
@@ -547,22 +547,30 @@
     // -----------------------------------------------------------------
     // Compétences (Personnage) et objets (Sac) : lecture, d'après la fiche.
     // -----------------------------------------------------------------
+    const grandEcran = matchMedia('(min-width: 1024px)');
+    grandEcran.addEventListener('change', () => { if (etatServeur) renderEquipement(etatServeur); });
     function renderEquipement(joueur) {
       const e = escapeNotesHtml;
       const texte = valeur => String(valeur ?? '').trim();
       const liste = valeur => (Array.isArray(valeur) ? valeur : []).filter(entree => entree && texte(entree.nom));
       const ORIGINE = { racial: 'Race', classe: 'Classe' };
-      const ligne = (picto, nom, cote, detail, fin = '') => `<div class="ligne objet">${ArcaneOutils.picto(picto, 'ligne-picto')}<span class="ligne-nom"><b>${e(nom)}</b></span>
-        <span class="ligne-droite discret">${e(cote)}</span>${fin}${texte(detail) ? `<span class="ligne-description entiere">${e(detail)}</span>` : ''}</div>`;
+      // Téléphone : la description ne s'ouvre qu'au toucher ; sur grand écran, tout est lisible.
+      const lireSpeciales = Boolean(document.querySelector('.texte-ferme[open]'));
+      const ouvertes = new Set([...document.querySelectorAll('details.objet[open] summary b')].map(b => b.textContent));
+      const ligne = (nom, cote, detail, fin = '') => {
+        const tete = `<span class="ligne-nom"><b>${e(nom)}</b></span><span class="ligne-droite discret">${e(cote)}</span>${fin}`;
+        return texte(detail) ? `<details class="objet" ${grandEcran.matches || ouvertes.has(nom) ? 'open' : ''}><summary class="ligne">${tete}</summary><p class="ligne-description entiere">${e(detail)}</p></details>`
+          : `<div class="ligne objet">${tete}</div>`;
+      };
       const competences = liste(joueur.competences);
       const speciales = texte(joueur.skills_speciales);
       const titre = (picto, nom) => `<h2 class="avec-picto">${ArcaneOutils.picto(picto)}${nom}</h2>`;
       $('competences-contenu').innerHTML = (competences.length ? titre('competences', 'Compétences') + competences.map(c =>
-        ligne('competences', c.nom, [ORIGINE[c.type], c.niveau ? `niv. ${c.niveau}` : ''].filter(Boolean).join(', '), c.effet || c.description)).join('') : '')
-        + (speciales ? `${titre('mineurs', 'Compétences spéciales')}<p class="texte-libre">${e(speciales)}</p>` : '');
+        ligne(c.nom, [ORIGINE[c.type], c.niveau ? `niv. ${c.niveau}` : ''].filter(Boolean).join(', '), c.effet || c.description)).join('') : '')
+        + (speciales ? `${titre('competences', 'Compétences spéciales')}${grandEcran.matches ? '' : `<details class="texte-ferme" ${lireSpeciales ? 'open' : ''}><summary>Voir la description</summary>`}<p class="texte-libre">${e(speciales)}</p>${grandEcran.matches ? '' : '</details>'}` : '');
 
-      const objet = o => ligne(o.equipe ? 'armure' : 'objet', o.nom, [Number(o.quantite) > 1 ? `× ${o.quantite}` : '', texte(o.emplacement)].filter(Boolean).join(', '), o.description,
-        `<button type="button" class="retirer-objet" data-retirer-objet="${e(o.id)}" aria-label="Retirer ${e(o.nom)}">${ArcaneOutils.picto('supprimer')}</button>`);
+      const objet = o => ligne(o.nom, [Number(o.quantite) > 1 ? `× ${o.quantite}` : '', texte(o.emplacement)].filter(Boolean).join(', '), o.description,
+        `<button type="button" class="modifier-objet" data-modifier-objet="${e(o.id)}" aria-haspopup="dialog" aria-label="Modifier ${e(o.nom)}">Modifier</button><button type="button" class="retirer-objet" data-retirer-objet="${e(o.id)}" aria-label="Retirer ${e(o.nom)}">${ArcaneOutils.picto('supprimer')}</button>`);
       const objets = liste(joueur.inventaire);
       const bloc = (nom, choisis) => (choisis.length ? `<h3>${nom}</h3>${choisis.map(objet).join('')}` : '');
       $('equipement-contenu').innerHTML = bloc('Équipé', objets.filter(o => o.equipe)) + bloc('Dans le sac', objets.filter(o => !o.equipe))
@@ -581,6 +589,16 @@
       afficherEnregistrement('Enregistré');
     }
     const completerSac = corps => completer('sac', corps).catch(erreur => afficherEnregistrement(`Non enregistré : ${erreur.message}`, true));
+    function ouvrirObjet(objet) {
+      if (!objet) return;
+      $('objet-form').dataset.id = objet.id;
+      $('objet-nom').value = objet.nom;
+      $('objet-quantite').value = Number(objet.quantite) || 1;
+      $('objet-description').value = objet.description || '';
+      $('objet-equipe').checked = Boolean(objet.equipe);
+      $('objet-erreur').textContent = '';
+      $('feuille-objet').showModal();
+    }
     function setupSac() {
       $('sac-ajout').addEventListener('submit', async event => {
         event.preventDefault();
@@ -593,6 +611,17 @@
         const id = event.target.closest('[data-retirer-objet]')?.dataset.retirerObjet;
         const objet = id && (etatServeur?.inventaire || []).find(o => o.id === id);
         if (objet && confirm(`Retirer « ${objet.nom} » du sac ?`)) completerSac({ retirer: id });
+        const choisi = event.target.closest('[data-modifier-objet]')?.dataset.modifierObjet;
+        if (choisi) ouvrirObjet((etatServeur?.inventaire || []).find(o => o.id === choisi));
+      });
+      $('objet-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        const nom = $('objet-nom').value.trim();
+        if (!nom) return;
+        try {
+          await completer('sac', { modifier: $('objet-form').dataset.id, nom, quantite: Number($('objet-quantite').value), description: $('objet-description').value, equipe: $('objet-equipe').checked });
+          $('feuille-objet').close();
+        } catch (erreur) { $('objet-erreur').textContent = `Non enregistré : ${erreur.message}`; }
       });
     }
 

@@ -55,10 +55,10 @@
 /* --- Lignes : armes, sorts, objets, compétences --------------------------------------- */
 .ligne { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 6px 14px; border: 0; border-top: 1px solid var(--bord-clair); border-radius: 0; background: var(--panneau); color: var(--encre); font: inherit; text-align: left; }
 .ligne { flex-wrap: wrap; align-content: center; gap: 0 12px; padding-block: 9px; }
-.ligne-picto { width: 30px; height: 30px; color: var(--titre); } .ligne.trop-cher .ligne-picto { color: var(--encre-douce); }
 /* Ce que fait le sort, l'attaque ou l'objet, lisible sans rien ouvrir ; la suite est dans la feuille. */
-.ligne-description { display: -webkit-box; flex: 1 0 100%; overflow: hidden; padding: 3px 0 2px 42px; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 16px; line-height: 1.35; white-space: pre-line; }
+.ligne-description { display: -webkit-box; flex: 1 0 100%; overflow: hidden; padding: 3px 0 2px; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 16px; line-height: 1.35; white-space: pre-line; }
 .ligne-description.entiere { display: block; }
+@media (max-width: 1023px) { .sort .ligne-description { display: none; } }   /* au toucher, dans la feuille */
 .ligne-nom small.ligne-effet { color: var(--encre); font-weight: 650; }
 .ligne-nom { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .ligne-nom b { display: block; font-size: 19px; font-weight: 700; line-height: 1.2; }
@@ -69,8 +69,14 @@
 .ligne.trop-cher { background: none; }
 .ligne.trop-cher b, .ligne.trop-cher .cout { color: var(--encre-douce); }
 .page-jeu .sort-actions { margin: 0; padding: 0 14px 10px; background: var(--panneau); }
-div.objet { min-height: 50px; padding-right: 0; padding-left: 0; background: none; }
+div.objet, .objet > summary { min-height: 50px; padding-right: 0; padding-left: 0; background: none; }
 .retirer-objet { display: grid; flex: none; place-items: center; width: 44px; min-height: 40px; padding: 0; border-color: transparent; background: none; color: var(--encre-douce); }
+details.objet > summary { cursor: pointer; list-style: none; } .objet > summary::-webkit-details-marker { display: none; }
+.objet > summary .ligne-nom::after { content: 'Voir la description'; color: var(--encre-douce); font-size: 16px; text-decoration: underline; text-underline-offset: 3px; } .objet[open] > summary .ligne-nom::after { content: none; }
+.texte-ferme > summary { min-height: 44px; padding: 8px 0; color: var(--encre-douce); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.modifier-objet { flex: none; min-height: 40px; padding: 0 14px; font-size: 16px; }
+.objet-form { display: grid; gap: 12px; margin-top: 12px; } .objet-form label { display: grid; gap: 4px; font-weight: 600; } .objet-form input:not([type="checkbox"]) { min-height: 48px; font-size: 18px; }
+.objet-form .objet-coche { display: flex; align-items: center; gap: 12px; min-height: 44px; } .objet-coche input { width: 26px; height: 26px; } .objet-form [type="submit"] { min-height: 52px; font-size: 18px; }
 .sac-ajout { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 8px; margin: 8px 0 12px; } .sac-ajout input { min-height: 50px; font-size: 18px; }
 .sac-ajout button { display: grid; place-items: center; min-height: 50px; padding: 0; font-size: 20px; }
 .objet p, .texte-libre { margin: 0; padding: 0 0 12px; white-space: pre-line; }
@@ -85,7 +91,6 @@ div.objet { min-height: 50px; padding-right: 0; padding-left: 0; background: non
 /* --- Personnage ----------------------------------------------------------------------------- */
 .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .stats-grid .stat-chip { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 4px 10px; border: 1px solid var(--bord-clair); border-radius: 0; background: var(--panneau); font-size: 17px; }
-.stats-grid .avec-picto { gap: .3em; } .stats-grid .picto { color: var(--titre); }
 .stats-grid .stat-chip strong { font: 700 25px/1.2 var(--police-titre); }
 .jeu-armure { display: flex; align-items: center; gap: 22px; padding: 14px 20px; border: 1px solid var(--bord-clair); background: var(--panneau); }
 .jeu-armure .armure-dessin { height: 140px; }

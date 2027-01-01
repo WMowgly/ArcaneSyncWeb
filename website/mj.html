@@ -489,12 +489,12 @@
           const armure = ArcaneArmures.etat(joueur.armure);
 
           card.innerHTML = `
-            <h3 class="avec-picto">${ArcaneOutils.picto('personnage')}${escapeHtml(joueur.nom)}</h3>
+            <h3>${escapeHtml(joueur.nom)}</h3>
             <!-- Compteurs : compteur.js ; les envois sont dans mj-table.js. -->
             ${compteur('hp', Number(joueur.bonus_vie) || 0)}${compteur('mana')}
 
-            <p class="avec-picto">${ArcaneOutils.picto('intox')}Intoxication : ${escapeHtml(joueur.intox ?? 0)}${Number(joueur?.stats?.constitution) > 0 ? ` sur ${escapeHtml(joueur.stats.constitution)}` : ''}.</p>
-            <p class="avec-picto">${ArcaneOutils.picto('armure')}<span>Armure ${escapeHtml(ArcaneArmures.libelle(joueur.armure))}${armure.categorie === 'aucune' ? '' : ` : <span class="ton-${armure.ton}">${escapeHtml(armure.nom.toLowerCase())}${armure.usure ? `, ${armure.reste}/${armure.taille}` : ''}</span>`}</span></p>
+            <p>Intoxication : ${escapeHtml(joueur.intox ?? 0)}${Number(joueur?.stats?.constitution) > 0 ? ` sur ${escapeHtml(joueur.stats.constitution)}` : ''}.</p>
+            <p><span>Armure ${escapeHtml(ArcaneArmures.libelle(joueur.armure))}${armure.categorie === 'aucune' ? '' : ` : <span class="ton-${armure.ton}">${escapeHtml(armure.nom.toLowerCase())}${armure.usure ? `, ${armure.reste}/${armure.taille}` : ''}</span>`}</span></p>
 
             <details class="gm-personal-notes">
               <summary>Notes personnelles de ${escapeHtml(joueur.nom)}</summary>
@@ -1491,7 +1491,7 @@
         if(isDead)c.classList.add('dead');
 
         c.innerHTML=`<div class="active-mob-head">
-            <h4 class="avec-picto">${ArcaneOutils.picto(isDead?'mort':'creature')}${escapeHtml(m.nom)}</h4>
+            <h4 class="avec-picto">${isDead?ArcaneOutils.picto('mort'):''}${escapeHtml(m.nom)}</h4>
             <span class="mob-status ${isDead?'dead':''}">${statusText}</span>
           </div>
           ${isDead&&m.rencontre&&titres.get(m.rencontre.deploiement)?`<p class="active-mob-origine">${escapeHtml(titres.get(m.rencontre.deploiement))}</p>`:''}
