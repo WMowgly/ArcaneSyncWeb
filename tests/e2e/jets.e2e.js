@@ -2,6 +2,7 @@
 // groupe : Interface de Jeu du joueur, puis page MJ.
 module.exports = {
   nom: 'Jets de dés, mana et stress',
+  jets: true,
   async executer({ page, verifier, api, definirCodeMj, joueur, session }) {
     const mj = await definirCodeMj();
     const ID = joueur.id;
@@ -46,7 +47,6 @@ module.exports = {
     // --- Sort raté : la moitié du mana ------------------------------------------------------------------
     const cout = await page.evaluer("Number((document.querySelector('#sorts-contenu [data-action=\"sort\"]').textContent.match(/\\d+/) || [0])[0])");
     verifier(cout > 0, `joueur : le bouton du sort annonce son coût (${cout} mana)`);
-    await page.evaluer("document.querySelector('#sorts-contenu details.sort').open = true");
     await page.capture('jet-sorts.png', '#sorts-panel');
     await clic('#sorts-contenu [data-action="sort"]');
     await page.evaluer(`(() => { const c = document.querySelector('${fenetre} [data-j="utiliser"]'); c.checked = true; c.dispatchEvent(new Event('input', { bubbles: true })); })()`);
@@ -54,13 +54,13 @@ module.exports = {
     await poser('de1', 95); await poser('de2', 80);
     await page.capture('jet-sort-fenetre.png');
     await clic(`${fenetre} [data-j="valider"]`);
-    verifier(await contient(`${fenetre} .jet-bilan`, 'Échec') && await page.attendre(`document.getElementById('player_mana_current').value === '${50 - cout / 2}'`, 20),
+    verifier(await contient(`${fenetre} .jet-bilan`, 'Échec') && await page.attendre(`document.querySelector('[data-ressource="mana"] .ressource-texte').textContent === '${50 - cout / 2} / 50'`, 20),
       'joueur : sort raté, la moitié du mana est dépensée');
     await clic(`${fenetre} [data-j="fermer"]`);
 
     // --- Stress (réglé par le MJ), en direct ------------------------------------------------------------------
     await api('PUT', '/api/stress', { niveau: 3 }, mj);
-    verifier(await contient('#etat-table', 'Pression') && await page.attendre("document.getElementById('player_hp').value === '27' && document.getElementById('player_hp_current').value === '27'", 20),
+    verifier(await contient('#etat-table', 'Pression') && await page.attendre("document.querySelector('.ressource-texte').textContent === '27 / 27'", 20),
       'joueur : en Pression, 27 PV au plus, en direct');
     await clic('[data-jet-stat="force"]');
     verifier(await contient(`${fenetre} .jet-seuil`, '45 ou moins'), 'joueur : le stress retire 15 au seuil');
@@ -68,9 +68,9 @@ module.exports = {
     await page.capture('jeu-stress.png');
 
     // --- Agonie ----------------------------------------------------------------------------------------------
-    verifier(await page.evaluer("document.getElementById('bouton-agonie').hidden"), 'joueur : pas de dé d\'agonie avec des PV');
+    verifier(await page.evaluer("document.getElementById('jeu-survie').hidden"), 'joueur : pas de dé d\'agonie avec des PV');
     await maj({ hp: { current: 0 } });
-    verifier(await page.attendre("!document.getElementById('bouton-agonie').hidden", 20), 'joueur : le dé d\'agonie apparaît à 0 PV');
+    verifier(await page.attendre("!document.getElementById('jeu-survie').hidden", 20), 'joueur : le dé d\'agonie apparaît à 0 PV');
     await clic('#bouton-agonie');
     await poser('de1', 97);
     await clic(`${fenetre} [data-j="valider"]`);

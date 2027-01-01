@@ -1,0 +1,95 @@
+// V2.8 — Une séance à la table, avec l'application telle que livrée (ni carte, ni
+// jets) : télé, téléphone du joueur et combat du MJ, sans ordre du tour.
+module.exports = {
+  nom: 'À la table : télé, téléphone, combat du MJ, campement',
+  sansCarte: true,
+  async executer({ page, verifier, api, definirCodeMj, joueur, session }) {
+    const mj = await definirCodeMj();
+    const ID = joueur.id;
+    await api('PUT', '/api/stress', { niveau: 0 }, mj);
+    await api('POST', '/api/combat/terminer', {}, mj);
+    await api('POST', '/api/session/player', { id: ID, nouvellesDonnees: {
+      stats: { ...joueur.stats, magie: 60 }, hp: { max: 30, current: 30 }, mana: { max: 50, current: 50 },
+      spells: [{ nom: 'Boule de feu', degats: '', niveau: '2' }],
+      armure: { type: 'Armure moyenne', resistance: '1d2 + 1', durabilite: { max: 12, current: 12 } }
+    } }, mj);
+    const ogre = (await api('POST', '/api/mobs', { nom: 'Ogre secret', hp: { max: 47, current: 47 } }, mj)).donnees.mob;
+    await api('POST', '/api/mobs', { nom: 'Loup gris', hp: { max: 10, current: 10 } }, mj);
+    const clic = selecteur => page.evaluer(`document.querySelector(${JSON.stringify(selecteur)}).click()`);
+    const compte = n => page.attendre(`!document.getElementById('tele-adversaires').hidden && document.querySelector('#tele-adversaires b').textContent === '${n}'`, 30);
+    const colonne = `.tele-joueur[data-id="${ID}"]`;
+
+    // --- Télé ------------------------------------------------------------------------------------
+    await page.largeur(1920);
+    await page.ouvrir('tele.html');
+    verifier(await compte(2), 'télé : deux adversaires debout');
+    const visible = await page.evaluer('document.body.innerText');
+    verifier(!/Ogre secret|Loup gris|\b47\b/.test(visible), 'télé : ni nom ni PV des adversaires');
+    verifier(!JSON.stringify((await api('GET', '/api/tele')).donnees).includes('Ogre secret'), 'télé : le serveur ne les envoie pas non plus');
+    verifier(!/round|ordre du tour/i.test(visible), 'télé : pas d\'ordre du tour');
+    await api('POST', '/api/session/player', { id: ID, nouvellesDonnees: { hp: { current: 5 } } });
+    verifier(await page.attendre(`document.querySelector('${colonne} .tele-pv').textContent === '5' && document.querySelector('${colonne} .tele-etat').textContent === 'Mal en point'`, 20),
+      'télé : PV du joueur et état de santé en direct');
+    await page.capture('table-tele.png');
+
+    // --- Téléphone : un sort, réussi ou raté avec de vrais dés -----------------------------------
+    await page.largeur(390);
+    await page.ouvrir(`interface_jeu.html?PlayerId=${encodeURIComponent(ID)}`);
+    await page.attendre("!!document.querySelector('[data-groupe=\"sorts\"] .sort')", 30);
+    verifier(await page.evaluer("document.getElementById('jets-panel').offsetParent === null && !document.querySelector('[data-action]')"), 'téléphone : aucun jet dans l\'application');
+    await clic('[data-groupe="sorts"] .sort');
+    const cout = await page.evaluer("Number(document.querySelector('[data-issue=\"1\"]').textContent.match(/\\d+/)[0])");
+    await page.capture('table-sort.png');
+    await clic('[data-issue="0"]');
+    await page.attendre("!document.getElementById('feuille-sort').open", 20);
+    verifier(session(ID).mana.current === 50 - Math.floor(cout / 2), `téléphone : sort raté, la moitié du mana (${cout})`);
+    await clic('[data-groupe="sorts"] .sort');
+    await clic('[data-issue="1"]');
+    await page.attendre("!document.getElementById('feuille-sort').open", 20);
+    verifier(session(ID).mana.current === 50 - Math.floor(cout / 2) - cout, 'téléphone : sort réussi, tout le mana');
+    await api('POST', '/api/session/player', { id: ID, nouvellesDonnees: { hp: { current: 0 } } }, mj);
+    verifier(await page.attendre("!document.getElementById('jeu-survie').hidden", 20), 'téléphone : à 0 PV, les cases d\'agonie apparaissent');
+
+    // --- MJ : le combat se mène sans jamais toucher à l'ordre du tour ------------------------------
+    await page.largeur(1500);
+    await page.ouvrir('mj.html');
+    const rang = `.rang[data-cle="mob:${ogre.id}"]`;
+    verifier(await page.attendre(`!!document.querySelector('${rang}')`, 30), 'MJ : les adversaires sont dans le combat');
+    verifier(await page.evaluer("!document.getElementById('combat-ordre').checked && document.getElementById('initiative-management').hidden && document.getElementById('combat-suivant').hidden"),
+      'MJ : ordre du tour éteint par défaut, rien ne le réclame');
+    const pvOgre = async () => (await api('GET', '/api/mobs', null, mj)).donnees.find(m => m.id === ogre.id)?.hp.current;
+    await page.evaluer(`(() => { const c = document.querySelector('${rang} input'); c.value = '12'; c.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await clic(`${rang} [data-sens="-1"]`);
+    await page.attendre('false', 4);
+    verifier(await pvOgre() === 35, 'MJ : 12 dégâts retirés');
+    for (let i = 0; i < 4; i++) { await clic(`#combat-armures [data-id="${ID}"] [data-armure="coup"]`); await page.attendre('false', 3); }
+    verifier(await page.evaluer(`!document.querySelector('#combat-armures [data-id="${ID}"] [data-armure="coup"]') && !!document.querySelector('#combat-armures [data-id="${ID}"] [data-armure="suivant"]')`),
+      'MJ : au 4e coup, l\'armure moyenne est endommagée ; la suite se règle à la main');
+    await page.capture('table-mj.png');
+
+    await clic(`${rang} [data-reserve="1"]`);
+    await page.attendre("!!document.querySelector('.combat-reserve')", 20);
+    await page.ouvrir('tele.html');
+    verifier(await compte(1), 'télé : une créature en réserve ne compte plus');
+
+    // --- Campement et rideau, choisis par le MJ ------------------------------------------------------
+    await page.ouvrir('mj.html');
+    await page.attendre("!!document.querySelector('#tele-vues [data-vue=\"campement\"]')", 20);
+    await clic('#tele-vues [data-vue="campement"]');
+    await page.attendre('false', 4);
+    await page.ouvrir('tele.html');
+    verifier(await page.attendre("document.getElementById('tele-corps').classList.contains('tele-campement')", 20), 'télé : vue Campement');
+    await page.capture('table-campement.png');
+    await api('PUT', '/api/tele', { vue: 'rideau', message: 'On reprend dans dix minutes' }, mj);
+    verifier(await page.attendre("!document.getElementById('tele-rideau').hidden && document.getElementById('tele-message').textContent.includes('dix minutes')", 20), 'télé : rideau et message');
+
+    // --- Fin du combat ---------------------------------------------------------------------------------
+    await api('PUT', '/api/tele', { vue: 'joueurs' }, mj);
+    await page.ouvrir('mj.html');
+    await page.attendre("document.querySelectorAll('.rang').length > 0", 30);
+    await clic('#combat-terminer');
+    await page.attendre('false', 4);
+    verifier((await api('GET', '/api/tele')).donnees.adversaires === 0, 'MJ : « Terminer le combat » vide le compteur de la télé');
+    verifier(await pvOgre() === 35, 'MJ : les créatures vivantes restent en réserve');
+  }
+};

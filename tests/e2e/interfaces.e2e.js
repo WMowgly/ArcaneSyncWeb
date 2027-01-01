@@ -159,9 +159,9 @@ module.exports = {
 
     // --- Police lisible ----------------------------------------------------------------------------
     await page.ouvrir(`interface_jeu.html?PlayerId=${PLAYER}`);
-    await page.attendre("document.getElementById('player_hp').value !== ''");
+    await page.attendre("/\\d/.test(document.querySelector('.ressource-texte').textContent)");
     const polices = await page.evaluer(`(() => { const p = e => getComputedStyle(e).fontFamily;
-      return { texte: p(document.querySelector('.section label')), titre: p(document.querySelector('h1')) }; })()`);
+      return { texte: p(document.querySelector('.jeu-valeurs label')), titre: p(document.querySelector('h1')) }; })()`);
     verifier(/Crimson Pro/.test(polices.texte) && /Cinzel/.test(polices.titre), 'police : texte en Crimson Pro, titres en Cinzel (livre des règles)');
 
     // V2.3 : la police des titres est servie par le serveur de la partie,

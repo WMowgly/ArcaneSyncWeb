@@ -43,14 +43,16 @@ module.exports = {
     await page.ouvrir(`interface_jeu.html?PlayerId=${PLAYER}`);
     verifier(await page.attendre(`document.getElementById('sorts-contenu').textContent.includes(${JSON.stringify(nouveauNom)})`, 30),
       'Interface de Jeu : le sort affiche son nouveau nom');
-    const texte = await page.evaluer("document.getElementById('sorts-contenu').textContent");
+    const feuille = nom => page.evaluer(`(() => { [...document.querySelectorAll('#sorts-contenu .sort')].find(s => s.textContent.includes(${JSON.stringify(nom)})).click(); return document.getElementById('sort-contenu').textContent; })()`);
+    const texte = await feuille(nouveauNom);
     verifier(texte.includes(sort.description.slice(0, 30)), 'Interface de Jeu : la description de la référence est retrouvée');
 
     // Anciennes fiches sans identifiant : toujours retrouvées par le nom.
     const ancien = reference.sorts.find(s => s.id !== sort.id && s.niveau >= 1 && s.description && s.ecole !== 'imposition');
     await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: { spells: [{ nom: ancien.nom, degats: '', niveau: 1 }] } }, mj);
     await page.ouvrir(`interface_jeu.html?PlayerId=${PLAYER}`);
-    verifier(await page.attendre(`document.getElementById('sorts-contenu').textContent.includes(${JSON.stringify(ancien.description.slice(0, 30))})`, 30),
+    await page.attendre(`document.getElementById('sorts-contenu').textContent.includes(${JSON.stringify(ancien.nom)})`, 30);
+    verifier((await feuille(ancien.nom)).includes(ancien.description.slice(0, 30)),
       'ancienne entrée sans identifiant : retrouvée par son nom');
   }
 };

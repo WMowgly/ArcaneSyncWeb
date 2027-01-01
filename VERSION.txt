@@ -33,6 +33,9 @@ L'interface reprend le style du livre des règles. Sous Windows, le site se
 lance en double-cliquant sur « Lancer ArcaneSync.bat ».
 La carte, le tableau blanc et l'Écran sont retirés de l'interface pour le
 moment ; fonctions.js permet de les remettre.
+La télé (tele.html) montre le groupe et le campement, chaque joueur a sa
+fiche sur son téléphone, le MJ mène le combat sur un seul écran. Les dés se
+lancent à la table : les jets dans l'application sont retirés eux aussi.
 
 Versions depuis la V2.1 (détail dans ARCANESYNC_MODIFICATION_LOG.txt) :
 V2.2 — Sécurité, Intoxication, Interface de Jeu sur PC

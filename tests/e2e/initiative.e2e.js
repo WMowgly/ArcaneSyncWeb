@@ -30,6 +30,7 @@ module.exports = {
 
     // --- Préparation côté MJ ---------------------------------------------------------
     await page.ouvrir('mj.html');
+    await page.ouvrirOrdre();
     await page.attendre("document.querySelectorAll('#initiative-preparation-liste tr[data-kind]').length > 0", 40);
     const lignes = await page.evaluer("document.querySelectorAll('#initiative-preparation-liste tr[data-kind]').length");
     const vivants = (await api('GET', '/api/mobs', null, mj)).donnees.filter(m => (Number(m.hp?.current) || 0) > 0).length;
@@ -88,6 +89,7 @@ module.exports = {
 
     // --- Pendant le combat : ordre changé à la main ---------------------------------------------
     await page.ouvrir('mj.html');
+    await page.ouvrirOrdre();
     await page.attendre("document.querySelectorAll('#initiative-ordre li').length > 1", 30);
     const avant = ordreServeur();
     const joue = courantServeur();
@@ -118,6 +120,7 @@ module.exports = {
 
     // --- Combat lancé dans l'ordre manuel de la préparation -------------------------------------
     await page.ouvrir('mj.html');
+    await page.ouvrirOrdre();
     await page.attendre("document.querySelectorAll('#initiative-preparation-liste tr[data-kind]').length > 1", 40);
     await glisser('#initiative-preparation-liste tr[data-kind]', 1, 0);
     const manuel = await nomsPreparation();

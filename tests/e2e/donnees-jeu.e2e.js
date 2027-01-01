@@ -48,12 +48,13 @@ module.exports = {
         { nom: 'Khtoular', refId: 'draconique-khtoular', niveau: 1 }
       ] } }, mj)).statut < 300, 'jeu : métamorphose et rune sur la fiche');
     await page.ouvrir(`interface_jeu.html?PlayerId=${joueur.id}`);
-    verifier(await page.attendre(`(() => { const t = [...document.querySelectorAll('#sorts-contenu details.sort')].map(d => d.textContent);
+    verifier(await page.attendre(`(() => { const t = [...document.querySelectorAll('#sorts-contenu .sort')].map(d => d.textContent);
       const forme = t.find(x => x.includes('Requin des récifs')) || '', rune = t.find(x => x.includes('Khtoular')) || '';
-      return forme.includes('Lancer (30 mana)') && forme.includes('PV bonus : 40') && rune.includes('Lancer (30 mana)') && !rune.includes('Niv.'); })()`, 30),
-      'jeu : coût du palier et de la rune, caractéristiques de la forme');
-    await page.evaluer("document.querySelectorAll('#sorts-contenu details.sort').forEach(d => { d.open = true; })");
-    await page.capture('jeu-metamorphose.png', '#sorts-panel');
+      return forme.includes('30 mana') && rune.includes('30 mana'); })()`, 30),
+      'jeu : coût du palier et de la rune');
+    await page.evaluer("[...document.querySelectorAll('#sorts-contenu .sort')].find(d => d.textContent.includes('Requin des récifs')).click()");
+    verifier(await page.evaluer("document.getElementById('feuille-sort').open && document.getElementById('sort-contenu').textContent.includes('PV bonus : 40')"), 'jeu : caractéristiques de la forme dans la feuille du sort');
+    await page.capture('jeu-metamorphose.png', '#feuille-sort');
     const jet = (await api('POST', '/api/jets', { type: 'sort', playerId: joueur.id, stat: 'magie', sansJet: true,
       sort: { genre: 'sort', nom: 'Métamorphose : Requin des récifs', refId: 'forme-requin-des-recifs' } })).donnees.jet;
     verifier(jet?.mana?.depense === 30 && jet.formule === '2d10 + 10', 'jeu : la métamorphose dépense 30 mana');

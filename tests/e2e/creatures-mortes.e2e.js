@@ -76,19 +76,19 @@ module.exports = {
     const attendusMj = liste => liste.map(m => m.id).sort().join();
     verifier(await page.attendre(`!!document.querySelector('${blocMortes}')`, 30)
       && await page.evaluer(`${cartes(blocMortes)} === '${attendusMj(mortesPartie)}' && document.querySelector('${blocMortes}').open === false`),
-    `page MJ : bloc « 💀 Mortes » replié par défaut, avec toutes les mortes (${mortesPartie.length})`);
+    `page MJ : bloc « Mortes » replié par défaut, avec toutes les mortes (${mortesPartie.length})`);
     const blocRenc = `#active-mobs-list details.mobs-rencontre[data-deploiement="${deploiement}"]`;
     verifier(await page.evaluer(`${cartes(blocRenc)} === '${attendusMj(orquesVivants)}'`), 'page MJ : le bloc de la rencontre ne garde que ses vivantes');
     verifier(await page.evaluer(`document.querySelector('${blocRenc} .mobs-rencontre-compte').textContent.includes('1 morte')`),
       'page MJ : le bloc indique sa créature tombée');
-    verifier(await page.evaluer(`document.querySelector('${blocMortes} .active-mob-card[data-id="${orqueTombe.id}"] .active-mob-origine')?.textContent.trim() === '⚔️ Raid orque'`),
+    verifier(await page.evaluer(`document.querySelector('${blocMortes} .active-mob-card[data-id="${orqueTombe.id}"] .active-mob-origine')?.textContent.trim() === 'Raid orque'`),
       'page MJ : une morte rappelle sa rencontre');
 
     // Cacher / Montrer la rencontre : carte active ET tableau blanc.
     const boutonVisibilite = `document.querySelector('${blocRenc} [data-rencontre-act="visibilite"]')`;
     const etatsVisibilite = () => orquesVivants.map(m =>
       `${lireJson('maps.json').maps[mapId].tokens[`mob:${m.id}`]?.visibleToPlayers}/${lireJson('session.json').scene.tokens[`mob:${m.id}`]?.visibleToPlayers}`).join(' ');
-    verifier(await page.attendre(`${boutonVisibilite}?.textContent.includes('Cacher')`, 20), 'page MJ : bouton « 🙈 Cacher » sur le bloc de rencontre');
+    verifier(await page.attendre(`${boutonVisibilite}?.textContent.includes('Cacher')`, 20), 'page MJ : bouton « Cacher » sur le bloc de rencontre');
     await page.evaluer(`${boutonVisibilite}.click()`);
     verifier(await page.attendre(`${boutonVisibilite}?.textContent.includes('Montrer')`, 20) && etatsVisibilite() === 'false/false false/false',
       `page MJ : « Cacher » cache la rencontre sur la carte et le tableau (${etatsVisibilite()})`);

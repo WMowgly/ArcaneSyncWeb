@@ -14,23 +14,29 @@ module.exports = {
     // --- Interface de jeu à 390 px --------------------------------------------------------
     await page.largeur(390);
     await page.ouvrir(`interface_jeu.html?PlayerId=${PLAYER}`);
-    await page.attendre(`document.getElementById('player_hp_current').value === '${max - 5}'`, 40);
+    await page.attendre(`document.querySelector('[data-ressource="hp"] .ressource-texte').textContent === '${max - 5} / ${max}'`, 40);
     verifier(await page.evaluer('document.documentElement.scrollWidth <= window.innerWidth'), 'téléphone : aucun défilement horizontal');
-    const hauteurBouton = await page.evaluer(`document.querySelector('[data-ressource="hp"] [data-delta="-1"]').getBoundingClientRect().height`);
-    verifier(hauteurBouton >= 44, `téléphone : boutons PV assez grands pour le doigt (${Math.round(hauteurBouton)} px)`);
     verifier(await page.evaluer(`document.querySelector('[data-ressource="hp"] .ressource-texte').textContent === '${max - 5} / ${max}'`),
       'téléphone : jauge PV à jour');
 
-    // Trois appuis rapides : un seul envoi, la bonne valeur au bout.
-    await page.cliquer('[data-ressource="hp"] [data-delta="-1"]');
-    await page.cliquer('[data-ressource="hp"] [data-delta="-1"]');
-    await page.cliquer('[data-ressource="hp"] [data-delta="1"]');
+    // Pavé : le nombre, puis perdre ou gagner.
+    const pave = async (touches, fin) => {
+      await page.cliquer('[data-ressource="hp"]');
+      for (const t of touches) await page.cliquer(`#clavier [data-touche="${t}"]`);
+      if (fin) await page.cliquer(`#clavier [data-sens="${fin}"]`);
+    };
+    await page.cliquer('[data-ressource="hp"]');
+    const hauteurTouche = await page.evaluer(`document.querySelector('#clavier [data-touche="1"]').getBoundingClientRect().height`);
+    verifier(hauteurTouche >= 44, `téléphone : touches assez grandes pour le doigt (${Math.round(hauteurTouche)} px)`);
+    await page.capture('joueur-mobile-pave.png');
+    await page.evaluer("document.getElementById('clavier').close()");
+    await pave(['1'], '-1');
     verifier(await page.attendre("document.getElementById('etat-enregistrement').textContent.includes('Enregistré')", 30),
       'téléphone : enregistrement immédiat confirmé');
-    verifier(await lirePv() === max - 6, 'téléphone : −1, −1, +1 enregistrés dans la partie');
-    await page.cliquer('[data-ressource="hp"] [data-max]');
+    verifier(await lirePv() === max - 6, 'téléphone : 1 PV perdu, enregistré dans la partie');
+    await pave(['max'], '1');
     await page.attendre('false', 5);
-    verifier(await lirePv() === max, 'téléphone : « Max » remet les PV au maximum');
+    verifier(await lirePv() === max, 'téléphone : « Max » puis « Gagner » remet les PV au maximum');
     verifier(await page.evaluer("document.getElementById('notification-jeu').hidden"),
       'notification : aucune pour un changement fait par le joueur lui-même');
 
@@ -42,35 +48,20 @@ module.exports = {
     await page.capture('joueur-mobile-haut.png');
     await page.capture('joueur-mobile-sorts.png', '#sorts-panel');
 
-    // Statistiques : sous les sorts sur téléphone, en colonne à droite sur PC.
-    const dispositionStats = `(() => {
-      const stats = document.querySelector('.player-stats-section').getBoundingClientRect();
-      const sorts = document.getElementById('sorts-panel').getBoundingClientRect();
-      const identite = document.querySelector('.identite').getBoundingClientRect();
-      const puces = [...document.querySelectorAll('#player-stats .stat-chip')].map(p => p.getBoundingClientRect());
-      return {
-        sousLesSorts: stats.top >= sorts.bottom,
-        aDroite: stats.left >= sorts.right && stats.left >= identite.right,
-        enHautDeLaCarte: Math.abs(stats.top - document.querySelector('.legende-champs').getBoundingClientRect().top) < 20,
-        colonnes: new Set(puces.map(p => Math.round(p.left))).size,
-        puces: puces.length
-      };
-    })()`;
-    // Intoxication : « x / Constitution », comme la durabilité.
+    // Un onglet à la fois sur téléphone, trois colonnes sur PC.
+    const colonnes = "[...document.querySelectorAll('.jeu-onglet')].filter(o => o.offsetParent).map(o => o.dataset.onglet).join()";
+    verifier(await page.evaluer(colonnes) === 'jouer', 'téléphone : un seul onglet affiché');
+    await page.cliquer('[data-aller="personnage"]');
+    verifier(await page.evaluer(colonnes) === 'personnage' && await page.evaluer("document.querySelectorAll('#player-stats .stat-chip').length") === 8,
+      'téléphone : les huit caractéristiques dans l\'onglet Personnage');
     const constitution = Number(session(PLAYER).stats?.constitution) || 0;
-    verifier(await page.evaluer(`(() => { const max = document.getElementById('player_intox_max');
-        return max.readOnly && max.value === '${constitution > 0 ? constitution : ''}'
-          && !document.getElementById('player_intox').readOnly
-          && max.closest('.dual-input') === document.getElementById('player_intox').closest('.dual-input'); })()`),
+    verifier((await page.evaluer("document.getElementById('player_intox_max').textContent")).trim() === (constitution > 0 ? `/ ${constitution}` : ''),
       `jeu : intoxication affichée « x / Constitution » (${constitution})`);
-    let dispo = await page.evaluer(dispositionStats);
-    verifier(dispo.puces === 8 && dispo.sousLesSorts && !dispo.aDroite && dispo.colonnes === 2,
-      `téléphone : statistiques sous les sorts, sur deux colonnes (${JSON.stringify(dispo)})`);
+    await page.cliquer('[data-aller="jouer"]');
     await page.largeur(1500);
     await page.evaluer('window.scrollTo(0, 0)');
-    dispo = await page.evaluer(dispositionStats);
-    verifier(dispo.aDroite && dispo.enHautDeLaCarte && dispo.colonnes === 1,
-      `PC : statistiques en colonne à droite, en haut de la carte (${JSON.stringify(dispo)})`);
+    verifier(await page.evaluer(`(() => { const o = [...document.querySelectorAll('.jeu-onglet')].map(x => x.getBoundingClientRect());
+        return o.every((r, i) => r.width > 0 && (!i || r.left >= o[i - 1].right)); })()`), 'PC : trois colonnes côte à côte');
     verifier(await page.evaluer('document.documentElement.scrollWidth <= window.innerWidth'), 'PC : aucun défilement horizontal');
     await page.capture('joueur-pc.png');
     await page.largeur(390);
@@ -116,7 +107,7 @@ module.exports = {
     await page.capture('selection-mobile.png');
     await page.evaluer(`localStorage.setItem('arcanesync-code-mj', ${JSON.stringify(mj.code)})`);
     await page.ouvrir(`interface_jeu.html?PlayerId=${PLAYER}`);
-    await page.attendre(`document.getElementById('player_hp_current').value !== ''`, 40);
+    await page.attendre(`/\\d/.test(document.querySelector('[data-ressource="hp"] .ressource-texte').textContent)`, 40);
 
     // --- Notification : le MJ modifie les PV ------------------------------------------------
     await page.evaluer('window.scrollTo(0, 0)');
@@ -133,12 +124,13 @@ module.exports = {
     await api('POST', '/api/session/repos/long', {}, mj);
     verifier(await page.attendre("document.getElementById('notification-jeu').textContent.includes('Repos long')", 20),
       'notification : repos long signalé au joueur');
-    verifier(await page.attendre(`document.getElementById('player_hp_current').value === '${max}'`, 20), 'repos : PV remis au maximum en direct');
+    verifier(await page.attendre(`document.querySelector('[data-ressource="hp"] .ressource-texte').textContent === '${max} / ${max}'`, 20), 'repos : PV remis au maximum en direct');
 
     // --- Repos court depuis l'interface MJ ----------------------------------------------------------
     await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: { hp: { current: 1 } } }, mj);
     await page.largeur(1500);
     await page.ouvrir('mj.html');
+    await page.onglet('campement-management');
     await page.attendre("!!document.querySelector('[data-repos=\"court\"]')", 30);
     await page.evaluer("document.querySelector('[data-repos=\"court\"]').click()");
     verifier(await page.attendre("document.querySelectorAll('#repos-regles tr').length === 3 && document.querySelectorAll('#repos-joueurs input').length > 0", 30),
@@ -157,13 +149,13 @@ module.exports = {
       choisir('protection', 'aucun');
       document.querySelectorAll('#repos-joueurs input').forEach(c => { c.checked = c.value === ${JSON.stringify(PLAYER)}; });
     })()`);
-    await page.capture('repos-mj.png', '#players-management');
+    await page.capture('repos-mj.png', '#campement-management');
     await page.evaluer("document.getElementById('repos-appliquer').click()");
     verifier(await page.attendre("document.getElementById('repos-resultat').textContent.includes('PV 1 → 3')", 20), 'MJ : résultat du repos affiché');
     verifier(await lirePv() === 3, 'MJ : repos court appliqué selon la règle choisie');
     const regles = (await api('GET', '/api/session/repos', null, mj)).donnees.regles;
     verifier(regles.court.hp.mode === 'valeur' && regles.court.hp.valeur === 2, 'MJ : règle du repos court enregistrée pour la prochaine fois');
-    await page.capture('repos-mj-resultat.png', '#players-management');
+    await page.capture('repos-mj-resultat.png', '#campement-management');
 
     // --- Accueil : adresse et QR code ---------------------------------------------------------------------
     await page.largeur(390);

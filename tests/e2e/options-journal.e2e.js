@@ -52,14 +52,12 @@ module.exports = {
 
     // --- Page MJ : sommaire et sections repliables ----------------------------------------------
     await page.ouvrir('mj.html');
-    verifier(await page.attendre("document.querySelectorAll('.mj-sommaire a').length === 7", 20), 'page MJ : sommaire des sept sections');
-    await page.evaluer("document.querySelector('#players-management > h2').click()");
-    verifier(await page.evaluer("document.getElementById('players-management').classList.contains('repliee') && document.getElementById('joueurs-list').offsetParent === null"),
-      'page MJ : un clic sur le titre replie la section');
-    await page.ouvrir('mj.html');
-    verifier(await page.attendre("document.getElementById('players-management').classList.contains('repliee')", 20), 'page MJ : section repliée mémorisée');
+    verifier(await page.attendre("document.querySelectorAll('.mj-sommaire a').length === 8", 20), 'page MJ : huit onglets');
+    const visibles = "[...document.querySelectorAll('.mj-page > section.card')].filter(s => s.offsetParent).map(s => s.id).join()";
+    verifier(await page.evaluer(visibles) === 'combat-management', 'page MJ : ouverte sur le combat, une section à la fois');
     await page.evaluer("document.querySelector('.mj-sommaire a[href=\"#players-management\"]').click()");
-    verifier(await page.evaluer("!document.getElementById('players-management').classList.contains('repliee')"), 'page MJ : le sommaire rouvre la section visée');
+    verifier(await page.attendre(`${visibles} === 'players-management'`, 10), 'page MJ : un onglet montre sa section');
+    await page.evaluer("document.querySelector('.mj-sommaire a[href=\"#journal-management\"]').click()");
 
     // --- Journal de partie et annulation ----------------------------------------------------------
     const ogre = (await api('POST', '/api/mobs', { nom: 'Ogre du journal', hp: { max: 30, current: 30 } }, mj)).donnees.mob;
@@ -70,7 +68,7 @@ module.exports = {
     await page.evaluer(`${ligne}.querySelector('[data-annuler]').click()`);
     verifier(await page.attendre(`${ligne}?.classList.contains('annulee')`, 20)
       && (await api('GET', '/api/mobs', null, mj)).donnees.find(m => m.id === ogre.id).hp.current === 30,
-    'journal : « ↶ Annuler » rend les PV et barre la ligne');
+    'journal : « Annuler » rend les PV et barre la ligne');
 
     // --- Statuts à durée (fenêtre PV / PM de la carte) --------------------------------------------
     const loup = (await api('POST', `/api/maps/${encodeURIComponent(mapId)}/spawn-mob`, { mob: { nom: 'Loup', hp: { max: 8, current: 8 } }, x: 40, y: 5 }, mj)).donnees.mob;
@@ -87,7 +85,7 @@ module.exports = {
 
     // --- Interface de Jeu ------------------------------------------------------------------------
     await page.ouvrir(`interface_jeu.html?PlayerId=${encodeURIComponent(joueur.id)}`);
-    await page.attendre("document.getElementById('player_name')?.value !== ''", 30);
+    await page.attendre("/\\d/.test(document.querySelector('.ressource-texte').textContent)", 30);
     verifier(await page.evaluer("!document.getElementById('save-btn') && !document.getElementById('personal-notes-save')"),
       'jeu : plus de boutons « Sauvegarder » (enregistrement automatique)');
     await page.evaluer("(() => { const c = document.getElementById('personal-notes-input'); c.focus(); c.value = 'Note auto V2.7'; c.dispatchEvent(new Event('input')); })()");
@@ -95,13 +93,11 @@ module.exports = {
     const notes = (await api('GET', `/api/session/player/${encodeURIComponent(joueur.id)}/personal-notes?role=player&playerId=${encodeURIComponent(joueur.id)}`)).donnees;
     verifier(notes?.content === 'Note auto V2.7', `jeu : notes enregistrées toutes seules (${notes?.content})`);
     await page.largeur(390);
-    await page.evaluer('scrollTo(0, document.body.scrollHeight)');
-    verifier(await page.attendre("!document.getElementById('barre-ressources').hidden", 10)
-      && await page.evaluer("/\\d+ \\/ \\d+/.test(document.getElementById('barre-hp').textContent)"),
-    'jeu (téléphone) : en bas de page, la barre rappelle PV et mana');
+    await page.evaluer("document.querySelector('[data-aller=\"personnage\"]').click(); scrollTo(0, document.body.scrollHeight)");
+    await page.attendre('false', 2);
+    verifier(await page.evaluer("(() => { const r = document.querySelector('.jeu-rapide').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight / 3; })()"),
+      'jeu (téléphone) : PV et mana restent en haut, même en bas de page');
     await page.capture('jeu-barre-ressources.png');
-    await page.evaluer('scrollTo(0, 0)');
-    verifier(await page.attendre("document.getElementById('barre-ressources').hidden", 10), 'jeu (téléphone) : la barre disparaît quand PV et mana sont visibles');
     await page.largeur(1500);
 
     // --- Choix du personnage : « Supprimer » rangé dans ⋯ -----------------------------------------

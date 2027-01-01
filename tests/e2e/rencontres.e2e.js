@@ -138,6 +138,7 @@ module.exports = {
 
     // --- Page MJ : initiative pré-remplie dans la préparation --------------------------------------
     await page.ouvrir('mj.html');
+    await page.ouvrirOrdre();
     const ligne = id => `#initiative-preparation-liste tr[data-entity="${id}"] [data-a="valeur"]`;
     const gobelinDeploye = nouveaux.find(m => m.nom.startsWith('Gobelin'));
     const chefDeploye = nouveaux.find(m => m.nom.startsWith('Chef'));
@@ -148,14 +149,14 @@ module.exports = {
     // Mobs de la partie active : ceux de la rencontre sont regroupés dans un bloc nommé.
     const blocsMobs = `[...document.querySelectorAll('#active-mobs-list details.mobs-rencontre:not(.mobs-mortes)')].map(b =>
       b.querySelector('.mobs-rencontre-nom').textContent.trim() + '=' + [...b.querySelectorAll('.active-mob-card')].map(c => c.dataset.id).sort().join(',')).join('|')`;
-    verifier(await page.attendre(`${blocsMobs} === '⚔️ Embuscade du pont=${nouveaux.map(m => m.id).sort().join(',')}'`, 20),
-      `page MJ : mobs de la rencontre regroupés dans « ⚔️ Embuscade du pont » (${await page.evaluer(blocsMobs)})`);
+    verifier(await page.attendre(`${blocsMobs} === 'Embuscade du pont=${nouveaux.map(m => m.id).sort().join(',')}'`, 20),
+      `page MJ : mobs de la rencontre regroupés dans « Embuscade du pont » (${await page.evaluer(blocsMobs)})`);
     verifier(await page.evaluer(`!document.querySelector('#active-mobs-list > .mobs-grille .active-mob-card[data-id="${gobelinDeploye.id}"]')`),
       'page MJ : ils ne sont plus mêlés aux mobs isolés');
 
     // Initiative : étiquette de la rencontre sur ses créatures, pas sur les personnages.
     const etiquette = id => `document.querySelector('#initiative-preparation-liste tr[data-entity="${id}"] .etiquette-rencontre')?.textContent.trim()`;
-    verifier(await page.evaluer(`${etiquette(gobelinDeploye.id)} === '⚔️ Embuscade du pont'`), 'initiative (préparation) : étiquette « ⚔️ Embuscade du pont »');
+    verifier(await page.evaluer(`${etiquette(gobelinDeploye.id)} === 'Embuscade du pont'`), 'initiative (préparation) : étiquette « Embuscade du pont »');
     const premierJoueur = lireJson('data.json')[0];
     verifier(await page.evaluer(`${etiquette(premierJoueur.id)} === undefined`), 'initiative (préparation) : pas d\'étiquette sur un personnage');
 
@@ -176,7 +177,7 @@ module.exports = {
       { kind: 'mob', entityId: gobelinDeploye.id, nom: gobelinDeploye.nom, valeur: 13 }
     ] }, mj);
     verifier(await page.attendre(`[...document.querySelectorAll('#initiative-ordre li')].find(li => li.dataset.id === 'mob:${gobelinDeploye.id}')
-        ?.querySelector('.etiquette-rencontre')?.textContent.trim() === '⚔️ Embuscade du pont'`, 20),
+        ?.querySelector('.etiquette-rencontre')?.textContent.trim() === 'Embuscade du pont'`, 20),
     'initiative (combat) : étiquette de la rencontre dans l\'ordre de jeu');
     verifier(await page.evaluer(`!document.querySelector('#initiative-ordre li[data-id="player:${premierJoueur.id}"] .etiquette-rencontre')`),
       'initiative (combat) : pas d\'étiquette sur un personnage');

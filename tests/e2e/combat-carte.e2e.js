@@ -1,7 +1,7 @@
 // Combat (V2.6) : « Suivant » / « Précédent » depuis la carte MJ, et
 // « À vous de jouer » sur l'Interface de Jeu du joueur dont c'est le tour.
 module.exports = {
-  nom: 'Combat : barre de la carte MJ et « À vous de jouer »',
+  nom: 'Combat : barre de la carte MJ (l\'ordre du tour reste chez le MJ)',
   async executer({ page, verifier, api, definirCodeMj, lireJson }) {
     const mj = await definirCodeMj();
     const [premier, second] = lireJson('data.json');
@@ -33,39 +33,13 @@ module.exports = {
       verifier(await page.attendre(`window.ArcaneRendu.state.selectedId === 'player:${premier.id}'`, 10), 'carte MJ : un clic sur le nom sélectionne son pion');
     }
 
-    // --- Interface de Jeu : « À vous de jouer » ------------------------------------------------
+    // --- Interface de Jeu : l'ordre du tour reste chez le MJ -----------------------------------
     await page.ouvrir(`interface_jeu.html?PlayerId=${encodeURIComponent(second.id)}`);
-    await page.attendre("document.getElementById('player_name')?.value !== ''", 30);
-    await page.evaluer('window.__vibrations = []; navigator.vibrate = motif => { window.__vibrations.push(motif); return true; }');
-    const bandeau = "document.getElementById('votre-tour')";
-    verifier(await page.attendre(`${bandeau}.hidden === true`, 10), 'joueur : pas de bandeau quand ce n\'est pas son tour');
-    await api('POST', '/api/initiative/suivant', {}, mj);   // l'Ogre
-    await page.attendre('false', 3);
-    verifier(await page.evaluer(`${bandeau}.hidden === true && window.__vibrations.length === 0`), 'joueur : rien pendant le tour d\'une créature');
-    await api('POST', '/api/initiative/suivant', {}, mj);   // son tour
-    verifier(await page.attendre(`${bandeau}.hidden === false`, 20)
-      && await page.evaluer(`${bandeau}.textContent.includes('À vous de jouer') && document.getElementById('votre-tour-round').textContent === 'Round 1'`),
-    'joueur : bandeau « À vous de jouer ! » (Round 1) quand son tour commence');
-    verifier(await page.evaluer('window.__vibrations.length === 1 && document.title.startsWith("À vous !")'), 'joueur : une vibration, et le titre de l\'onglet le signale');
-    await page.capture('votre-tour.png');
-    // Une mise à jour de l'initiative pendant son tour ne revibre pas.
-    await api('POST', '/api/initiative/cacher', { id: `mob:${creature.id}` }, mj);
-    await page.attendre('false', 3);
-    verifier(await page.evaluer(`${bandeau}.hidden === false && window.__vibrations.length === 1`), 'joueur : pas de nouvelle vibration pendant son tour');
-    await api('POST', '/api/initiative/suivant', {}, mj);   // round 2 : le premier
-    verifier(await page.attendre(`${bandeau}.hidden === true`, 20) && await page.evaluer('!document.title.startsWith("À vous !")'),
-      'joueur : le bandeau disparaît quand son tour se termine');
-
-    // Une créature cachée qui joue ne révèle rien au joueur.
-    await api('POST', '/api/initiative/demarrer', { entrees: [
-      { kind: 'mob', entityId: tapi.id, nom: tapi.nom, valeur: 30, cache: true },
-      { kind: 'player', entityId: second.id, nom: second.nom, valeur: 10 }
-    ] }, mj);
-    await page.attendre('false', 3);
-    verifier(await page.evaluer(`${bandeau}.hidden === true && !document.body.innerHTML.includes('Ombre tapie')`), 'joueur : une créature cachée qui joue ne révèle rien');
+    await page.attendre(`document.getElementById('jeu-nom').textContent === ${JSON.stringify(second.nom)}`, 30);
     await api('POST', '/api/initiative/suivant', {}, mj);
-    verifier(await page.attendre(`${bandeau}.hidden === false`, 20), 'joueur : son tour après la créature cachée est bien signalé');
+    await api('POST', '/api/initiative/suivant', {}, mj);
+    await page.attendre('false', 3);
+    verifier(await page.evaluer("!/à vous de jouer|round/i.test(document.body.innerText)"), 'joueur : aucune trace de l\'ordre du tour');
     await api('POST', '/api/initiative/terminer', {}, mj);
-    verifier(await page.attendre(`${bandeau}.hidden === true`, 20), 'joueur : fin du combat, plus de bandeau');
   }
 };

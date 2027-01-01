@@ -97,8 +97,8 @@ module.exports = {
     verifier(await page.attendre(`window.ArcaneRendu.state.actifId === 'player:${second.id}'`, 20), 'Écran : « Suivant » saute la créature morte');
 
     await page.ouvrir('mj.html');
-    verifier(await page.attendre("[...document.querySelectorAll('#initiative-ordre li.hors-jeu')].some(li => li.textContent.includes('Squelette brisé') && li.textContent.includes('💀'))", 30),
-      'page MJ : la créature morte est barrée (💀) dans l\'ordre');
+    verifier(await page.attendre("[...document.querySelectorAll('#initiative-ordre li.hors-jeu')].some(li => li.textContent.includes('Squelette brisé') && li.textContent.includes('(mort)'))", 30),
+      'page MJ : la créature morte est barrée (mort) dans l\'ordre');
     await api('POST', '/api/initiative/terminer', {}, mj);
 
     // --- Confidentialité : une page non-MJ ne reçoit jamais la fiche d'une créature ---------------

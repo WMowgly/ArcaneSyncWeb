@@ -59,7 +59,7 @@ module.exports = {
 
     // Joueur : aucun code demandé.
     await page.ouvrir(`interface_jeu.html?PlayerId=${PLAYER}`);
-    await page.attendre("document.getElementById('player_hp').value !== ''");
+    await page.attendre("/\\d/.test(document.querySelector('.ressource-texte').textContent)");
     await page.evaluer(`document.querySelector('input[name="survie3"][value="echec"]').click()`);
     await page.attendre('false', 5);
     verifier(session(PLAYER).survie?.echec?.[2] === true, 'joueur sans code : jets de survie enregistrés');

@@ -56,7 +56,7 @@ module.exports = {
     await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: { hp: { current: max - 6 } } });
 
     verifier(await page.naviguerPar("setTimeout(() => document.getElementById('retour-jeu-btn').click(), 0)",
-      "location.pathname.endsWith('interface_jeu.html') && document.getElementById('player_hp').value !== ''"),
+      "location.pathname.endsWith('interface_jeu.html') && /\\d/.test(document.querySelector('.ressource-texte').textContent)"),
       'retour au jeu : Interface de Jeu ouverte');
     verifier(await page.evaluer('location.search') === `?PlayerId=${PLAYER}`, 'retour au jeu : URL courte');
 
@@ -75,7 +75,7 @@ module.exports = {
     verifier(await page.attendre(`document.getElementById('player_name').value === ${JSON.stringify(joueur.nom)} && document.getElementById('player_hp_current').value === '${max - 6}'`, 40),
       'fiche : un ancien lien ?Nom= ouvre toujours le bon personnage');
     await page.ouvrir(`interface_jeu.html?PlayerId=${PLAYER}`);
-    await page.attendre("document.getElementById('player_hp').value !== ''");
+    await page.attendre("/\\d/.test(document.querySelector('.ressource-texte').textContent)");
 
     // V2.7 : plus de bouton « Sauvegarder », chaque champ s'enregistre à la validation.
     await page.evaluer(`(() => { const champ = document.getElementById('player_vie_bonus');

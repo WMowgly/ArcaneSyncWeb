@@ -24,7 +24,7 @@ const scenarios = fs.readdirSync(__dirname)
 async function executer(fichier, navigateur) {
   const scenario = require(path.join(__dirname, fichier));
   const bac = outils.creerBac();
-  const serveur = await outils.demarrerServeur(bac, { sansCarte: scenario.sansCarte });
+  const serveur = await outils.demarrerServeur(bac, { sansCarte: scenario.sansCarte, jets: scenario.jets });
   const resultats = [];
   const lireJson = nom => JSON.parse(fs.readFileSync(path.join(bac, nom), 'utf8'));
 

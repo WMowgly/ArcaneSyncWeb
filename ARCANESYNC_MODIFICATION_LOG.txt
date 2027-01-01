@@ -5716,14 +5716,34 @@ CARTE, TABLEAU BLANC ET ÉCRAN RETIRÉS POUR LE MOMENT (fonctions.js)
     - Code et données conservés. Pour les remettre : CARTE_ET_TABLEAU à true
       dans fonctions.js, ou ARCANESYNC_CARTE=1 pour un seul lancement.
 
+À LA TABLE : TÉLÉ, TÉLÉPHONES, PAGE DU MJ
+    - tele.html : une colonne par joueur présent (PV, mana, armure, stats),
+      nombre d'adversaires debout sans nom ni PV, stress. Vues Campement et
+      Rideau, choisies par le MJ.
+    - Interface de Jeu pour téléphone : PV et mana toujours en haut, pavé de
+      saisie, onglets Jouer, Personnage, Sac et notes ; trois colonnes sur PC.
+      Un sort se déclare réussi (tout le mana) ou raté (la moitié).
+    - Page MJ par onglets ; combat sur un seul écran : PV et mana, stress,
+      armures, seuils, journal. L'ordre du tour est une option, éteinte par
+      défaut, visible du MJ seul. Créatures en réserve : pas comptées.
+      « Terminer le combat » retire les mortes et met les autres en réserve.
+    - Usure des armures : 1er dommage au 4e coup (moyenne) ou au 7e (lourde),
+      puis stades réglés par le MJ.
+    - Campement : confiance, améliorations, prochain réveil. Le repos long
+      remet l'intoxication à 0 et donne les PV bonus du camp.
+
+JETS DE DÉS RETIRÉS POUR LE MOMENT (fonctions.js)
+    - Les dés se lancent à la table. Code conservé : JETS_DE_DES à true dans
+      fonctions.js, ou ARCANESYNC_JETS=1 pour un seul lancement.
+
 DONNÉES DE LA PARTIE (session.json)
     - Nouveaux champs : jets (100 derniers), jetons, stress. Une partie
       antérieure s'ouvre sans conversion.
 
 VALIDATION
-- npm test : 24 suites                                         : PASS
-- npm run test:e2e : 24 scénarios / 435 contrôles              : PASS
-    Nouveaux : tests/jets.test.js, tests/e2e/jets.e2e.js.
+- npm test : 25 suites                                         : PASS
+- npm run test:e2e : 25 scénarios / 444 contrôles              : PASS
+    Nouveaux : jets.test.js, table.test.js, e2e/jets, e2e/table.
 ======================================================================
 FIN VERSION V2.8
 ======================================================================

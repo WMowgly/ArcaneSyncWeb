@@ -39,9 +39,10 @@ function creerBac() {
 }
 
 // --- Serveur -----------------------------------------------------------------------
-async function demarrerServeur(dossierDonnees, { sansCarte = false } = {}) {
+async function demarrerServeur(dossierDonnees, { sansCarte = false, jets = false } = {}) {
   // Les scénarios de la carte la remettent ; `sansCarte` : l'application telle que livrée.
-  const env = { ...process.env, ARCANESYNC_CARTE: sansCarte ? '' : '1', PORT: String(PORT), ARCANESYNC_DATA_DIR: dossierDonnees };
+  // `jets` : remet les jets de dés dans l'application.
+  const env = { ...process.env, ARCANESYNC_CARTE: sansCarte ? '' : '1', ARCANESYNC_JETS: jets ? '1' : '', PORT: String(PORT), ARCANESYNC_DATA_DIR: dossierDonnees };
   delete env.ARCANESYNC_MJ_CODE;
   const processus = spawn(process.execPath, ['server.js'], { cwd: RACINE, env, stdio: ['ignore', 'ignore', 'pipe'] });
   let erreurs = '';
@@ -144,6 +145,21 @@ async function lancerNavigateur() {
         await pause(250);
       }
       return false;
+    },
+    /** Page du MJ : affiche la section d'un onglet. */
+    async onglet(id) {
+      const lien = `document.querySelector('.mj-sommaire a[href="#${id}"]')`;
+      await page.attendre(`!!${lien}`, 30);
+      await page.evaluer(`${lien}.click()`);
+      return page.attendre(`!document.getElementById('${id}').hidden`, 20);
+    },
+    /** Page du MJ : active l'option « ordre du tour » et déplie sa préparation. */
+    async ouvrirOrdre() {
+      await page.onglet('combat-management');
+      await page.attendre("document.querySelectorAll('#combat-listes .rang').length > 0", 30);
+      await page.evaluer("(() => { const c = document.getElementById('combat-ordre'); if (!c.checked) c.click(); })()");
+      await page.attendre("!document.getElementById('initiative-management').hidden", 20);
+      await page.evaluer("document.getElementById('initiative-management').open = true");
     },
     async ouvrir(chemin) {
       await cdp('Page.navigate', { url: `${BASE}/${chemin}` });

@@ -9,6 +9,7 @@ module.exports = {
     const mob = (await api('POST', '/api/mobs', { nom: 'Gobelin stable', hp: { max: 30, current: 30 } }, mj)).donnees.mob;
 
     await page.ouvrir('mj.html');
+    await page.onglet('players-management');
     const carte = `#joueurs-list .card[data-id="${premier.id}"]`;
     const carteMob = `#active-mobs-list [data-id="${mob.id}"]`;
     await page.attendre(`!!document.querySelector('${carte}') && !!document.querySelector('${carteMob}')`, 40);
