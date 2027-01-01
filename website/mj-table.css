@@ -98,7 +98,7 @@ body:has(.mj-page) .navbar-container { margin-bottom: 0; }
 .ajout-rapide p { margin: 0; }
 .ajout-bestiaire div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--bord-clair); }
 #ajout-statut { flex: 1 0 100%; font-weight: 600; } #ajout-statut:empty { display: none; }
-.titre-pnj { display: flex; margin-top: 34px; }
+.mj-page section.card > h2.titre-pnj { display: flex; margin-top: 34px; }
 #pnj-liste .rangs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); align-items: start; padding: 0; }
 .ajout-bas { text-align: right; }
 
