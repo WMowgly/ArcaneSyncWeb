@@ -5753,7 +5753,8 @@ RETOURS SUR TOUTES LES PAGES
       différentes ; armure réduite à son type et au nombre de l'état en cours ;
       journal hors du combat (onglet à part). Groupe : PNJ avec leurs PV, à
       mettre ou non dans le combat. Créatures : un nom et des PV suffisent.
-    - Joueur : description des sorts, attaques et armes (il peut l'écrire),
+    - Joueur : description des sorts (celle du livre, non modifiable), des
+      attaques et des armes (il peut l'écrire) ; sorts mineurs avant les sorts ;
       compétences dans l'onglet Jouer sur téléphone, sac en texte libre,
       réglages dans une seule fenêtre derrière l'engrenage.
     - MJ sur téléphone : les pages sont en bas de l'écran (Combat, Groupe,

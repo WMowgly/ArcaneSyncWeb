@@ -7,8 +7,8 @@ function escapeHtml(value) { return window.ArcaneOutils.echapper(value); }   // 
 // sont pas affichés sont conservés tels quels à l'enregistrement.
 // ---------------------------------------------------------------------------
 const LISTES_PERSO = [
-  { champ: 'spells', titre: 'Sorts majeurs', ref: 'sorts_majeurs', colonnes: ['nom', 'degats', 'niveau'] },
   { champ: 'sorts_mineurs', titre: 'Sorts mineurs', ref: 'sorts_mineurs', colonnes: ['nom', 'degats'] },
+  { champ: 'spells', titre: 'Sorts majeurs', ref: 'sorts_majeurs', colonnes: ['nom', 'degats', 'niveau'] },
   { champ: 'attaques_speciales', titre: 'Attaques spéciales', ref: 'attack_special', colonnes: ['nom', 'degats', 'niveau'] },
   { champ: 'competences', titre: 'Compétences', ref: null, colonnes: ['nom', 'effet', 'niveau', 'type'] }
 ];

@@ -45,10 +45,10 @@ module.exports = {
     verifier(await contient('#etat-table', '1 avantage à utiliser'), 'joueur : l\'avantage est affiché');
 
     // --- Sort raté : la moitié du mana ------------------------------------------------------------------
-    const cout = await page.evaluer("Number((document.querySelector('#sorts-contenu [data-action=\"sort\"]').textContent.match(/\\d+/) || [0])[0])");
+    const cout = await page.evaluer("Number((document.querySelector('[data-groupe=sorts] [data-action=\"sort\"]').textContent.match(/\\d+/) || [0])[0])");
     verifier(cout > 0, `joueur : le bouton du sort annonce son coût (${cout} mana)`);
     await page.capture('jet-sorts.png', '#sorts-panel');
-    await clic('#sorts-contenu [data-action="sort"]');
+    await clic('[data-groupe=sorts] [data-action="sort"]');
     await page.evaluer(`(() => { const c = document.querySelector('${fenetre} [data-j="utiliser"]'); c.checked = true; c.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     verifier(await page.evaluer(`!document.querySelector('${fenetre} [data-j="de2"]').hidden`), 'joueur : avec un avantage, deux dés à saisir');
     await poser('de1', 95); await poser('de2', 80);

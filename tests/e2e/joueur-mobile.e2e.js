@@ -83,9 +83,9 @@ module.exports = {
     // Filtre « Type » des sorts : les autres écoles sont retirées de la liste
     // (la liste native des téléphones montre les groupes seulement masqués).
     await page.evaluer("document.getElementById('add-sort-btn').click()");
-    await page.attendre("document.querySelectorAll('#sorts-container .sort-row').length > 0 && document.querySelectorAll('.filtre-type')[0].options.length > 1", 30);
+    await page.attendre("document.querySelectorAll('#sorts-container .sort-row').length > 0 && document.querySelector('.filtre-type[data-conteneur=sorts-container]').options.length > 1", 30);
     const filtreFiche = await page.evaluer(`(() => {
-      const f = document.querySelectorAll('.filtre-type')[0];
+      const f = document.querySelector('.filtre-type[data-conteneur=sorts-container]');
       f.value = f.options[f.options.length - 1].value;
       f.dispatchEvent(new Event('change'));
       const lignes = [...document.querySelectorAll('#sorts-container .sort-row select')];

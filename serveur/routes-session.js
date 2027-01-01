@@ -153,8 +153,8 @@ app.put('/api/session/player/:id/personal-notes',(req,res)=>{
 });
 
 // V2.8 — Ce que le joueur complète lui-même en jeu, sans passer par la fiche :
-// un élément du sac (texte libre) et la description d'un sort, d'une arme ou
-// d'une attaque. Une petite modification à la fois : deux appareils ouverts
+// un élément du sac (texte libre) et la description d'une arme ou d'une attaque
+// (celle d'un sort vient du livre et ne se modifie pas). Une petite modification à la fois : deux appareils ouverts
 // sur le même personnage ne s'écrasent pas.
 function completerFiche(req,res,preparer) {
   const joueur=getJoueurById(req.params.id);
@@ -189,7 +189,7 @@ app.put('/api/session/player/:id/sac',(req,res)=>completerFiche(req,res,joueur=>
 
 app.put('/api/session/player/:id/description',(req,res)=>completerFiche(req,res,joueur=>{
   const cle=String(req.body?.nom??'').trim().toLowerCase().slice(0,120);
-  if(!cle||typeof req.body?.texte!=='string') return null;
+  if(!cle||typeof req.body?.texte!=='string'||!['arme','attaque'].includes(req.body.genre)) return null;
   const texte=req.body.texte.trim().slice(0,1500);
   // Une arme porte elle-même sa description (modifiable aussi sur la fiche).
   const estArme=arme=>String(arme?.type??'').trim().toLowerCase()===cle;

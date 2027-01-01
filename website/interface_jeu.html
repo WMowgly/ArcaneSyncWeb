@@ -434,7 +434,7 @@
 
     function entreesDe(joueur) {
       const texte = valeur => String(valeur ?? '').trim();
-      // Écrite par le joueur : elle passe avant celle des Données de jeu.
+      // Attaque spéciale : le texte du joueur passe avant celui des Données de jeu. Un sort garde celui du livre.
       const propre = nom => texte(joueur.descriptions?.[normaliserNom(nom)]);
       const nommes = liste => (Array.isArray(liste) ? liste : []).filter(entree => entree && texte(entree.nom));
       const sorts = [...(reference?.sorts || []), ...(reference?.sorts_metamorphose || [])];
@@ -451,7 +451,7 @@
         const niveau = d.detail ? d.detail.niveau : entree.niveau;
         const charges = genre === 'sort' && d.detail && d.detail.cout_charges != null;
         return {
-          ...d, genre, stat: 'magie', sort: { genre, nom: entree.nom, refId: entree.refId || undefined },
+          ...d, description: d.detail?.description || '', genre, stat: 'magie', sort: { genre, nom: entree.nom, refId: entree.refId || undefined },
           cout: genre === 'mineur' ? 0 : d.detail?.cout_mana ?? nombre(niveau) * 10, charges, faits: faits(d.detail),
           notes: [charges ? 'Ce sort se paie en charges, pas en mana.' : '',
             /concentration/i.test(d.detail?.duree || '') ? 'Concentration : le mana n\'est payé qu\'une fois.' : ''].filter(Boolean)
@@ -466,8 +466,8 @@
       });
       return [
         { titre: 'Armes', cle: 'armes', liste: armes.map(a => ({ genre: 'arme', objet: a.objet, nom: texte(a.type) || 'Arme', formule: texte(a.degats), description: texte(a.description), stat: statArme(texte(a.type)), notes: [] })) },
-        { titre: 'Sorts', cle: 'sorts', liste: uniques(nommes(joueur.spells).map(sort('sort'))) },
         { titre: 'Sorts mineurs', cle: 'mineurs', liste: uniques(nommes(joueur.sorts_mineurs).map(sort('mineur'))) },
+        { titre: 'Sorts', cle: 'sorts', liste: uniques(nommes(joueur.spells).map(sort('sort'))) },
         { titre: 'Attaques spéciales', cle: 'attaques', liste: nommes(joueur.attaques_speciales).map(a => {
           const d = decrire(a, attaques);
           return { ...d, genre: 'attaque', stat: statArme(d.detail?.armes || ''), faits: faits(d.detail), notes: [] };
@@ -503,8 +503,8 @@
       const manque = Math.max(0, (entree.cout || 0) - mana);
       const rate = Math.floor((entree.cout || 0) / 2);   // comme le serveur (des.js, manaDepense)
       $('sort-contenu').innerHTML = `<h2 id="sort-titre">${e(entree.nom)}</h2>
-        ${entree.description ? `<p class="sort-description">${e(entree.description)}</p>` : ''}
-        ${entree.objet ? '' : `<details class="sort-ecrire"><summary>${entree.description ? 'Modifier la description' : 'Ajouter une description'}</summary>
+        ${entree.description ? `<p class="sort-description">${e(entree.description)}</p>` : entree.sort ? '<p class="feuille-note">Ce sort n\'est pas dans le livre des règles.</p>' : ''}
+        ${entree.objet || entree.sort ? '' : `<details class="sort-ecrire"><summary>${entree.description ? 'Modifier la description' : 'Ajouter une description'}</summary>
           <textarea id="sort-texte" maxlength="1500" rows="3" aria-label="Description">${e(entree.description)}</textarea>
           <button type="button" id="sort-enregistrer">Enregistrer la description</button></details>`}
         ${entree.formule ? `<p class="sort-degats"><span>${entree.sort || !aFormule(entree.formule) ? 'Effet' : 'Dégâts'}</span><b>${e(entree.formule)}</b></p>` : ''}
@@ -518,7 +518,7 @@
           <button type="button" class="feuille-fermer" data-fermer>${entree.cout && !manque ? 'Annuler' : 'Fermer'}</button></div>`;
       $('sort-enregistrer')?.addEventListener('click', async () => {
         try {
-          await completer('description', { genre: entree.genre, nom: entree.genre === 'arme' ? entree.nom : entree.sort?.nom || entree.nomFiche || entree.nom, texte: $('sort-texte').value });
+          await completer('description', { genre: entree.genre, nom: entree.genre === 'arme' ? entree.nom : entree.nomFiche || entree.nom, texte: $('sort-texte').value });
           $('feuille-sort').close();
         } catch (erreur) { $('sort-erreur').textContent = erreur.message; }
       });

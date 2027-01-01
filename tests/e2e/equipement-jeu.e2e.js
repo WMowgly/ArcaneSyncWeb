@@ -47,6 +47,9 @@ module.exports = {
     await decrire(PLAYER);
     verifier(await page.attendre("document.querySelector('[data-groupe=\"armes\"]').textContent.includes('Lame gravée.')", 20) && session(PLAYER).armes[0].degats === '1d6+1', 'description : écrite par le joueur, affichée sous l\'arme');
 
+    // Un sort garde la description du livre des règles : rien à modifier, ni à l'écran ni par l'API.
+    verifier((await api('PUT', `/api/session/player/${PLAYER}/description`, { role: 'player', playerId: PLAYER, genre: 'sort', nom: 'Trait de feu', texte: 'Autre chose.' })).statut === 400, 'description : celle d\'un sort est refusée');
+
     // L'onglet ouvert est mémorisé (téléphone) : retour sur le sac après un rechargement.
     await page.largeur(390);
     await page.evaluer("document.querySelector('[data-aller=\"sac\"]').click()");

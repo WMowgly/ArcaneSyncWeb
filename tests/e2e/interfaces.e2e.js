@@ -124,7 +124,7 @@ module.exports = {
 
     // --- Création de personnage ------------------------------------------------------------------
     await page.ouvrir('create_player.html');
-    await page.attendre("document.getElementById('player_class').options.length > 0 && document.querySelectorAll('.filtre-type')[0].options.length > 1");
+    await page.attendre("document.getElementById('player_class').options.length > 0 && document.querySelector('.filtre-type[data-conteneur=sorts-container]').options.length > 1");
     verifier(!(await page.evaluer("document.body.innerText.includes('Ceinture')")), 'création : plus de bloc Ceinture/dos');
     await page.evaluer(`(() => { const s = document.getElementById('player_class'); s.value = s.options[s.options.length - 1].value; s.dispatchEvent(new Event('change')); })()`);
     await page.attendre("document.querySelectorAll('#competences-classe-table tr[data-nom], #competences-raciales-table tr[data-nom]').length > 0", 20);
@@ -132,8 +132,8 @@ module.exports = {
     verifier(nbCompetences > 0, 'création : compétences de classe et de race affichées');
     await page.evaluer("document.getElementById('add-sort-btn').click()");
     await page.attendre("document.querySelectorAll('#sorts-container .sort-row').length === 1");
-    const ecole = await page.evaluer("[...document.querySelectorAll('.filtre-type')[0].options].map(o => o.value).filter(Boolean)[0]");
-    await page.evaluer(`(() => { const f = document.querySelectorAll('.filtre-type')[0]; f.value = ${JSON.stringify(ecole)}; f.dispatchEvent(new Event('change')); })()`);
+    const ecole = await page.evaluer("[...document.querySelector('.filtre-type[data-conteneur=sorts-container]').options].map(o => o.value).filter(Boolean)[0]");
+    await page.evaluer(`(() => { const f = document.querySelector('.filtre-type[data-conteneur=sorts-container]'); f.value = ${JSON.stringify(ecole)}; f.dispatchEvent(new Event('change')); })()`);
     // Les autres écoles sont retirées de la liste (un groupe seulement masqué
     // reste visible dans la liste native des téléphones).
     verifier(await page.evaluer(`(() => { const g = [...document.querySelectorAll('#sorts-container .sort-row select optgroup')];
@@ -141,7 +141,7 @@ module.exports = {
       'création : le filtre « Type » ne garde dans la liste que l\'école choisie');
     const sortChoisi = await page.evaluer(`(() => { const s = document.querySelector('#sorts-container .sort-row select');
       const o = s.querySelector('optgroup option'); s.value = o.value; s.dispatchEvent(new Event('change')); return o.value; })()`);
-    await page.evaluer(`(() => { const f = document.querySelectorAll('.filtre-type')[0]; f.value = ''; f.dispatchEvent(new Event('change')); })()`);
+    await page.evaluer(`(() => { const f = document.querySelector('.filtre-type[data-conteneur=sorts-container]'); f.value = ''; f.dispatchEvent(new Event('change')); })()`);
     const apresTous = await page.evaluer(`(() => { const s = document.querySelector('#sorts-container .sort-row select');
       return { groupes: s.querySelectorAll('optgroup').length, valeur: s.value }; })()`);
     verifier(apresTous.groupes > 1 && apresTous.valeur === sortChoisi,
