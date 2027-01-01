@@ -5676,6 +5676,14 @@ MANA
       gratuits ; coût modifiable au moment du jet ; refus si le mana manque.
       La dépense est au journal du MJ, qui peut l'annuler.
 
+SORTS ET MÉTAMORPHOSES DU LIVRE (database/sorts.json)
+    - 4 runes draconiques ajoutées, avec leur coût en mana propre (cout_mana).
+    - 14 formes animales au lieu de 6, valeurs et règles à jour ; elles se
+      choisissent sur la fiche comme des sorts et coûtent 10 à 40 mana selon
+      leur palier.
+    - 117 sorts relus d'après le livre : 9 textes, 4 éléments et les dégâts
+      de Poussière explosives (2d20+8) mis à jour.
+
 STRESS DU GROUPE (stress.js)
     - Niveau 0 à 5, réglé par le MJ : -5, -10, -15, -20, -20 points aux jets
       des joueurs. À partir de 3, PV max -3 et mana max -5 : la fiche n'est

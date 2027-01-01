@@ -16,9 +16,9 @@ verifier(fichierSorts() === bacDonnees.chemin('database', 'sorts.json'),
   'Le test doit lire la copie du bac à sable, jamais la référence réelle.');
 
 const ref = JSON.parse(fs.readFileSync(fichierSorts(), 'utf8'));
-verifier(ref.sorts.length === 117, `117 sorts attendus, ${ref.sorts.length} trouvés.`);
+verifier(ref.sorts.length === 121, `121 sorts attendus, ${ref.sorts.length} trouvés.`);
 verifier(ref.attaques_speciales.liste.length === 28, '28 attaques spéciales attendues.');
-verifier(ref.metamorphoses.formes.length === 6, '6 métamorphoses attendues.');
+verifier(ref.metamorphoses.formes.length === 14, '14 métamorphoses attendues.');
 
 const ids = [...ref.sorts, ...ref.attaques_speciales.liste, ...ref.metamorphoses.formes].map(x => x.id);
 verifier(new Set(ids).size === ids.length, 'Les identifiants doivent être uniques.');
@@ -33,7 +33,7 @@ ref.sorts.forEach(s => {
   if (s.ecole === 'imposition') {
     verifier(s.niveau === null && Number.isInteger(s.cout_charges), `Imposition sans coût : ${s.nom}`);
   } else {
-    verifier(Number.isInteger(s.niveau), `Niveau manquant : ${s.nom}`);
+    verifier(Number.isInteger(s.niveau) || Number.isInteger(s.cout_mana), `Niveau ou coût manquant : ${s.nom}`);
   }
 });
 
@@ -42,7 +42,7 @@ verifier(glace && glace.element === 'GLACE', "L'élément doit être extrait du 
 verifier(ref.sorts.some(s => s.nom === 'Lumière du sacre'), 'Le marqueur (B) doit être retiré du nom.');
 
 // Dégâts de référence repris de la liste du MJ, tels quels.
-verifier(ref.sorts.filter(s => s.degats).length === 52, '52 sorts avec dégâts de référence attendus.');
+verifier(ref.sorts.filter(s => s.degats).length === 53, '53 sorts avec dégâts de référence attendus.');
 verifier(ref.attaques_speciales.liste.filter(a => a.degats).length === 10, '10 attaques avec dégâts attendues.');
 verifier(ref.sorts.find(s => s.nom === 'Rayon arcanique').degats === '1d12+8', 'Dégâts de Rayon arcanique.');
 verifier(ref.sorts.find(s => s.nom === 'Alarme magique').degats === null, 'Sans dégâts dans la liste : null.');
@@ -56,7 +56,7 @@ const listes = listesSortsReference();
 verifier(listes, 'Les listes de référence doivent être produites.');
 verifier(listes.sorts_mineurs.length === 22 && listes.sorts_mineurs.every(s => s.niveau === 0),
   'Sorts mineurs = les 22 sorts de niveau 0.');
-verifier(listes.sorts_majeurs.length === 95, `95 sorts majeurs attendus, ${listes.sorts_majeurs.length} trouvés.`);
+verifier(listes.sorts_majeurs.length === 113, `113 sorts majeurs attendus, ${listes.sorts_majeurs.length} trouvés.`);
 verifier(listes.sorts_majeurs.slice(-4).every(s => s.ecole === 'imposition'),
   'Les impositions des mains doivent fermer la liste des sorts majeurs.');
 verifier(listes.attack_special.length === 28, '28 attaques spéciales attendues.');
@@ -82,6 +82,11 @@ try {
 } finally {
   console.error = erreurConsole;
 }
+
+const serpent = listes.sorts_majeurs.find(s => s.nom === 'Métamorphose : Serpent des marais');
+verifier(serpent?.ecole_nom === 'Métamorphoses' && serpent.niveau === 12 && serpent.cout_mana === 30 && serpent.degats === '2d10 + 8',
+  'Les métamorphoses se choisissent comme des sorts, avec leur coût par palier.');
+verifier(listes.sorts_majeurs.find(s => s.nom === 'Volkelar')?.cout_mana === 20, 'Une rune draconique porte son coût en mana.');
 
 // ---------------------------------------------------------------------------
 // 3. Édition de la référence (interface Modification)
@@ -121,6 +126,13 @@ const modifie = sorts.modifierSort(cree.sort.id, { nom: 'Éclair modifié', nive
 verifier(modifie.success && modifie.sort.id === cree.sort.id && modifie.sort.niveau === 3,
   "La modification doit garder l'identifiant.");
 verifier(!sorts.modifierSort('sort-inexistant', { nom: 'X' }).success, 'Modifier un sort inconnu doit échouer.');
+
+// Coût en mana propre : il dispense de niveau et survit à une modification.
+const rune = sorts.creerSort({ nom: 'Rune de test', ecole: 'draconique', cout_mana: 15, type_action: 'Principale', description: 'x' });
+verifier(rune.success && rune.sort.niveau === null && rune.sort.cout_mana === 15, `Rune refusée : ${rune.message}`);
+verifier(sorts.modifierSort(rune.sort.id, { description: 'y' }).sort.cout_mana === 15, 'Le coût en mana doit être conservé.');
+verifier(!sorts.modifierSort(rune.sort.id, { cout_mana: 'abc' }).success, 'Un coût en mana non entier doit être refusé.');
+verifier(sorts.supprimerSort(rune.sort.id).success, 'Suppression de rune impossible.');
 
 // Passage en imposition : le coût remplace le niveau.
 const impose = sorts.modifierSort(cree.sort.id, { ecole: 'imposition', cout_charges: 2 });
@@ -164,7 +176,7 @@ verifier(attaqueCopie.success && attaqueCopie.attaque.nom === 'Coup de test (cop
 verifier(sorts.supprimerAttaque(attaque.attaque.id).success && sorts.supprimerAttaque(attaqueCopie.attaque.id).success,
   "Suppression d'attaque impossible.");
 verifier(lire().attaques_speciales.liste.length === 28, 'Les attaques doivent revenir à 28.');
-verifier(lire().metamorphoses.formes.length === 6, 'Les métamorphoses ne doivent jamais être touchées.');
+verifier(lire().metamorphoses.formes.length === 14, 'Les métamorphoses ne doivent jamais être touchées.');
 
 // Câblage des routes : écritures réservées au MJ.
 const serverSource = require('./_sources').sourceServeur();

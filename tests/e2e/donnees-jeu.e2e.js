@@ -1,8 +1,8 @@
 // Données de jeu : onglet Métamorphoses, fiche des druides, dégâts simplifiés.
 module.exports = {
   nom: 'Données de jeu (métamorphoses, dégâts)',
-  async executer({ page, verifier, joueur, lireJson, definirCodeMj }) {
-    await definirCodeMj();
+  async executer({ page, verifier, api, joueur, lireJson, definirCodeMj }) {
+    const mj = await definirCodeMj();
     const formes = () => lireJson('database/sorts.json').metamorphoses.formes;
     const nbFormes = formes().length;
 
@@ -40,6 +40,24 @@ module.exports = {
     verifier(await page.attendre("document.querySelectorAll('.forme.verrouillee').length === 0", 10), 'fiche (druide niv. 20) : toutes les formes accessibles');
     await page.capture('donnees-jeu-druide.png', '#metamorphoses-section');
 
+    // --- Métamorphoses et runes draconiques : lancées depuis l'Interface de Jeu --------------
+    verifier((await api('POST', '/api/session/player', { id: joueur.id, nouvellesDonnees: {
+      mana: { max: 50, current: 50 },
+      spells: [
+        { nom: 'Métamorphose : Requin des récifs', refId: 'forme-requin-des-recifs', niveau: 12 },
+        { nom: 'Khtoular', refId: 'draconique-khtoular', niveau: 1 }
+      ] } }, mj)).statut < 300, 'jeu : métamorphose et rune sur la fiche');
+    await page.ouvrir(`interface_jeu.html?PlayerId=${joueur.id}`);
+    verifier(await page.attendre(`(() => { const t = [...document.querySelectorAll('#sorts-contenu details.sort')].map(d => d.textContent);
+      const forme = t.find(x => x.includes('Requin des récifs')) || '', rune = t.find(x => x.includes('Khtoular')) || '';
+      return forme.includes('Lancer (30 mana)') && forme.includes('PV bonus : 40') && rune.includes('Lancer (30 mana)') && !rune.includes('Niv.'); })()`, 30),
+      'jeu : coût du palier et de la rune, caractéristiques de la forme');
+    await page.evaluer("document.querySelectorAll('#sorts-contenu details.sort').forEach(d => { d.open = true; })");
+    await page.capture('jeu-metamorphose.png', '#sorts-panel');
+    const jet = (await api('POST', '/api/jets', { type: 'sort', playerId: joueur.id, stat: 'magie', sansJet: true,
+      sort: { genre: 'sort', nom: 'Métamorphose : Requin des récifs', refId: 'forme-requin-des-recifs' } })).donnees.jet;
+    verifier(jet?.mana?.depense === 30 && jet.formule === '2d10 + 10', 'jeu : la métamorphose dépense 30 mana');
+
     // --- Dégâts de référence simplifiés -----------------------------------------------------
     await page.ouvrir('create_player.html');
     await page.attendre("document.getElementById('player_class').options.length > 0");
@@ -47,6 +65,9 @@ module.exports = {
     await page.attendre("document.querySelectorAll('#sorts-container .sort-row').length === 1");
     const degats = await page.evaluer(`(() => { const s = document.querySelector('#sorts-container select');
       s.value = 'Jugement dernier'; s.dispatchEvent(new Event('change')); return document.querySelector('#sorts-container .sort-degats').value; })()`);
+    verifier(await page.evaluer(`(() => { const g = [...document.querySelectorAll('#sorts-container select optgroup')];
+      const n = l => g.find(x => x.label === l)?.children.length; return n('Métamorphoses') === ${nbFormes} && n('Magie draconique (runes)') === 4; })()`),
+      'création : métamorphoses et runes draconiques proposées');
     verifier(degats === '2d20+20', `création : Jugement dernier pré-remplit « ${degats} »`);
   }
 };

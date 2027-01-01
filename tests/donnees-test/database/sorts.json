@@ -22,6 +22,10 @@
       "nom": "Magie de la lumière"
     },
     {
+      "id": "draconique",
+      "nom": "Magie draconique (runes)"
+    },
+    {
       "id": "imposition",
       "nom": "Imposition des mains : variations"
     }
@@ -156,7 +160,7 @@
       "duree": "Concentration",
       "type_action": "Principale",
       "element": null,
-      "description": "Le lanceur influence la psychée d’une entité intelligente en la touchant, la forçant à réaliser une action simple.Plus l’action demandée est dangereuse, plus la résistance sera importante.",
+      "description": "Le lanceur influence la psychée d’une entité intelligente en la touchant, la forçant à réaliser une action simple. Plus l’action demandée est dangereuse, plus la résistance sera importante.",
       "degats": null
     },
     {
@@ -398,7 +402,7 @@
       "duree": "Instantanée",
       "type_action": "Principale",
       "element": null,
-      "description": "Le lanceur tire un trait arcanique de sa main ou son baton. Inflige 1d6+2. Gagne 1d6 tous les 5 niveaux du joueur.",
+      "description": "Le lanceur tire un trait arcanique de sa main ou son baton. Inflige 1d6+2. Gagne 1d6 aux niveaux 5, 10 et 15 du joueur.",
       "degats": "1d6+2"
     },
     {
@@ -409,7 +413,7 @@
       "duree": "Instantanée",
       "type_action": "Secondaire",
       "element": null,
-      "description": "Le lanceur tend la paume de sa main, simbibant de magie, et la tend vers sa cible. Celle-ci est propulsé en arrière surn une courte distance. Ce sort réussit toujours. Inflige 1d4+2 dgt.e.Gagne 1d4 tous les 5 niveaux.",
+      "description": "Le lanceur tend la paume de sa main, s'imbibant de magie, et la tend vers sa cible. Celle-ci est propulsée en arrière sur une courte distance. Ce sort réussit toujours. Inflige 1d4+2 dgt. Gagne 1d4 aux niveaux 5, 10 et 15.",
       "degats": "1d4+2"
     },
     {
@@ -497,7 +501,7 @@
       "duree": null,
       "type_action": "Secondaire",
       "element": null,
-      "description": "Invoque une épée spectrale de 1d12 + 4 DGt, qui dure jusqu’au prochain repos ou révocation.\nPossède la capacité d’arme “Brûlure des arcanes”.",
+      "description": "Invoque une épée spectrale de 1d12 + 4 DGT, qui dure jusqu’au prochain repos ou révocation. Possède la capacité d’arme “Brûlure des arcanes”.",
       "degats": "1d12+4"
     },
     {
@@ -530,7 +534,7 @@
       "duree": null,
       "type_action": "Principale",
       "element": null,
-      "description": "Deux runes sont placées sur une surface solide proche. Si celle-ci est déclenchée, inflige 1d12 +4 DGt et projette la cible.",
+      "description": "Deux runes sont placées sur une surface solide proche. Si celle-ci est déclenchée, inflige 1d12 +4 DGT et projette la cible.",
       "degats": "1d12+4"
     },
     {
@@ -552,8 +556,8 @@
       "duree": null,
       "type_action": "Principale",
       "element": null,
-      "description": "Répand une poussière hautement explosive dans une zone fermée ou confinée, partiellement invisible.\nExplose au bout de deux tours, infligeant 2D20 DGt + 8 à toutes les entités présentes.",
-      "degats": "2d20"
+      "description": "Répand une poussière hautement explosive dans une zone fermée ou confinée, partiellement invisible. Explose au bout de deux tours, infligeant 2D20 DGT + 8 à toutes les entités présentes.",
+      "degats": "2d20+8"
     },
     {
       "id": "arcanique-toucher-repulsif",
@@ -914,8 +918,8 @@
       "niveau": 0,
       "duree": null,
       "type_action": "Principale",
-      "element": null,
-      "description": "Inflige 1d6+2 DGT à une cible. Gagne 1d6 DGT tous les 5 niveaux. Permet de rendre une zone glissante et gelée.",
+      "element": "GLACE",
+      "description": "Inflige 1d6+2 DGT à une cible. Gagne 1d6 DGT aux niveaux 5, 10 et 15. Permet de rendre une zone glissante et gelée.",
       "degats": "1d6+2"
     },
     {
@@ -925,8 +929,8 @@
       "niveau": 0,
       "duree": null,
       "type_action": "Principale",
-      "element": null,
-      "description": "Inflige 1d6+2 DGT à une cible. Gagne 1d6 DGT tous les 5 niveaux. Enflamme les matériaux inflammables.",
+      "element": "FEU",
+      "description": "Inflige 1d6+2 DGT à une cible. Gagne 1d6 DGT aux niveaux 5, 10 et 15. Enflamme les matériaux inflammables.",
       "degats": "1d6+2"
     },
     {
@@ -936,8 +940,8 @@
       "niveau": 0,
       "duree": null,
       "type_action": "Principale",
-      "element": null,
-      "description": "Inflige 1d6+2 dgt à une cible. Si le sort est maintenu, inflige 1d10 + 2 le tour suivant. Gagne 1d6/1d10 tous les 5 niveaux.",
+      "element": "ELEC",
+      "description": "Inflige 1d6+2 dgt à une cible. Si le sort est maintenu, inflige 1d10 + 2 le tour suivant. Gagne 1d6/1d10 aux niveaux 5, 10 et 15.",
       "degats": "1d6+2"
     },
     {
@@ -1068,7 +1072,7 @@
       "niveau": 2,
       "duree": null,
       "type_action": "Principale + Secondaire",
-      "element": null,
+      "element": "FEU",
       "description": "Envoie une boule de feu de grande taille. Inflige 1d20 + 8",
       "degats": "1d20+8"
     },
@@ -1269,6 +1273,54 @@
       "element": null,
       "description": "Un imposant trait de lumière est invoqué du ciel et descend sur terre, brûlant tout dans un rayon de 5m. Doit être incanté pendant un tour avant le lancement.\nInflige 20 + 2d20 tant que la cible est dans le rayon.\nDégâts x2 sur démons et morts vivants.\nDure 2 tours.",
       "degats": "2d20+20"
+    },
+    {
+      "id": "draconique-khtoular",
+      "nom": "Khtoular",
+      "ecole": "draconique",
+      "niveau": null,
+      "duree": null,
+      "type_action": "Non précisé dans le livre",
+      "element": null,
+      "description": "Cette rune renforce l’utilisateur, ainsi que tous ses alliés aux alentours avec une vague d’aura draconique.\nEffet : Tous les joueurs gagnent 30PV temporaires, pendant les deux prochains tours. Déstabilisant les ennemis, ils subissent lors de leur prochain tour un malus de 5 à tous leurs jets.",
+      "degats": null,
+      "cout_mana": 30
+    },
+    {
+      "id": "draconique-malkart",
+      "nom": "Malkart",
+      "ecole": "draconique",
+      "niveau": null,
+      "duree": null,
+      "type_action": "Non précisé dans le livre",
+      "element": null,
+      "description": "La prochaine épée au contact de l’utilisateur reçoit une infusion draconique. Ce puissant pouvoir enflamme la lame, et la rend bien plus puissante. Cette rune permet d’achever un dragon et de capturer son essence vitale, si l’arme possède une gemme vide.\nEffet : La lame inflige désormais ses dégâts initiaux maximum, ainsi que 2d12 supplémentaires pendant cinq tours",
+      "degats": "2d12",
+      "cout_mana": 30
+    },
+    {
+      "id": "draconique-deltarya",
+      "nom": "Deltarya",
+      "ecole": "draconique",
+      "niveau": null,
+      "duree": null,
+      "type_action": "Non précisé dans le livre",
+      "element": null,
+      "description": "La puissance draconique peut, si maîtrisée, désenchanter un objet, causant sa destruction, mais capturant ses effets au sein d’un parchemin vierge. Un enchanteur peut ensuite l'utiliser afin d’enchanter un objet souhaité.\nEffet : Désenchante un objet, le détruit, et transfère l’enchantement sur un parchemin. Si le jet est raté, l’enchantement est quand même transféré avec un niveau de qualité en moins.",
+      "degats": null,
+      "cout_mana": 10
+    },
+    {
+      "id": "draconique-volkelar",
+      "nom": "Volkelar",
+      "ecole": "draconique",
+      "niveau": null,
+      "duree": null,
+      "type_action": "Non précisé dans le livre",
+      "element": null,
+      "description": "L’utilisateur s’infuse d’une puissante énergie draconique, lui créant des ailes magiques. Celui-ci peut donc s’envoler à la verticale, ou foncer sur un groupe d'ennemis.\nEffet à choix :\n⇒ Peut se diriger à l'horizontal, et ainsi monter jusqu'à 20m de haut.\nSi 70 en CONST, peut transporter jusqu'à 3 alliés.\n⇒ Peut se diriger à la verticale, parcourant 12m en un court instant, et déstabilisant tous les adversaires sur son chemin. Ceux-ci perdent leur initiatives, et ne peuvent esquiver ou parer pendant un tour.",
+      "degats": null,
+      "cout_mana": 20
     },
     {
       "id": "imposition-imposition-des-mains-rapide",
@@ -1577,40 +1629,8 @@
     ]
   },
   "metamorphoses": {
-    "regles": "Lors d’une métamorphose, le druide utilise la Force, la Dextérité et la Constitution de sa forme animale. Il conserve cependant toutes ses autres caractéristiques..\nLes PV de la forme viennent s’ajouter en tant que PV bonus. SI les PV bonus arrivent à 0, le joueur se transforme automatiquement en sa forme originale, et est immobilisé pendant un tour.",
+    "regles": "Lors d’une métamorphose, le druide utilise la Force, la Dextérité et la Constitution de sa forme animale. Il conserve cependant toutes ses autres caractéristiques..\nLes PV de la forme viennent s’ajouter en tant que PV bonus. SI les PV bonus arrivent à 0, le joueur se transforme automatiquement en sa forme originale, et est immobilisé pendant un tour.\n- Coût : selon le palier de la forme (le « Lvl » est le niveau de druide requis). Lvl 1 à 4 : 10 mana. Lvl 5 à 9 : 20 mana. Lvl 10 à 14 : 30 mana. Lvl 15 et plus : 40 mana.\n- Jet : Magie. Selon la maîtrise de la forme et le contexte, le MJ peut accorder une réussite automatique. Si le jet est raté, l'action est perdue et le druide dépense la moitié de la mana.\n- Action : principale. Reprendre sa forme prend une action secondaire.\n- Durée : 1 heure au maximum. Elle prend fin plus tôt si le druide le décide, si ses PV bonus tombent à 0 ou s'il entre en agonie.\n- Limite : 3 métamorphoses par repos long. Le repos court n'en rend aucune. Les changements de forme gratuits de la Sur-métamorphose (Druide, niveau 12) ne comptent pas dans cette limite.",
     "formes": [
-      {
-        "id": "forme-colibri",
-        "nom": "Colibri",
-        "description": "Petit oiseau volant librement dans les forêts luxuriantes du continent",
-        "niveau": 1,
-        "for": 10,
-        "dex": 80,
-        "const": 10,
-        "taille": "petit",
-        "pv": 10,
-        "attaque_base": "1d4 + 2",
-        "competence": {
-          "nom": "Oeil du colibri",
-          "effet": "Permet de relancer un jet de PER raté avec un malus de 30."
-        }
-      },
-      {
-        "id": "forme-ours-brun-des-forets",
-        "nom": "Ours brun des forêts",
-        "description": "Ours vivant dans les forêts profondes, souvent en groupe de plusieurs individus",
-        "niveau": 3,
-        "for": 80,
-        "dex": 45,
-        "const": 80,
-        "taille": "Moyen",
-        "pv": 30,
-        "attaque_base": "1d12 + 4 - évolutif",
-        "competence": {
-          "nom": "charge de l’ours",
-          "effet": "Charge dans un groupe d’adversaire, les faisant tomber et infligeant 1d12 + 8."
-        }
-      },
       {
         "id": "forme-chat-de-race-polivir",
         "nom": "Chat de race Polivir",
@@ -1628,19 +1648,99 @@
         }
       },
       {
-        "id": "forme-loup-des-steppes",
-        "nom": "Loup des steppes",
-        "description": "Un loup des montagnes, connu pour son extrême dangerosité. Se camoufle facilement en environnement enneigé grace a son pelage blanc.",
-        "niveau": 5,
-        "for": 50,
-        "dex": 75,
-        "const": 30,
-        "taille": "Moyen",
-        "pv": 26,
-        "attaque_base": "1d12 + 8",
+        "id": "forme-colibri",
+        "nom": "Colibri",
+        "description": "Petit oiseau volant librement dans les forêts luxuriantes du continent",
+        "niveau": 1,
+        "for": 10,
+        "dex": 80,
+        "const": 10,
+        "taille": "petit",
+        "pv": 10,
+        "attaque_base": "1d4 + 2",
         "competence": {
-          "nom": "Attaque surprise",
-          "effet": "Si le loup surprend son adversaire, ou initie le combat : celui-ci inflige automatiquement 24 dégâts fixe à sa cible. Ces dégâts passent à 32 en environnement enneigé."
+          "nom": "Oeil du colibri",
+          "effet": "Permet de relancer un jet de PER raté avec un malus de 30."
+        }
+      },
+      {
+        "id": "forme-souris",
+        "nom": "Souris",
+        "description": "Petite souris grise que l'on trouve dans toutes les villes hommes.",
+        "niveau": 1,
+        "for": 5,
+        "dex": 85,
+        "const": 10,
+        "taille": "Minuscule",
+        "pv": 6,
+        "attaque_base": "1d2",
+        "competence": {
+          "nom": "Se faufiler",
+          "effet": "Peut passer par toute ouverture de la taille d'un poing. +30 aux jets de discrétion."
+        }
+      },
+      {
+        "id": "forme-saumon-des-rivieres",
+        "nom": "Saumon des rivières",
+        "description": "Petit animal remontant les rivières du royaume d'Aldemar",
+        "niveau": 2,
+        "for": 20,
+        "dex": 70,
+        "const": 35,
+        "taille": "Petit",
+        "pv": 14,
+        "attaque_base": "1d6 + 2",
+        "competence": {
+          "nom": "Vision sous l'eau",
+          "effet": "Parfait vision sous l'eau."
+        }
+      },
+      {
+        "id": "forme-faucon-montagnard",
+        "nom": "Faucon montagnard",
+        "description": "Rapace des Montagnes Hurlantes.",
+        "niveau": 3,
+        "for": 20,
+        "dex": 80,
+        "const": 20,
+        "taille": "Petit",
+        "pv": 12,
+        "attaque_base": "1d6 + 4",
+        "competence": {
+          "nom": "Vue perçante",
+          "effet": "+30 aux jets de PER, même d'extrêmement loin."
+        }
+      },
+      {
+        "id": "forme-ours-brun-des-forets",
+        "nom": "Ours brun des forêts",
+        "description": "Ours vivant dans les forêts profondes, souvent en groupe de plusieurs individus",
+        "niveau": 3,
+        "for": 80,
+        "dex": 45,
+        "const": 80,
+        "taille": "Moyen",
+        "pv": 24,
+        "attaque_base": "1d12 + 4 - évolutif",
+        "competence": {
+          "nom": "charge de l’ours",
+          "effet": "Charge dans un groupe d’adversaire, les faisant tomber et infligeant 1d12 + 8."
+        }
+      },
+      {
+        "id": "forme-sanglier-de-race-talrite",
+        "nom": "Sanglier de race Talrite",
+        "description": "Bête têtue des collines et des bois d'Aldemar, dont la viande est souvent consommés.",
+        "niveau": 3,
+        "for": 65,
+        "dex": 35,
+        "const": 70,
+        "taille": "Moyen",
+        "pv": 20,
+        "attaque_base": "1d10 + 4",
+        "competence": {
+          "nom": "Charge",
+          "effet": "S'il parcourt au moins 4 m en ligne droite, inflige 1d10 + 6."
         }
       },
       {
@@ -1654,7 +1754,10 @@
         "taille": "Moyen",
         "pv": 24,
         "attaque_base": "1d12 + 8",
-        "competence": null
+        "competence": {
+          "nom": "Piqué",
+          "effet": "Si l'At'gouar attaque depuis les airs, il inflige +1d8 DGT et obtient un avantage si la cible ne l'avait pas vu."
+        }
       },
       {
         "id": "forme-chevre-marteau",
@@ -1670,6 +1773,86 @@
         "competence": {
           "nom": "Charge belliqueuse",
           "effet": "Charge sur une distance de 10 mètres, infligeant 1d8 + 6 dégâts à toutes cibles se trouvant sur le passage. Cette compétence permet aussi d’enfoncer portes, murs en bois, ou autre surface non renforcées."
+        }
+      },
+      {
+        "id": "forme-loup-des-steppes",
+        "nom": "Loup des steppes",
+        "description": "Un loup des montagnes, connu pour son extrême dangerosité. Se camoufle facilement en environnement enneigé grâce a son pelage blanc.",
+        "niveau": 5,
+        "for": 50,
+        "dex": 75,
+        "const": 30,
+        "taille": "Moyen",
+        "pv": 22,
+        "attaque_base": "1d12 + 8",
+        "competence": {
+          "nom": "Attaque surprise",
+          "effet": "Si le loup surprend son adversaire, ou initie le combat : celui-ci inflige automatiquement 24 dégâts fixe à sa cible. Ces dégâts passent à 32 en environnement enneigé."
+        }
+      },
+      {
+        "id": "forme-loup-des-montagnes-hurlantes",
+        "nom": "Loup des Montagnes Hurlantes",
+        "description": "Grand loup gris des cols enneigés, qui chasse en meute dans le vent et la neige.",
+        "niveau": 8,
+        "for": 65,
+        "dex": 70,
+        "const": 60,
+        "taille": "Moyen",
+        "pv": 26,
+        "attaque_base": "1d12 + 10",
+        "competence": {
+          "nom": "Hurlement",
+          "effet": "Une fois par combat, les ennemis à 20 m font un jet de CONST : ceux qui le ratent ont -10 à tous leurs jets pendant 2 tours."
+        }
+      },
+      {
+        "id": "forme-ours-noir-d-aldemar",
+        "nom": "Ours Noir d'Aldemar",
+        "description": "Ours énorme dans les forets d'Aldemar, plus grand et plus féroce que tout autre ours du continent",
+        "niveau": 8,
+        "for": 85,
+        "dex": 40,
+        "const": 85,
+        "taille": "Grand",
+        "pv": 34,
+        "attaque_base": "1d12 + 10",
+        "competence": {
+          "nom": "Étreinte",
+          "effet": "Si deux attaques touchent la même cible dans le même tour, elle est agrippée (jet de FOR pour se libérer) et subit 1d10 + 4 au début du tour suivant."
+        }
+      },
+      {
+        "id": "forme-requin-des-recifs",
+        "nom": "Requin des récifs",
+        "description": "En haute mer, n'est que rarement vu dans une vie.",
+        "niveau": 12,
+        "for": 80,
+        "dex": 70,
+        "const": 75,
+        "taille": "Grand",
+        "pv": 40,
+        "attaque_base": "2d10 + 10",
+        "competence": {
+          "nom": "",
+          "effet": "Chaque attaque d'affilée sur une même cible inflige 1d8 supplémentaire? Cumulable a l'infini. Ne respire que dans l'eau."
+        }
+      },
+      {
+        "id": "forme-serpent-des-marais",
+        "nom": "Serpent des marais",
+        "description": "Long serpent aux écailles sombres, dont le venin paralyse.",
+        "niveau": 12,
+        "for": 50,
+        "dex": 80,
+        "const": 55,
+        "taille": "Grand",
+        "pv": 12,
+        "attaque_base": "2d10 + 8",
+        "competence": {
+          "nom": "Venin paralysant",
+          "effet": "Sur une attaque qui touche, la cible fait un jet de CONST : si elle le rate, elle ne peut ni bouger ni esquiver pendant 3 tours."
         }
       }
     ]

@@ -181,7 +181,7 @@
     const ONGLETS = {
       sorts: {
         entrees: () => ref.sorts.filter(s => s.niveau !== 0),
-        meta: s => [nomEcole(s.ecole), s.ecole === 'imposition' ? `coût ${s.cout_charges}` : `niv. ${s.niveau}`, s.element, s.degats].filter(Boolean).join(' · '),
+        meta: s => [nomEcole(s.ecole), s.ecole === 'imposition' ? `coût ${s.cout_charges}` : s.niveau === null ? `${s.cout_mana} mana` : `niv. ${s.niveau}`, s.element, s.degats].filter(Boolean).join(' · '),
         filtre: () => [['', 'Toutes les écoles'], ...ref.ecoles.map(e => [e.id, e.nom])],
         filtrer: (s, v) => !v || s.ecole === v,
         nouveau: () => ({ nom: '', ecole: ref.ecoles.find(e => e.id !== 'imposition')?.id || '', niveau: 1, duree: '', type_action: 'Principale', element: '', description: '' })
@@ -296,6 +296,7 @@
         mineur
           ? champ('niveau', 'Niveau', '<input value="0 (sort mineur)" disabled>')
           : `<label data-si="niveau" ${imposition ? 'hidden' : ''}>Niveau${saisie('niveau', s.niveau, 'type="number" min="1" max="20"')}</label>
+             <label data-si="mana" ${imposition ? 'hidden' : ''}>Coût en mana (vide : 10 par niveau)${saisie('cout_mana', s.cout_mana, 'type="number" min="0" max="999"')}</label>
              <label data-si="cout" ${imposition ? '' : 'hidden'}>Coût en charges d'imposition${saisie('cout_charges', s.cout_charges, 'type="number" min="0" max="20"')}</label>`,
         champ('duree', 'Durée', saisie('duree', s.duree, 'list="liste-durees" placeholder="—"')),
         champ('type_action', "Type d'action", saisie('type_action', s.type_action, 'list="liste-actions" maxlength="120"')),
@@ -433,6 +434,7 @@
         ecole.addEventListener('change', () => {
           const imposition = ecole.value === 'imposition';
           $('editeur').querySelector('[data-si="niveau"]').hidden = imposition;
+          $('editeur').querySelector('[data-si="mana"]').hidden = imposition;
           $('editeur').querySelector('[data-si="cout"]').hidden = !imposition;
         });
       }
@@ -496,7 +498,7 @@
         element: val('element'), degats: val('degats'), description: val('description') };
       if (onglet === 'mineurs') sort.niveau = 0;
       else if (sort.ecole === 'imposition') sort.cout_charges = nombre('cout_charges');
-      else sort.niveau = nombre('niveau');
+      else { sort.niveau = nombre('niveau'); sort.cout_mana = nombre('cout_mana'); }
       return sort;
     }
 

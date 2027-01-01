@@ -1425,6 +1425,7 @@ function texteDescriptionSort(sortData) {
     sortData.duree ? `Durée : ${sortData.duree}` : '',
     sortData.type_action ? `Action : ${sortData.type_action}` : '',
     sortData.cout_charges != null ? `Coût : ${sortData.cout_charges} charge(s) d'imposition` : '',
+    sortData.cout_mana != null ? `Coût : ${sortData.cout_mana} mana` : '',
     sortData.armes ? `Armes : ${sortData.armes}` : ''
   ].filter(Boolean).join(' · ');
   return [sortData.description || '', details].filter(Boolean).join('\n');
@@ -1858,7 +1859,7 @@ async function createAttackElement(attack) {
           <p class="forme-meta">Niveau ${echapper(f.niveau ?? '—')}${f.taille ? ` · ${echapper(f.taille)}` : ''}${accessible ? '' : ' · pas encore accessible'}</p>
           <div class="forme-stats"><span>FOR ${echapper(f.for)}</span><span>DEX ${echapper(f.dex)}</span><span>CONST ${echapper(f.const)}</span><span>PV +${echapper(f.pv)}</span></div>
           ${f.attaque_base ? `<p><strong>Attaque :</strong> ${echapper(f.attaque_base)}</p>` : ''}
-          ${f.competence?.nom ? `<p><strong>${echapper(f.competence.nom)} :</strong> ${echapper(f.competence.effet)}</p>` : ''}
+          ${f.competence?.effet || f.competence?.nom ? `<p><strong>${echapper(f.competence.nom || 'Compétence')} :</strong> ${echapper(f.competence.effet)}</p>` : ''}
           ${f.description ? `<p>${echapper(f.description)}</p>` : ''}
         </article>`;
       }).join('') : '<p>Aucune forme dans la référence.</p>';

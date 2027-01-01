@@ -156,11 +156,13 @@ function etatSurvie(survie) {
 
 // ---------------------------------------------------------------------------
 // Coût en mana : 10 par niveau de sort ; les sorts mineurs (niveau 0) sont
-// gratuits ; un sort sans niveau (impositions des mains) se paie en charges.
+// gratuits ; un coût propre (runes draconiques, métamorphoses) l'emporte ;
+// un sort sans niveau (impositions des mains) se paie en charges.
 // ---------------------------------------------------------------------------
 const MANA_PAR_NIVEAU = 10;
 
-function coutSort(niveau) {
+function coutSort(niveau, coutMana) {
+  if (Number.isInteger(coutMana)) return Math.max(0, coutMana);
   const n = Number(niveau);
   return niveau === null || niveau === undefined || niveau === '' || !Number.isFinite(n) ? 0 : Math.max(0, Math.round(n)) * MANA_PAR_NIVEAU;
 }

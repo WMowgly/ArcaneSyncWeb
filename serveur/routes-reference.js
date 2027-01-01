@@ -55,7 +55,9 @@ app.get('/api/game-database', (req, res) => {
 
 app.get('/api/reference', (req, res) => {
   try {
-    res.json(sortsRef.lireReference());
+    const ref = sortsRef.lireReference();
+    // Les formes animales y sont aussi, présentées comme des sorts (calculé, jamais enregistré).
+    res.json({ ...ref, sorts_metamorphose: sortsRef.sortsMetamorphose(ref) });
   } catch (error) {
     console.error('Lecture de sorts.json impossible:', error);
     res.status(500).json({ message: 'Lecture de sorts.json impossible.' });

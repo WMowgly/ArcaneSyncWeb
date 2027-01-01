@@ -20,6 +20,35 @@ function fichierSorts() {
   return cheminDonnees('database', 'sorts.json');
 }
 
+// Métamorphoses : le coût dépend du palier de la forme, dont le niveau est le
+// niveau de druide requis (livre des règles, « Règles de la métamorphose »).
+const coutMetamorphose = niveau => (niveau >= 15 ? 40 : niveau >= 10 ? 30 : niveau >= 5 ? 20 : 10);
+
+/** Une forme animale présentée comme un sort, à choisir sur la fiche du druide. */
+function sortDeForme(f) {
+  const competence = f.competence && [f.competence.nom, f.competence.effet].filter(Boolean).join(' : ');
+  return {
+    id: f.id,
+    nom: `Métamorphose : ${f.nom}`,
+    ecole: 'metamorphose',
+    niveau: f.niveau,
+    cout_mana: coutMetamorphose(f.niveau),
+    duree: '1 heure au maximum',
+    type_action: 'Principale',
+    element: null,
+    description: [
+      f.description,
+      `Niveau de druide requis : ${f.niveau}. Limite : 3 métamorphoses par repos long.`,
+      `FOR ${f.for} · DEX ${f.dex} · CONST ${f.const}${f.taille ? ` · Taille : ${f.taille}` : ''} · PV bonus : ${f.pv}`,
+      f.attaque_base ? `Attaque de base : ${f.attaque_base}` : '',
+      competence ? `Compétence : ${competence}` : ''
+    ].filter(Boolean).join('\n'),
+    degats: f.attaque_base || null
+  };
+}
+
+const sortsMetamorphose = ref => (ref.metamorphoses?.formes || []).map(sortDeForme);
+
 /** Listes prêtes pour /api/game-database, ou null si sorts.json est absent ou illisible. */
 function listesSortsReference(chemin = fichierSorts()) {
   if (!fs.existsSync(chemin)) return null;
@@ -33,6 +62,7 @@ function listesSortsReference(chemin = fichierSorts()) {
   }
 
   const ecoles = Object.fromEntries((ref.ecoles || []).map(e => [e.id, e.nom]));
+  ecoles.metamorphose = 'Métamorphoses';
   const versSort = s => ({
     id: s.id,
     nom: s.nom,
@@ -44,7 +74,8 @@ function listesSortsReference(chemin = fichierSorts()) {
     duree: s.duree,
     type_action: s.type_action,
     element: s.element,
-    ...(s.cout_charges !== undefined ? { cout_charges: s.cout_charges } : {})
+    ...(s.cout_charges !== undefined ? { cout_charges: s.cout_charges } : {}),
+    ...(s.cout_mana !== undefined ? { cout_mana: s.cout_mana } : {})
   });
 
   const sorts = Array.isArray(ref.sorts) ? ref.sorts : [];
@@ -54,6 +85,7 @@ function listesSortsReference(chemin = fichierSorts()) {
     sorts_mineurs: sorts.filter(s => s.niveau === 0).map(versSort),
     sorts_majeurs: [
       ...majeurs.filter(s => s.ecole !== 'imposition'),
+      ...sortsMetamorphose(ref),
       ...majeurs.filter(s => s.ecole === 'imposition')
     ].map(versSort),
     attack_special: (ref.attaques_speciales?.liste || []).map(a => ({
@@ -160,8 +192,12 @@ function validerSort(ref, donnees, idExclu) {
     if (cout === null || Number.isNaN(cout)) return { message: 'Le coût en charges est obligatoire (entier).' };
     sort.cout_charges = cout;
   } else {
+    // Un coût en mana propre (runes draconiques) dispense de niveau.
+    const coutMana = caracteristique(donnees.cout_mana);
+    if (Number.isNaN(coutMana)) return { message: 'Coût en mana : entier de 0 à 999 attendu.' };
+    if (coutMana !== null) sort.cout_mana = coutMana;
     const niveau = entierOuNull(donnees.niveau);
-    if (niveau === null || Number.isNaN(niveau)) {
+    if (Number.isNaN(niveau) || (niveau === null && coutMana === null)) {
       return { message: `Le niveau est obligatoire (entier de 0 à ${MAX_NIVEAU}).` };
     }
     sort.niveau = niveau;
@@ -195,7 +231,7 @@ function validerAttaque(ref, donnees, idExclu) {
   };
 }
 
-/** Caractéristique d'une forme animale (FOR, DEX, CONST, PV) : entier de 0 à 999. */
+/** Caractéristique d'une forme animale ou coût en mana : entier de 0 à 999, null si vide. */
 function caracteristique(valeur) {
   if (valeur === null || valeur === undefined || valeur === '') return null;
   const n = Number(valeur);
@@ -371,6 +407,7 @@ function dupliquerForme(id) {
 module.exports = {
   fichierSorts,
   listesSortsReference,
+  sortsMetamorphose,
   lireReference,
   creerSort,
   modifierSort,

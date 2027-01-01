@@ -365,6 +365,7 @@
         sortData.duree ? `Durée : ${sortData.duree}` : '',
         sortData.type_action ? `Action : ${sortData.type_action}` : '',
         sortData.cout_charges != null ? `Coût : ${sortData.cout_charges} charge(s) d'imposition` : '',
+        sortData.cout_mana != null ? `Coût : ${sortData.cout_mana} mana` : '',
         sortData.armes ? `Armes : ${sortData.armes}` : ''
       ].filter(Boolean).join(' · ');
       return [sortData.description || '', details].filter(Boolean).join('\n');

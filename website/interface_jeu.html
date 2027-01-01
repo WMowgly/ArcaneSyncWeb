@@ -530,7 +530,7 @@
     }
 
     function renderSorts(joueur) {
-      const sorts = reference?.sorts || [];
+      const sorts = [...(reference?.sorts || []), ...(reference?.sorts_metamorphose || [])];
       const attaques = reference?.attaques_speciales?.liste || [];
       const groupes = [
         { titre: 'Sorts', genre: 'sort', liste: joueur.spells, ref: sorts, niveau: true },
@@ -576,8 +576,8 @@
             const niveau = detail ? detail.niveau : entree.niveau;
             const action = groupe.genre ? {
               nom, formule: degats || '', sort: { genre: groupe.genre, nom: entree.nom, refId: entree.refId || undefined },
-              cout: groupe.genre === 'mineur' ? 0 : Math.max(0, Math.round(Number(niveau) || 0)) * 10,
-              note: [groupe.genre === 'sort' && detail && detail.niveau === null ? 'Ce sort se paie en charges, pas en mana.' : '',
+              cout: groupe.genre === 'mineur' ? 0 : detail?.cout_mana ?? Math.max(0, Math.round(Number(niveau) || 0)) * 10,
+              note: [groupe.genre === 'sort' && detail && detail.cout_charges != null ? 'Ce sort se paie en charges, pas en mana.' : '',
                 /concentration/i.test(detail?.duree || '') ? 'Concentration : le mana n\'est payé qu\'une fois.' : ''].filter(Boolean).join(' ')
             } : { nom, formule: degats || '', stat: statArme(detail?.armes || '') };
             const cle = `${groupe.titre}|${entree.nom}`;
@@ -586,11 +586,11 @@
                 <summary>
                   <span class="sort-nom">${escapeNotesHtml(nom)}</span>
                   ${degats ? `<span class="sort-badge degats">🎲 ${escapeNotesHtml(degats)}</span>` : ''}
-                  ${groupe.niveau && entree.niveau ? `<span class="sort-badge">Niv. ${escapeNotesHtml(entree.niveau)}</span>` : ''}
+                  ${groupe.niveau && entree.niveau && detail?.niveau !== null ? `<span class="sort-badge">Niv. ${escapeNotesHtml(entree.niveau)}</span>` : ''}
                 </summary>
                 <div class="sort-detail">
                   ${meta.length ? `<p class="sort-meta">${meta.map(escapeNotesHtml).join(' · ')}</p>` : ''}
-                  <p>${detail?.description ? escapeNotesHtml(detail.description) : 'Pas de description dans les Données de jeu.'}</p>
+                  <p style="white-space: pre-line">${detail?.description ? escapeNotesHtml(detail.description) : 'Pas de description dans les Données de jeu.'}</p>
                   ${boutonsJet(action)}
                 </div>
               </details>`;

@@ -9,7 +9,7 @@
 // ---------------------------------------------------------------------------
 const express = require('express');
 const des = require('../des');
-const { lireReference } = require('../sorts');
+const { lireReference, sortsMetamorphose } = require('../sorts');
 const { getJoueurById } = require('../joueur');
 const { normaliserMob } = require('../mob');
 const session = require('../session');
@@ -78,11 +78,11 @@ function trouverSort(etat, demande) {
     || liste.find(s => s && texte(s.nom, 200) && memeNom(s.nom, demande?.nom));
   if (!entree) throw new Refus(404, 'Ce sort n\'est pas sur la fiche du personnage.');
   let sorts = [];
-  try { sorts = lireReference().sorts; } catch (_) { /* Données de jeu illisibles : la fiche suffit */ }
+  try { const ref = lireReference(); sorts = [...ref.sorts, ...sortsMetamorphose(ref)]; } catch (_) { /* Données de jeu illisibles : la fiche suffit */ }
   const reference = (entree.refId && sorts.find(s => s.id === entree.refId)) || sorts.find(s => memeNom(s.nom, entree.nom)) || null;
   return {
     nom: (entree.refId && reference?.nom) || entree.nom,
-    cout: mineur ? 0 : des.coutSort(reference ? reference.niveau : entree.niveau),
+    cout: mineur ? 0 : des.coutSort(reference ? reference.niveau : entree.niveau, reference?.cout_mana),
     formule: entree.degats || reference?.degats || ''
   };
 }
