@@ -16,14 +16,15 @@ module.exports = {
     const mob = (await apiMj('GET', '/api/mobs'))[0];
     await apiMj('PUT', `/api/mobs/${encodeURIComponent(mob.id)}`, { hp: { current: 1 } });
     await page.ouvrir('mj.html');
-    await page.attendre("!!document.querySelector('.active-mob-card [data-a=\"full-hp\"]')");
+    await page.onglet('mob-management');
+    await page.attendre("!!document.querySelector('.active-mob-card [data-ressource=\"hp\"]')");
     verifier(await page.evaluer(`(() => { const c = document.querySelector('.active-mob-card');
-      return ['.gm-etiquette-pv', '.gm-etiquette-mana', '[data-a="damage"].gm-moins', '[data-a="heal"].gm-plus', '[data-a="full-mana"]'].every(s => c.querySelector(s)); })()`),
+      return ['.compteur.hp .gm-moins', '.compteur.hp .gm-plus', '.compteur.hp [data-champ="current"]', '.compteur.hp .jauge'].every(s => c.querySelector(s)); })()`),
       'MJ : carte de mob au format des joueurs');
-    await page.evaluer(`document.querySelector('.active-mob-card [data-a="full-hp"]').click()`);
+    await page.evaluer(`(() => { const c = document.querySelector('.active-mob-card[data-id="${mob.id}"] [data-champ="current"]'); c.focus(); c.value = '9999'; c.blur(); })()`);
     await page.attendre('false', 6);
     const mobApres = (await apiMj('GET', '/api/mobs')).find(m => m.id === mob.id);
-    verifier(mobApres.hp.current === mobApres.hp.max, 'MJ : « Max » remet les PV du mob au maximum');
+    verifier(mobApres.hp.current === mobApres.hp.max, 'MJ : une valeur tapée trop haute s\'arrête au maximum');
     await page.capture('interfaces-mobs.png', '#mob-management');
 
     // --- Écran piloté par le MJ ------------------------------------------------------------

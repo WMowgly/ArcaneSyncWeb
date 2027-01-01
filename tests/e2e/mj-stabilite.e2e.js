@@ -15,33 +15,35 @@ module.exports = {
     await page.attendre(`!!document.querySelector('${carte}') && !!document.querySelector('${carteMob}')`, 40);
     const valeur = selecteur => page.evaluer(`document.querySelector(${JSON.stringify(selecteur)}).value`);
 
-    // Le MJ saisit 7 ; un JOUEUR modifie ses PV pendant ce temps.
-    await page.evaluer(`document.querySelector('${carte} [data-a="hp-amount"]').value = '7'`);
+    const pvJoueur = `${carte} [data-ressource="hp"] [data-champ="current"]`, pvMob = `${carteMob} [data-ressource="hp"] [data-champ="current"]`;
+    const ecrire = (selecteur, texte) => page.evaluer(`(() => { const c = document.querySelector(${JSON.stringify(selecteur)}); c.focus(); c.value = '${texte}'; })()`);
+    const quitter = () => page.evaluer('document.activeElement.blur()');
+
+    // Le MJ tape « -7 » ; un JOUEUR modifie ses PV pendant ce temps.
     await page.evaluer(`document.querySelector('${carte} details').open = true`);
-    await page.evaluer(`document.querySelector('${carte} [data-a="hp-amount"]').focus()`);
+    await ecrire(pvJoueur, '-7');
     await api('POST', '/api/session/player', { id: second.id, nouvellesDonnees: { hp: { current: Math.max(0, pvDe(second.id).current - 1) } } });
     await page.attendre('false', 6);
-    verifier(await valeur(`${carte} [data-a="hp-amount"]`) === '7', 'joueurs : la quantité saisie reste après l\'action d\'un joueur');
+    verifier(await valeur(pvJoueur) === '-7', 'joueurs : la saisie en cours reste après l\'action d\'un joueur');
     verifier(await page.evaluer(`document.querySelector('${carte} details').open`), 'joueurs : les notes ouvertes restent ouvertes');
-    verifier(await page.evaluer(`document.activeElement === document.querySelector('${carte} [data-a="hp-amount"]')`),
+    verifier(await page.evaluer(`document.activeElement === document.querySelector(${JSON.stringify(pvJoueur)})`),
       'joueurs : le champ en cours de saisie garde le curseur');
 
-    // Le MJ clique « − » deux fois : 7 puis encore 7.
+    // « -7 » retire 7 PV ; une valeur seule remplace les PV.
     const avant = pvDe(premier.id).current;
-    await page.evaluer(`document.querySelector('${carte} [data-a="damage-hp"]').click()`);
-    await page.attendre(`document.querySelector('${carte} .stat-bar-text').textContent.startsWith('${Math.max(0, avant - 7)}/')`, 20);
-    verifier(await valeur(`${carte} [data-a="hp-amount"]`) === '7', 'joueurs : la quantité reste après le clic du MJ');
-    await page.evaluer(`document.querySelector('${carte} [data-a="damage-hp"]').click()`);
+    await quitter();
+    verifier(await page.attendre(`document.querySelector(${JSON.stringify(pvJoueur)}).value === '${Math.max(0, avant - 7)}'`, 20)
+      && pvDe(premier.id).current === Math.max(0, avant - 7), `joueurs : « -7 » retire 7 PV (${avant} → ${pvDe(premier.id).current})`);
+    await ecrire(pvJoueur, '3');
+    await quitter();
     await page.attendre('false', 6);
-    verifier(pvDe(premier.id).current === Math.max(0, avant - 14), `joueurs : deux clics « − » retirent 2 × 7 PV (${avant} → ${pvDe(premier.id).current})`);
+    verifier(pvDe(premier.id).current === 3, 'joueurs : la valeur tapée remplace les PV');
 
-    // Mobs : même comportement.
-    await page.evaluer(`document.querySelector('${carteMob} [data-a="hp-amount"]').value = '5'`);
-    await page.evaluer(`document.querySelector('${carteMob} [data-a="damage"]').click()`);
-    await page.attendre(`document.querySelector('${carteMob} .stat-bar-text')?.textContent.startsWith('25/')`, 20);
-    verifier(await valeur(`${carteMob} [data-a="hp-amount"]`) === '5', 'mobs : la quantité reste après le clic du MJ');
-    await page.evaluer(`document.querySelector('${carteMob} [data-a="damage"]').click()`);
-    verifier(await page.attendre(`document.querySelector('${carteMob} .stat-bar-text')?.textContent.startsWith('20/')`, 20),
-      'mobs : deux clics « − » retirent 2 × 5 PV');
+    // Créatures : même compteur, avec les boutons.
+    const pvServeur = async () => (await api('GET', '/api/mobs', null, mj)).donnees.find(m => m.id === mob.id).hp.current;
+    for (let i = 0; i < 3; i++) await page.evaluer(`document.querySelector('${carteMob} [data-ressource="hp"] [data-pas="-1"]').click()`);
+    verifier(await valeur(pvMob) === '27', 'créatures : les appuis se voient tout de suite');
+    await page.attendre('false', 8);
+    verifier(await pvServeur() === 27, 'créatures : trois appuis sur « − », trois PV de moins');
   }
 };

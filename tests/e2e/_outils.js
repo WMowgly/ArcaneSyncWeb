@@ -207,6 +207,7 @@ async function lancerNavigateur() {
   };
 
   await cdp('Page.enable');
+  await cdp('Emulation.setFocusEmulationEnabled', { enabled: true });   // page vue comme active : focus et blur réels
   await page.largeur(1500);
 
   return {

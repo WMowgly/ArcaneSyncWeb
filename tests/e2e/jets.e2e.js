@@ -93,9 +93,9 @@ module.exports = {
     // --- Page MJ ---------------------------------------------------------------------------------------------------
     await page.ouvrir('mj.html');
     verifier(await page.attendre("document.querySelector('#stress-niveaux [aria-pressed=\"true\"]')?.textContent.includes('Pression')", 30), 'MJ : niveau de stress affiché');
-    verifier(await contient('#joueurs-list', '20/27'), 'MJ : les PV max baissés par le stress sont affichés');
+    verifier(await contient('#joueurs-list', '/27'), 'MJ : les PV max baissés par le stress sont affichés');
     await clic('#stress-niveaux [data-niveau="1"]');
-    verifier(await contient('#stress-effet', '−5') && await contient('#joueurs-list', '20/30'), 'MJ : stress changé d\'un clic, maximums rétablis');
+    verifier(await contient('#stress-effet', '−5') && await contient('#joueurs-list', '/30'), 'MJ : stress changé d\'un clic, maximums rétablis');
 
     await page.evaluer(`(() => { const s = document.getElementById('jet-qui'); s.value = 'mob:${ogre.id}'; s.dispatchEvent(new Event('change')); document.getElementById('jet-cache').checked = true; })()`);
     verifier(await page.evaluer("document.getElementById('jet-seuil').value === '70'"), 'MJ : le seuil vient de la créature');

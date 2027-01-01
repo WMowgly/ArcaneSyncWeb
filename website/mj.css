@@ -37,19 +37,6 @@
 #joueurs-list > .card { min-width: 0; padding: 12px 16px 14px; cursor: pointer; transition: border-color .15s; }
 #joueurs-list > .card:hover { border-color: var(--titre); }
 #joueurs-list > .card p { margin: 0 0 3px; font-size: 15px; }
-.gm-ressource { position: relative; margin: 6px 0; }
-.gm-ressource > label { position: absolute; top: 2px; left: 0; z-index: 1; color: var(--encre-douce); font-size: 15px; font-weight: 400; }
-.gm-pastille { display: none; }
-.gm-commandes { display: grid; gap: 6px; margin: 12px 0; }
-.gm-ressource-actions { display: grid; grid-template-columns: 50px 38px minmax(0, 1fr) 38px auto; gap: 5px; align-items: center; }
-.gm-etiquette { font-size: 15px; font-weight: 650; }
-.gm-etiquette-pv { color: var(--pv); }
-.gm-etiquette-mana { color: var(--mana); }
-:root[data-theme="nuit"] .gm-etiquette, :root[data-theme="steampunk"] .gm-etiquette { color: var(--encre-douce); }
-.gm-ressource-actions button, .gm-ressource-actions input { height: 34px; padding: 0 8px; }
-.gm-ressource-actions input { text-align: center; }
-.gm-ressource-actions .gm-moins { border-color: var(--danger); background: var(--danger-fond); color: var(--danger); font-size: 19px; line-height: 1; }
-.gm-ressource-actions .gm-plus { border-color: var(--reussite); background: var(--reussite-fond); color: var(--reussite); font-size: 19px; line-height: 1; }
 .gm-player-card-message:empty { display: none; }
 .gm-personal-notes { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--bord-clair); }
 .gm-personal-notes summary { color: var(--encre-douce); font-size: 15px; }
@@ -70,6 +57,7 @@
 .active-mob-card, .mob-template-card { min-width: 0; padding: 12px 16px 14px; border: 1px solid var(--bord-clair); border-top: 3px solid var(--encre); border-radius: 0 0 6px 6px; background: var(--panneau); overflow-wrap: anywhere; }
 .active-mob-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .active-mob-head h4 { color: var(--encre); font-size: 1.2rem; }
+.mob-status:not(.dead) { display: none; }
 .mob-status { flex: 0 0 auto; color: var(--reussite); font-size: 15px; font-weight: 600; }
 .mob-status.dead { color: var(--danger); }
 .active-mob-card.dead { opacity: .7; }

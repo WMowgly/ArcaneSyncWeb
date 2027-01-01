@@ -11,11 +11,13 @@
   <link rel="stylesheet" href="mj.css"/>
   <link rel="stylesheet" href="jets.css"/>
   <link rel="stylesheet" href="jauges.css"/>
+  <link rel="stylesheet" href="compteur.css"/>
   <link rel="stylesheet" href="armures.css"/>
   <link rel="stylesheet" href="mj-table.css"/>
   <script src="fonctions.js"></script>
   <script src="outils-communs.js"></script>
   <script src="armures.js"></script>
+  <script src="compteur.js"></script>
   <script src="jets.js"></script>
   <script src="choix-ecran.js"></script>
 </head>
@@ -27,19 +29,19 @@
     <!-- V2.8 : une page à la fois, et ce que montre la télé, toujours sous la main. -->
     <div class="mj-barre">
       <nav class="mj-sommaire" aria-label="Pages du MJ">
-        <a href="#combat-management">Combat</a>
-        <a href="#players-management">Groupe</a>
-        <a href="#campement-management">Campement</a>
-        <a href="#mob-management">Créatures</a>
+        <a href="#combat-management"><svg class="picto" aria-hidden="true"><use href="pictos.svg#combat"/></svg><span>Combat</span></a>
+        <a href="#players-management"><svg class="picto" aria-hidden="true"><use href="pictos.svg#groupe"/></svg><span>Groupe</span></a>
+        <a href="#campement-management"><svg class="picto" aria-hidden="true"><use href="pictos.svg#camp"/></svg><span>Campement</span></a>
+        <a href="#mob-management"><svg class="picto" aria-hidden="true"><use href="pictos.svg#creature"/></svg><span>Créatures</span></a>
         <a href="#jets-management" class="avec-jets">Jets</a>
-        <a href="#journal-management">Journal</a>
-        <a href="#public-notes-management">Notes</a>
-        <a href="#session-management">Partie</a>
+        <a href="#journal-management"><svg class="picto" aria-hidden="true"><use href="pictos.svg#journal"/></svg><span>Journal</span></a>
+        <a href="#public-notes-management"><svg class="picto" aria-hidden="true"><use href="pictos.svg#notes"/></svg><span>Notes</span></a>
+        <a href="#session-management"><svg class="picto" aria-hidden="true"><use href="pictos.svg#partie"/></svg><span>Partie</span></a>
       </nav>
       <div class="mj-tele" role="group" aria-label="Sur la télé">
-        <a href="tele.html" target="_blank" title="Ouvrir la télé dans un nouvel onglet">Sur la télé</a>
+        <a href="tele.html" target="_blank" title="Ouvrir la télé dans un nouvel onglet"><svg class="picto" aria-hidden="true"><use href="pictos.svg#tele"/></svg><span>Sur la télé</span></a>
         <div class="segments" id="tele-vues">
-          <button type="button" data-vue="joueurs">Joueurs</button><button type="button" data-vue="campement">Campement</button><button type="button" data-vue="rideau">Rideau</button>
+          <button type="button" data-vue="joueurs"><svg class="picto" aria-hidden="true"><use href="pictos.svg#groupe"/></svg>Joueurs</button><button type="button" data-vue="campement"><svg class="picto" aria-hidden="true"><use href="pictos.svg#camp"/></svg>Campement</button><button type="button" data-vue="rideau"><svg class="picto" aria-hidden="true"><use href="pictos.svg#rideau"/></svg>Rideau</button>
         </div>
       </div>
       <label class="tele-message" id="tele-message-ligne" hidden>Message du rideau <input type="text" id="tele-message" maxlength="200" placeholder="facultatif"></label>
@@ -54,11 +56,13 @@
       <div class="combat-principal">
         <div class="combat-tete">
           <h2 id="combat-titre">Combat</h2>
-          <label class="combat-option"><input type="checkbox" id="combat-ordre"> Suivre l'ordre du tour</label>
+          <div class="combat-stress"><span class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#stress"/></svg>Stress</span>
+            <div id="stress-niveaux" class="stress-niveaux" role="group" aria-label="Niveau de stress du groupe"></div>
+            <p id="stress-effet" class="stress-effet" aria-live="polite"></p></div>
           <div class="combat-actions">
+            <label class="combat-option"><input type="checkbox" id="combat-ordre"> Suivre l'ordre du tour</label>
             <button type="button" id="combat-precedent" hidden>Précédent</button>
             <button type="button" id="combat-suivant" class="principal" hidden>Tour suivant</button>
-            <button type="button" id="combat-ajouter">Ajouter un adversaire</button>
             <button type="button" id="combat-terminer">Terminer le combat</button>
           </div>
         </div>
@@ -98,17 +102,15 @@
     </details>
 
         <div id="combat-listes"><p>Chargement...</p></div>
+        <form id="ajout-rapide" class="ajout-rapide">
+          <span class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#ajouter"/></svg>Nouvel adversaire</span>
+          <input type="text" id="ajout-nom" maxlength="80" required placeholder="Nom" aria-label="Nom de l'adversaire">
+          <input type="text" inputmode="numeric" pattern="[0-9]{1,4}" id="ajout-pv" required placeholder="PV" aria-label="PV de l'adversaire">
+          <button type="submit" class="principal">Ajouter</button>
+          <button type="button" id="combat-ajouter" class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#bestiaire"/></svg>Bestiaire</button>
+          <p id="ajout-statut" role="status"></p>
+        </form>
       </div>
-      <aside class="combat-cote">
-        <h3>Stress du groupe</h3>
-        <div id="stress-niveaux" class="stress-niveaux" role="group" aria-label="Niveau de stress du groupe"></div>
-        <p id="stress-effet" class="stress-effet" aria-live="polite"></p>
-        <h3>Armures</h3>
-        <div id="combat-armures"></div>
-        <div id="combat-seuils"></div>
-        <h3>Journal</h3>
-        <ol id="combat-journal" class="combat-journal"></ol>
-      </aside>
     </section>
 
     <section class="card" id="campement-management">
@@ -150,18 +152,28 @@
       <h2>Le groupe</h2>
       <fieldset class="presents"><legend>Présents à la séance</legend><div id="presents-liste"></div></fieldset>
       <div id="joueurs-list"></div>
+      <h2 class="titre-pnj avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#pnj"/></svg>PNJ</h2>
+      <div id="pnj-liste"></div>
+      <form id="pnj-ajout" class="ajout-rapide">
+        <span class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#ajouter"/></svg>Nouveau PNJ</span>
+        <input type="text" id="pnj-nom" maxlength="80" required placeholder="Nom" aria-label="Nom du PNJ">
+        <input type="text" inputmode="numeric" pattern="[0-9]{1,4}" id="pnj-pv" required placeholder="PV" aria-label="PV du PNJ">
+        <button type="submit" class="principal">Ajouter</button>
+      </form>
     </section>
 
   <section class="card mob-manager" id="mob-management">
     <h2>Créatures</h2>
 
-    <div class="mob-actions">
-      <button id="new-mob-btn" class="game-button" type="button">Créer une créature</button>
-      <!-- V2.3 : les modèles (bestiaire) se gèrent dans Données de jeu. -->
-      <a class="game-button" href="modification.html#bestiaire">Gérer le bestiaire</a>
-    </div>
+    <!-- V2.8 : un nom et des PV suffisent ; le reste se complète avec « Modifier ». -->
+    <form id="new-mob-form" class="ajout-rapide">
+      <span class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#ajouter"/></svg>Nouvelle créature</span>
+      <input type="text" id="new-mob-name" maxlength="80" required placeholder="Nom" aria-label="Nom de la créature">
+      <input type="text" inputmode="numeric" pattern="[0-9]{1,4}" id="new-mob-hp" required placeholder="PV" aria-label="PV de la créature">
+      <button id="new-mob-btn" type="submit" class="principal">Ajouter</button>
+    </form>
 
-    <!-- Formulaire masqué hors création / modification. -->
+    <!-- Fiche complète, ouverte par « Modifier ». -->
     <div id="mob-form-container" class="mob-form-container" hidden>
       <h3 id="mob-form-title">Nouvelle créature</h3>
       <input type="hidden" id="mob-id">
@@ -203,7 +215,7 @@
       </div>
 
       <div class="mob-actions">
-        <button id="save-mob-btn" class="game-button" type="button">Ajouter à la partie</button>
+        <button id="save-mob-btn" class="game-button" type="button">Enregistrer les modifications</button>
         <button id="cancel-mob-btn" class="game-button" type="button">Annuler</button>
       </div>
     </div>
@@ -213,7 +225,7 @@
     <div id="active-mobs-list"></div>
 
     <details class="mob-templates-box">
-      <summary>Ajouter depuis le bestiaire</summary>
+      <summary><span class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#bestiaire"/></svg>Ajouter depuis le bestiaire</span></summary>
       <p class="mob-templates-aide">Les modèles se créent et se modifient dans
         <a href="modification.html#bestiaire">Données de jeu › Bestiaire</a>.</p>
       <div id="mob-templates-list"></div>
@@ -293,16 +305,8 @@
   </div><!-- /.mj-page -->
 
   <dialog class="feuille-mj" id="ajout-adversaire" aria-labelledby="ajout-titre">
-    <h2 id="ajout-titre">Ajouter un adversaire</h2>
-    <form id="ajout-rapide" class="ajout-rapide">
-      <label>Nom <input type="text" id="ajout-nom" maxlength="80" required></label>
-      <label>PV <input type="number" id="ajout-pv" min="1" max="9999" value="10" required></label>
-      <label>Mana <input type="number" id="ajout-mana" min="0" max="9999" value="0"></label>
-      <button type="submit" class="principal">Ajouter</button>
-    </form>
-    <h3>Depuis le bestiaire</h3>
+    <h2 id="ajout-titre">Ajouter depuis le bestiaire</h2>
     <div id="ajout-bestiaire" class="ajout-bestiaire"></div>
-    <p id="ajout-statut" role="status"></p>
     <div class="ajout-bas"><button type="button" id="ajout-fermer">Fermer</button></div>
   </dialog>
 
@@ -355,29 +359,6 @@
     // Gestion MJ intégrée des joueurs
     // ---------------------------------------------------------------
     function escapeHtml(value) { return ArcaneOutils.echapper(value); }   // outils-communs.js
-
-    async function updateGMPlayerResources(player, changes, messageElement) {
-      try {
-        const response = await fetch('/api/session/player', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({id: player.id, nouvellesDonnees: changes})
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.message || 'Impossible de modifier le joueur.');
-        if (messageElement) {
-          messageElement.textContent = result.message || 'Modification enregistrée.';
-          messageElement.style.color = 'var(--reussite)';
-        }
-        await loadAndDisplayPlayers();
-      } catch (error) {
-        console.error('Erreur modification ressources joueur:', error);
-        if (messageElement) {
-          messageElement.textContent = error.message;
-          messageElement.style.color = 'var(--danger)';
-        }
-      }
-    }
 
     function formatNotesDate(value) {
       try { return new Date(value).toLocaleString('fr-FR'); }
@@ -483,6 +464,7 @@
         const joueurs = await response.json();
         const listContainer = document.getElementById('joueurs-list');
         const saisies = memoriserSaisies(listContainer);
+        ArcaneCompteur.redessiner(listContainer, () => {
         listContainer.innerHTML = '';
 
         if (!joueurs.length) {
@@ -494,54 +476,25 @@
           const card = document.createElement('div');
           card.classList.add('card');
           card.setAttribute('data-id', joueur.id);
+          card.dataset.cle = `player:${joueur.id}`;
 
           // V2.8 : maximums baissés tant que le groupe est en « Pression ».
-          const hpMax = ArcaneOutils.maximumEnJeu('hp', joueur.hp?.max, stress);
-          const hpCurrent = Math.max(0, Math.min(Number(joueur.hp?.current) || 0, hpMax));
-          const manaMax = ArcaneOutils.maximumEnJeu('mana', joueur.mana?.max, stress);
-          const manaCurrent = Math.max(0, Math.min(Number(joueur.mana?.current) || 0, manaMax));
-          const hpPercentage = hpMax > 0 ? (hpCurrent / hpMax) * 100 : 0;
-          const manaPercentage = manaMax > 0 ? (manaCurrent / manaMax) * 100 : 0;
+          const valeurs = cle => {
+            const max = ArcaneOutils.maximumEnJeu(cle, joueur[cle]?.max, stress);
+            return { max, actuel: Math.max(0, Math.min(Number(joueur[cle]?.current) || 0, max)) };
+          };
+          const compteur = (ressource, bonus = 0) =>
+            ArcaneCompteur.html({ cle: card.dataset.cle, ressource, nom: joueur.nom, bonus, ...valeurs(ressource) });
 
           const armure = ArcaneArmures.etat(joueur.armure);
 
           card.innerHTML = `
-            <h3>${escapeHtml(joueur.nom)}</h3>
-            <!-- Jauges groupées (Vie puis Mana), puis leurs commandes dans le
-                 même ordre ; chaque ligne porte l'étiquette colorée de sa jauge. -->
-            <div class="gm-ressource">
-              <label><span class="gm-pastille gm-pastille-pv"></span>PV</label>
-              <div class="stat-bar">
-                <div class="stat-bar-fill hp-bar" style="width: ${hpPercentage}%"></div>
-                <div class="stat-bar-text">${hpCurrent}${Number(joueur.bonus_vie) > 0 ? `<span class="vie-bonus"> +${Number(joueur.bonus_vie)}</span>` : ''}/${hpMax}</div>
-              </div>
-            </div>
-            <div class="gm-ressource">
-              <label><span class="gm-pastille gm-pastille-mana"></span>Mana</label>
-              <div class="stat-bar">
-                <div class="stat-bar-fill mana-bar" style="width: ${manaPercentage}%"></div>
-                <div class="stat-bar-text">${manaCurrent}/${manaMax}</div>
-              </div>
-            </div>
-            <div class="gm-commandes">
-              <div class="gm-ressource-actions">
-                <span class="gm-etiquette gm-etiquette-pv" title="Points de Vie">PV</span>
-                <button data-a="damage-hp" type="button" class="gm-moins" title="Retirer des PV" aria-label="Retirer des PV">−</button>
-                <input data-a="hp-amount" type="number" min="1" step="1" value="1" aria-label="Quantité de PV">
-                <button data-a="heal-hp" type="button" class="gm-plus" title="Ajouter des PV" aria-label="Ajouter des PV">+</button>
-                <button data-a="full-hp" type="button" class="gm-max" title="Remettre les PV au maximum">Max</button>
-              </div>
-              <div class="gm-ressource-actions">
-                <span class="gm-etiquette gm-etiquette-mana" title="Points de Mana">Mana</span>
-                <button data-a="drain-mana" type="button" class="gm-moins" title="Retirer du mana" aria-label="Retirer du mana">−</button>
-                <input data-a="mana-amount" type="number" min="1" step="1" value="1" aria-label="Quantité de mana">
-                <button data-a="restore-mana" type="button" class="gm-plus" title="Ajouter du mana" aria-label="Ajouter du mana">+</button>
-                <button data-a="full-mana" type="button" class="gm-max" title="Remettre le mana au maximum">Max</button>
-              </div>
-            </div>
+            <h3 class="avec-picto">${ArcaneOutils.picto('personnage')}${escapeHtml(joueur.nom)}</h3>
+            <!-- Compteurs : compteur.js ; les envois sont dans mj-table.js. -->
+            ${compteur('hp', Number(joueur.bonus_vie) || 0)}${compteur('mana')}
 
-            <p>Intoxication : ${escapeHtml(joueur.intox ?? 0)}${Number(joueur?.stats?.constitution) > 0 ? ` sur ${escapeHtml(joueur.stats.constitution)}` : ''}.</p>
-            <p>Armure ${escapeHtml(ArcaneArmures.libelle(joueur.armure))}${armure.categorie === 'aucune' ? '' : ` : <span class="ton-${armure.ton}">${escapeHtml(armure.nom.toLowerCase())}</span>`}</p>
+            <p class="avec-picto">${ArcaneOutils.picto('intox')}Intoxication : ${escapeHtml(joueur.intox ?? 0)}${Number(joueur?.stats?.constitution) > 0 ? ` sur ${escapeHtml(joueur.stats.constitution)}` : ''}.</p>
+            <p class="avec-picto">${ArcaneOutils.picto('armure')}<span>Armure ${escapeHtml(ArcaneArmures.libelle(joueur.armure))}${armure.categorie === 'aucune' ? '' : ` : <span class="ton-${armure.ton}">${escapeHtml(armure.nom.toLowerCase())}${armure.usure ? `, ${armure.reste}/${armure.taille}` : ''}</span>`}</span></p>
 
             <details class="gm-personal-notes">
               <summary>Notes personnelles de ${escapeHtml(joueur.nom)}</summary>
@@ -550,13 +503,10 @@
               </div>
             </details>
 
-            <p class="gm-player-card-message" data-a="player-message"></p>
           `;
 
           // Clic sur la carte = éditeur complet V1.8.
-          card.addEventListener('click', () => showMJPopup(joueur));
-
-          const messageElement = card.querySelector('[data-a="player-message"]');
+          card.addEventListener('click', event => { if (!event.target.closest('.compteur')) showMJPopup(joueur); });
 
           const personalNotesView=card.querySelector('[data-a="personal-notes-view"]');
 
@@ -566,46 +516,10 @@
 
           loadPlayerPersonalNotes(joueur,personalNotesView);
 
-          card.querySelector('[data-a="damage-hp"]').addEventListener('click', async event => {
-            event.stopPropagation();
-            const amount = Math.max(1, Number(card.querySelector('[data-a="hp-amount"]').value) || 1);
-            await updateGMPlayerResources(joueur, {hp: {variation: -Math.round(amount)}}, messageElement);
-          });
-          card.querySelector('[data-a="heal-hp"]').addEventListener('click', async event => {
-            event.stopPropagation();
-            const amount = Math.max(1, Number(card.querySelector('[data-a="hp-amount"]').value) || 1);
-            await updateGMPlayerResources(joueur, {hp: {variation: Math.round(amount)}}, messageElement);
-          });
-
-          card.querySelector('[data-a="drain-mana"]').addEventListener('click', async event => {
-            event.stopPropagation();
-            const amount = Math.max(1, Number(card.querySelector('[data-a="mana-amount"]').value) || 1);
-            await updateGMPlayerResources(joueur, {mana: {variation: -Math.round(amount)}}, messageElement);
-          });
-          card.querySelector('[data-a="restore-mana"]').addEventListener('click', async event => {
-            event.stopPropagation();
-            const amount = Math.max(1, Number(card.querySelector('[data-a="mana-amount"]').value) || 1);
-            await updateGMPlayerResources(joueur, {mana: {variation: Math.round(amount)}}, messageElement);
-          });
-
-          // « Max » : la ressource revient d'un clic à son maximum.
-          card.querySelector('[data-a="full-hp"]').addEventListener('click', async event => {
-            event.stopPropagation();
-            await updateGMPlayerResources(joueur, {hp: {current: hpMax}}, messageElement);
-          });
-          card.querySelector('[data-a="full-mana"]').addEventListener('click', async event => {
-            event.stopPropagation();
-            await updateGMPlayerResources(joueur, {mana: {current: manaMax}}, messageElement);
-          });
-
-          // Aucun contrôle de la carte ne doit ouvrir l'éditeur complet.
-          card.querySelectorAll('button, input, select').forEach(control => {
-            control.addEventListener('click', event => event.stopPropagation());
-          });
-
           listContainer.appendChild(card);
         });
         restaurerSaisies(listContainer, saisies);
+        });
       } catch (err) {
         console.error("Erreur lors de la récupération des joueurs:", err);
         document.getElementById('joueurs-list').innerHTML =
@@ -1432,15 +1346,27 @@
     function resetMobForm(){
       fillMobForm({hp:{max:10,current:10},mana:{max:0,current:0},armure:{durabilite:{max:0,current:0},protection:{max:0,current:0}},stats:{}});
       mobForm.id.value='';
-      mobFormTitle.textContent='Nouvelle créature';
-      document.getElementById('save-mob-btn').textContent='Ajouter à la partie';
     }
 
-    function nouveauFormulaireMob(){
-      resetMobForm();
-      setMobStatus('La créature rejoint directement la partie.');
-      ouvrirFormulaireMob();
+    /** V2.8 — Nouvelle créature : un nom et des PV. */
+    async function creerCreature(){
+      const nom=document.getElementById('new-mob-name'), pv=document.getElementById('new-mob-hp');
+      const points=Number(pv.value);
+      const r=await fetch('/api/mobs',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({nom:nom.value.trim(),hp:{max:points,current:points}})});
+      const x=await r.json();
+      if(!r.ok){setMobStatus(x.message||'Impossible de créer la créature.',true);return;}
+      setMobStatus(`${x.mob.nom} rejoint la partie.`);
+      nom.value='';pv.value='';nom.focus();
+      await loadActiveMobs();
     }
+
+    /** Fiche complète d'une créature ou d'un PNJ (aussi appelée par mj-table.js). */
+    window.ArcaneModifierCreature=m=>{
+      fillMobForm(m);
+      setMobStatus('');
+      ouvrirFormulaireMob();
+    };
 
     function setMobStatus(msg,error=false){mobFormStatus.textContent=msg;mobFormStatus.style.color=error?'var(--danger)':'var(--reussite)';}
 
@@ -1467,7 +1393,12 @@
 
     async function loadActiveMobs(){
       const r=await fetch('/api/mobs'); if(!r.ok)throw new Error('Impossible de charger les créatures.');
-      const list=await r.json();
+      // Les PNJ sont avec le groupe (mj-table.js).
+      const list=(await r.json()).filter(m=>!m.pnj);
+      ArcaneCompteur.redessiner(activeMobsList,()=>dessinerCreatures(list));
+    }
+
+    function dessinerCreatures(list){
       const saisies=memoriserSaisies(activeMobsList);
       activeMobsList.innerHTML='';
       if(!list.length){activeMobsList.innerHTML='<p>Aucune créature dans la partie.</p>';return;}
@@ -1549,52 +1480,26 @@
       list.forEach(m=>{
         const c=document.createElement('div'); c.className='active-mob-card';
         c.dataset.id=m.id;
+        c.dataset.cle=`mob:${m.id}`;
         const max=Math.max(0,Number(m.hp?.max)||0);
         const cur=Math.max(0,Math.min(Number(m.hp?.current)||0,max));
         const manaMax=Math.max(0,Number(m.mana?.max)||0);
         const manaCur=Math.max(0,Math.min(Number(m.mana?.current)||0,manaMax));
-        const pct=max>0?Math.max(0,Math.min(100,cur/max*100)):0;
         const isDead=cur<=0;
         const statusText=isDead?'Mort':'Vivant';
 
-        const manaPct=manaMax>0?Math.max(0,Math.min(100,manaCur/manaMax*100)):0;
         if(isDead)c.classList.add('dead');
 
         c.innerHTML=`<div class="active-mob-head">
-            <h4>${escapeHtml(m.nom)}</h4>
+            <h4 class="avec-picto">${ArcaneOutils.picto(isDead?'mort':'creature')}${escapeHtml(m.nom)}</h4>
             <span class="mob-status ${isDead?'dead':''}">${statusText}</span>
           </div>
           ${isDead&&m.rencontre&&titres.get(m.rencontre.deploiement)?`<p class="active-mob-origine">${escapeHtml(titres.get(m.rencontre.deploiement))}</p>`:''}
           ${m.description?`<p class="active-mob-desc">${escapeHtml(m.description)}</p>`:''}
-          <!-- Même format que les cartes joueurs : jauges groupées, puis une
-               ligne de commandes par jauge, repérée par sa couleur. -->
-          <div class="gm-ressource">
-            <label><span class="gm-pastille gm-pastille-pv"></span>PV</label>
-            <div class="stat-bar"><div class="stat-bar-fill hp-bar" style="width:${pct}%"></div><div class="stat-bar-text">${cur}${Number(m.bonus_vie)>0?`<span class="vie-bonus"> +${Number(m.bonus_vie)}</span>`:''}/${max}</div></div>
-          </div>
-          <div class="gm-ressource">
-            <label><span class="gm-pastille gm-pastille-mana"></span>Mana</label>
-            <div class="stat-bar"><div class="stat-bar-fill mana-bar" style="width:${manaPct}%"></div><div class="stat-bar-text">${manaCur}/${manaMax}</div></div>
-          </div>
+          ${ArcaneCompteur.html({cle:c.dataset.cle,ressource:'hp',nom:m.nom,actuel:cur,max,bonus:Number(m.bonus_vie)||0})}
+          ${manaMax?ArcaneCompteur.html({cle:c.dataset.cle,ressource:'mana',nom:m.nom,actuel:manaCur,max:manaMax}):''}
 
-          <div class="gm-commandes">
-            <div class="gm-ressource-actions">
-              <span class="gm-etiquette gm-etiquette-pv" title="Points de Vie">PV</span>
-              <button data-a="damage" type="button" class="gm-moins" title="Retirer des PV" aria-label="Retirer des PV">−</button>
-              <input data-a="hp-amount" type="number" min="1" step="1" value="1" aria-label="Quantité de PV">
-              <button data-a="heal" type="button" class="gm-plus" title="Ajouter des PV" aria-label="Ajouter des PV">+</button>
-              <button data-a="full-hp" type="button" class="gm-max" title="Remettre les PV au maximum">Max</button>
-            </div>
-            <div class="gm-ressource-actions">
-              <span class="gm-etiquette gm-etiquette-mana" title="Points de Mana">Mana</span>
-              <button data-a="drain-mana" type="button" class="gm-moins" title="Retirer du mana" aria-label="Retirer du mana">−</button>
-              <input data-a="mana-amount" type="number" min="1" step="1" value="1" aria-label="Quantité de mana">
-              <button data-a="restore-mana" type="button" class="gm-plus" title="Ajouter du mana" aria-label="Ajouter du mana">+</button>
-              <button data-a="full-mana" type="button" class="gm-max" title="Remettre le mana au maximum">Max</button>
-            </div>
-          </div>
-
-          <p class="active-mob-meta"><strong>Protection :</strong> ${m.armure?.protection?.current??0} / ${m.armure?.protection?.max??0}</p>
+          ${Number(m.armure?.protection?.max)>0?`<p class="active-mob-meta"><strong>Protection :</strong> ${m.armure.protection.current??0} / ${m.armure.protection.max}</p>`:''}
           <div class="active-mob-buttons">
             <button data-a="edit" type="button">Modifier</button>
             <button data-a="duplicate" type="button" title="Ajouter une copie indépendante à la partie">Dupliquer</button>
@@ -1622,47 +1527,6 @@
           }
         }
 
-        c.querySelector('[data-a="damage"]').onclick=async()=>{
-          const amount=Math.max(1,Number(c.querySelector('[data-a="hp-amount"]').value)||1);
-          const reste=ArcaneOutils.varier({actuel:cur,max,bonus:Number(m.bonus_vie)||0},-amount);
-          await updateMobResources(
-            {hp:{variation:-Math.round(amount)}},
-            reste.actuel===0?`${m.nom} est mort.`:`${amount} PV retirés à ${m.nom}.`
-          );
-        };
-        c.querySelector('[data-a="heal"]').onclick=async()=>{
-          const amount=Math.max(1,Number(c.querySelector('[data-a="hp-amount"]').value)||1);
-          await updateMobResources(
-            {hp:{variation:Math.round(amount)}},
-            `${amount} PV ajoutés à ${m.nom}.`
-          );
-        };
-
-        c.querySelector('[data-a="drain-mana"]').onclick=async()=>{
-          const amount=Math.max(1,Number(c.querySelector('[data-a="mana-amount"]').value)||1);
-          const newMana=Math.max(0,manaCur-amount);
-          await updateMobResources(
-            {mana:{current:newMana}},
-            `${amount} mana retiré à ${m.nom}.`
-          );
-        };
-        c.querySelector('[data-a="restore-mana"]').onclick=async()=>{
-          const amount=Math.max(1,Number(c.querySelector('[data-a="mana-amount"]').value)||1);
-          const newMana=Math.min(manaMax,manaCur+amount);
-          await updateMobResources(
-            {mana:{current:newMana}},
-            `${amount} mana ajouté à ${m.nom}.`
-          );
-        };
-
-        // « Max » : la ressource revient d'un clic à son maximum.
-        c.querySelector('[data-a="full-hp"]').onclick=async()=>{
-          await updateMobResources({hp:{current:max}},`PV de ${m.nom} au maximum.`);
-        };
-        c.querySelector('[data-a="full-mana"]').onclick=async()=>{
-          await updateMobResources({mana:{current:manaMax}},`Mana de ${m.nom} au maximum.`);
-        };
-
         const reviveButton=c.querySelector('[data-a="revive"]');
         if(reviveButton){
           reviveButton.onclick=async()=>{
@@ -1677,12 +1541,7 @@
           };
         }
 
-        c.querySelector('[data-a="edit"]').onclick=()=>{
-          fillMobForm(m);
-          document.getElementById('save-mob-btn').textContent='Enregistrer les modifications';
-          setMobStatus('');
-          ouvrirFormulaireMob();
-        };
+        c.querySelector('[data-a="edit"]').onclick=()=>window.ArcaneModifierCreature(m);
 
         c.querySelector('[data-a="duplicate"]').onclick=async()=>{
           try{
@@ -1772,7 +1631,10 @@
       await loadActiveMobs();
     }
 
-    document.getElementById('new-mob-btn').onclick=()=>nouveauFormulaireMob();
+    document.getElementById('new-mob-form').addEventListener('submit',event=>{
+      event.preventDefault();
+      creerCreature().catch(error=>setMobStatus(error.message,true));
+    });
     document.getElementById('cancel-mob-btn').onclick=()=>{resetMobForm();fermerFormulaireMob();setMobStatus('');};
 
     document.getElementById('save-mob-btn').onclick=async()=>{
@@ -1780,24 +1642,21 @@
         const mob=mobFromForm();
         if(!mob.nom){setMobStatus('Il faut un nom.',true);return;}
         const id=mobForm.id.value;
-        const url=id?`/api/mobs/${encodeURIComponent(id)}`:'/api/mobs';
-        const method=id?'PUT':'POST';
-        const r=await fetch(url,{
-          method,
+        if(!id)return;
+        const r=await fetch(`/api/mobs/${encodeURIComponent(id)}`,{
+          method:'PUT',
           headers:{'Content-Type':'application/json'},
           body:JSON.stringify(mob)
         });
         const x=await r.json();
         if(!r.ok){setMobStatus(x.message||'Erreur de sauvegarde.',true);return;}
-        setMobStatus(id
-          ? `${x.mob.nom} : modifications enregistrées.`
-          : `${x.mob.nom} rejoint la partie.`);
+        setMobStatus(`${x.mob.nom} : modifications enregistrées.`);
         await loadActiveMobs();
         resetMobForm();
         fermerFormulaireMob();
       }catch(error){
         console.error('Erreur création/modification mob:',error);
-        setMobStatus(`Erreur : ${error.message||'Impossible de créer la créature.'}`,true);
+        setMobStatus(`Erreur : ${error.message||'Impossible de modifier la créature.'}`,true);
       }
     };
 

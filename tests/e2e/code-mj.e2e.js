@@ -25,12 +25,11 @@ module.exports = {
     verifier(fichierExiste('mj.json'), 'serveur : mj.json créé');
 
     // Commandes MJ avec le code mémorisé.
-    await page.attendre(`!!document.querySelector('${carte} [data-a="damage-hp"]')`);
+    await page.attendre(`!!document.querySelector('${carte} [data-ressource="hp"] [data-pas="-1"]')`);
     const avant = session(PLAYER).hp.current;
-    await page.evaluer(`document.querySelector('${carte} [data-a="hp-amount"]').value = '2'`);
-    await page.evaluer(`document.querySelector('${carte} [data-a="damage-hp"]').click()`);
+    for (let i = 0; i < 2; i++) await page.evaluer(`document.querySelector('${carte} [data-ressource="hp"] [data-pas="-1"]').click()`);
     await page.attendre('false', 6);
-    verifier(session(PLAYER).hp.current === Math.max(0, avant - 2), 'MJ : « − 2 » appliqué avec le code');
+    verifier(session(PLAYER).hp.current === Math.max(0, avant - 2), 'MJ : deux appuis sur « − » appliqués avec le code');
 
     // Autre navigateur (code oublié) : page MJ bloquée jusqu'au code.
     await page.evaluer("localStorage.removeItem('arcanesync-code-mj')");
@@ -47,7 +46,7 @@ module.exports = {
     await page.evaluer("document.querySelector('.mjc-fond input[name=\"code\"]').value = ''");
     await page.taper('.mjc-fond input[name="code"]', 'dragon');
     verifier(await page.naviguerPar("setTimeout(() => document.querySelector('.mjc-fond button[type=\"submit\"]').click(), 0)",
-      `!!document.querySelector('${carte} [data-a="damage-hp"]') && !document.querySelector('.mjc-fond')`),
+      `!!document.querySelector('${carte} [data-ressource="hp"] [data-pas="-1"]') && !document.querySelector('.mjc-fond')`),
       'MJ : bon code accepté, page rechargée');
 
     // Sockets : rôle MJ seulement avec le code.

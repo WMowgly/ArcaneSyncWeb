@@ -201,10 +201,12 @@ const deadMobV163 = mobModule.normaliserMob({
 });
 if (deadMobV163.statut !== 'mort') throw new Error('Un mob à 0 HP doit être mort.');
 
-if (!mjSourceV163.includes('data-a="damage"')) throw new Error('Bouton retrait HP absent.');
-if (!mjSourceV163.includes('data-a="drain-mana"')) throw new Error('Bouton retrait Mana absent.');
-if (!mjSourceV163.includes('{hp:{variation:-Math.round(amount)}}')) throw new Error('Calcul retrait HP absent.');
-if (!mjSourceV163.includes('const newMana=Math.max(0,manaCur-amount)')) throw new Error('Calcul retrait Mana absent.');
+// V2.8 : PV et mana réglés par le compteur commun (website/compteur.js).
+const compteurSource = fs.readFileSync(path.join(__dirname, '..', 'website', 'compteur.js'), 'utf8');
+if ((mjSourceV163.match(/ArcaneCompteur\.html\(/g) || []).length < 3) throw new Error('Compteurs de PV et de mana absents de la page MJ.');
+for (const attendu of ['data-pas', 'data-champ="current"', 'data-champ="bonus"', 'variation', 'ArcaneOutils.varier']) {
+  if (!compteurSource.includes(attendu)) throw new Error(`Compteur : ${attendu} absent.`);
+}
 
 
 // v1.6.4 dead mob action checks
@@ -266,12 +268,6 @@ if (!sessionSourceV18.includes('...joueur,')) {
 }
 
 // v1.8.1 integrated player card checks
-if (!mjSourceV17.includes('data-a="damage-hp"')) {
-  throw new Error('Bouton de retrait des HP absent des cartes joueurs.');
-}
-if (!mjSourceV17.includes('data-a="drain-mana"')) {
-  throw new Error('Bouton de retrait du Mana absent des cartes joueurs.');
-}
 // Les statuts des personnages ont été retirés de l'interface MJ (ceux des
 // créatures restent gérés sur la carte).
 if (mjSourceV17.includes('data-a="status-select"') || mjSourceV17.includes('data-remove-player-status')) {
@@ -281,24 +277,10 @@ if (mjSourceV17.includes('id="status-management"')) {
   throw new Error('Ancienne fenêtre globale des statuts encore présente.');
 }
 
-// v1.8.2 — restauration des ressources joueurs
-if (!mjSourceV17.includes('data-a="heal-hp"')) throw new Error('Bouton + HP absent des joueurs.');
-if (!mjSourceV17.includes('data-a="restore-mana"')) throw new Error('Bouton + Mana absent des joueurs.');
-if (!mjSourceV17.includes('{hp: {variation: Math.round(amount)}}')) throw new Error('Plafond HP joueur absent.');
-if (!mjSourceV17.includes('{mana: {variation: Math.round(amount)}}')) throw new Error('Plafond Mana joueur absent.');
-
-
 // v1.8.3 mob creation regression
 const fsV183 = require('fs');
 const pathV183 = require('path');
 const mjSourceV183 = fsV183.readFileSync(pathV183.join(__dirname, '..', 'website', 'mj.html'), 'utf8');
-const playerManaButtonsV183 = (mjSourceV183.match(/data-a="restore-mana"/g) || []).length;
-if (playerManaButtonsV183 < 2) {
-  throw new Error('Les boutons + Mana joueur et mob doivent être présents.');
-}
-if (!mjSourceV183.includes('data-a="heal"')) {
-  throw new Error('Bouton + HP mob absent.');
-}
 if (!mjSourceV183.includes('/api/mobs')) {
   throw new Error('API de création directe des mobs absente.');
 }

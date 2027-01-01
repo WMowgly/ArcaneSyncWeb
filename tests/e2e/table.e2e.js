@@ -37,7 +37,7 @@ module.exports = {
     await page.ouvrir(`interface_jeu.html?PlayerId=${encodeURIComponent(ID)}`);
     await page.attendre("!!document.querySelector('[data-groupe=\"sorts\"] .sort')", 30);
     verifier(await page.evaluer("document.getElementById('jets-panel').offsetParent === null && !document.querySelector('[data-action]')"), 'téléphone : aucun jet dans l\'application');
-    await clic('[data-ressource="hp"]');
+    await clic('.ressource[data-ressource="hp"]');
     await clic('#clavier [data-touche="6"]');
     await clic('#clavier [data-sens="-1"]');
     verifier(await page.attendre("document.querySelector('.ressource-texte').textContent === '3/30'", 20) && session(ID).hp.current === 3 && session(ID).bonus_vie === 0,
@@ -63,13 +63,15 @@ module.exports = {
     verifier(await page.evaluer("!document.getElementById('combat-ordre').checked && document.getElementById('initiative-management').hidden && document.getElementById('combat-suivant').hidden"),
       'MJ : ordre du tour éteint par défaut, rien ne le réclame');
     const pvOgre = async () => (await api('GET', '/api/mobs', null, mj)).donnees.find(m => m.id === ogre.id)?.hp.current;
-    await page.evaluer(`(() => { const c = document.querySelector('${rang} input'); c.value = '12'; c.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-    await clic(`${rang} [data-sens="-1"]`);
+    await page.evaluer(`(() => { const c = document.querySelector('${rang} [data-champ="current"]'); c.focus(); c.value = '-12'; c.blur(); })()`);
     await page.attendre('false', 4);
     verifier(await pvOgre() === 35, 'MJ : 12 dégâts retirés');
-    for (let i = 0; i < 4; i++) { await clic(`#combat-armures [data-id="${ID}"] [data-armure="coup"]`); await page.attendre('false', 3); }
-    verifier(await page.evaluer(`!document.querySelector('#combat-armures [data-id="${ID}"] [data-armure="coup"]') && !!document.querySelector('#combat-armures [data-id="${ID}"] [data-armure="suivant"]')`),
-      'MJ : au 4e coup, l\'armure moyenne est endommagée ; la suite se règle à la main');
+    const monRang = `.rang[data-cle="player:${ID}"]`;
+    const palier = attendu => page.attendre(`document.querySelector('${monRang} .palier[aria-pressed="true"]')?.dataset.palier === '${attendu}'`, 20);
+    for (let i = 0; i < 4; i++) { await clic(`${monRang} [data-armure-pas="-1"]`); await page.attendre('false', 3); }
+    verifier(await palier(1) && session(ID).armure.durabilite.current === 8, 'MJ : au 4e coup, l\'armure moyenne passe à « moyennement endommagée »');
+    await clic(`${monRang} [data-palier="2"]`);
+    verifier(await palier(2) && session(ID).armure.durabilite.current === 4, 'MJ : un autre état de l\'armure se choisit d\'un clic');
     await page.capture('table-mj.png');
 
     await clic(`${rang} [data-reserve="1"]`);

@@ -96,12 +96,12 @@ console.log('PASS: Écran — vue choisie par le MJ, enregistrée, diffusée, ap
   const mj = source('website', 'mj.html');
   const debut = mj.indexOf('async function loadActiveMobs');
   const carteMob = mj.slice(debut, mj.indexOf('activeMobsList.appendChild(c)', debut));
-  for (const attendu of ['gm-etiquette-pv', 'gm-etiquette-mana', 'data-a="full-hp"', 'data-a="full-mana"', 'class="gm-moins"', 'class="gm-plus"']) {
+  for (const attendu of ["ressource:'hp'", "ressource:'mana'", 'data-a="edit"']) {
     verifier(carteMob.includes(attendu), `Carte mob : ${attendu} absent.`);
   }
   verifier(!mj.includes('active-mob-resource'), 'L\'ancien format des commandes de mob doit avoir disparu.');
 }
-console.log('PASS: cartes des mobs — jauges groupées, commandes colorées, bouton Max');
+console.log('PASS: cartes des mobs — les mêmes compteurs que les joueurs');
 
 // --- Page de création alignée sur la fiche ----------------------------------------------
 {

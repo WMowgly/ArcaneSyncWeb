@@ -165,15 +165,6 @@ try {
   delete require.cache[require.resolve('../mob')];
 }
 
-// v1.8.2 — restauration des ressources mobs
-const fsV182 = require('fs');
-const pathV182 = require('path');
-const mjSourceV182 = fsV182.readFileSync(pathV182.join(__dirname, '..', 'website', 'mj.html'), 'utf8');
-if (!mjSourceV182.includes('data-a="heal"')) throw new Error('Bouton + HP absent des mobs.');
-if (!mjSourceV182.includes('data-a="restore-mana"')) throw new Error('Bouton + Mana absent des mobs.');
-if (!mjSourceV182.includes('{hp:{variation:Math.round(amount)}}')) throw new Error('Plafond HP mob absent.');
-if (!mjSourceV182.includes('Math.min(manaMax,manaCur+amount)')) throw new Error('Plafond Mana mob absent.');
-
 // ---------------------------------------------------------------------
 // V1.13.8 — Statuts sur les créatures
 //

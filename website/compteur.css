@@ -1,0 +1,17 @@
+/* compteur.css — V2.8 : compteurs de PV et de mana (compteur.js). */
+.compteur { display: grid; grid-template-columns: 30px 44px minmax(92px, auto) 44px minmax(40px, 1fr); align-items: center; gap: 0 8px; min-height: 48px; }
+.compteur-nom { display: grid; place-items: center; color: var(--pv); font-size: 24px; } .compteur.mana .compteur-nom { color: var(--mana); }
+.compteur-valeur { display: flex; align-items: baseline; justify-content: center; font: 700 22px/1.2 var(--police-titre); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.compteur-valeur input { width: 2.5em; min-height: 40px; padding: 2px 4px; font: inherit; text-align: center; }
+.compteur .vie-bonus { margin-left: 5px; } .compteur .vie-bonus input { width: 2em; margin-left: 1px; color: inherit; }
+.compteur-max { margin-left: 4px; color: var(--encre-douce); font-size: 19px; }
+.compteur.bas .compteur-valeur > input { color: var(--danger); }
+.compteur > .jauge { height: 12px; } .compteur.mana > .jauge { height: 9px; }
+button[data-pas] { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; font-size: 18px; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+button.gm-moins { border-color: var(--danger); background: var(--danger-fond); color: var(--danger); }
+button.gm-plus { border-color: var(--reussite); background: var(--reussite-fond); color: var(--reussite); }
+button.gm-moins:hover:not(:disabled) { border-color: var(--danger); background: var(--danger); color: var(--panneau); }
+button.gm-plus:hover:not(:disabled) { border-color: var(--reussite); background: var(--reussite); color: var(--panneau); }
+/* Carte étroite : la jauge passe sous les boutons. */
+.card > .compteur, .active-mob-card > .compteur { grid-template-columns: 28px 44px minmax(0, 1fr) 44px; gap: 4px 8px; margin: 4px 0 8px; }
+.card > .compteur > .jauge, .active-mob-card > .compteur > .jauge { grid-column: 1 / -1; }

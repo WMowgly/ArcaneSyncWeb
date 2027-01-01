@@ -5,7 +5,7 @@
 // les notes restent dans mj.html.
 //
 // Le combat se joue sans ordre du tour : la liste (joueurs, adversaires), les
-// dégâts, le stress et les armures ne le consultent jamais. Il ne fait que
+// PV, le stress et les armures ne le consultent jamais. Il ne fait que
 // changer l'ordre d'affichage quand le MJ l'a choisi.
 // ---------------------------------------------------------------------------
 const $ = id => document.getElementById(id);
@@ -66,12 +66,12 @@ $('tele-message').addEventListener('change', event => essayer(() => appel('PUT',
 // Combat.
 // ---------------------------------------------------------------------------
 const CLE_ORDRE = 'arcanesync.mj.ordreDuTour';
-let joueurs = [], creatures = [], presents = null, ordre = null, stress = null, journal = [], maximumTele = 4;
+let joueurs = [], creatures = [], presents = null, ordre = null, stress = null, maximumTele = 4;
 let avecOrdre = false;
 try { avecOrdre = localStorage.getItem(CLE_ORDRE) === '1'; } catch (_) { /* stockage indisponible */ }
-let choisi = null;              // combattant dont on lit les seuils
-const quantites = new Map();    // clé du combattant -> quantité saisie
-const cibles = new Map();       // clé -> 'mana' si − et + touchent le mana
+let choisi = null;              // combattant dont les seuils sont dépliés
+const P = ArcaneOutils.picto;
+const C = ArcaneCompteur;
 
 const cleDe = (kind, id) => `${kind}:${id}`;
 const estMort = mob => nombre(mob.hp?.current) === 0;
@@ -80,41 +80,61 @@ const combattants = () => [
   ...creatures.map(m => ({ kind: 'mob', fiche: m }))
 ].map(c => ({ ...c, cle: cleDe(c.kind, c.fiche.id) }));
 
+/** Combattant d'une clé « player:… » ou « mob:… », présent ou non. */
+function trouver(cle) {
+  const [, kind, id] = String(cle).match(/^(player|mob):(.*)$/) || [];
+  const fiche = (kind === 'player' ? joueurs : creatures).find(f => f.id === id);
+  return fiche ? { kind, fiche, cle } : null;
+}
+
 function ressource(c, cle) {
   const brut = nombre(c.fiche[cle]?.max);
   const max = c.kind === 'player' ? ArcaneOutils.maximumEnJeu(cle, brut, stress) : brut;
-  return { max, actuel: Math.min(max, nombre(c.fiche[cle]?.current)) };
+  return { max, actuel: Math.min(max, nombre(c.fiche[cle]?.current)), bonus: cle === 'hp' ? nombre(c.fiche.bonus_vie) : 0 };
+}
+const compteur = (c, cle) => C.html({ cle: c.cle, ressource: cle, nom: c.fiche.nom, ...ressource(c, cle) });
+
+/** Armure : le poids, puis le nombre du palier en cours ; les deux autres paliers se choisissent. */
+function armureReglable(c) {
+  const etat = A.etat(c.fiche.armure);
+  if (etat.categorie === 'aucune') return '';
+  const nom = A.libelle(c.fiche.armure), qui = e(c.fiche.nom);
+  const picto = P({ legere: 'armure-legere', moyenne: 'armure-moyenne', lourde: 'armure-lourde' }[etat.categorie] || 'armure');
+  const debut = `<span class="compteur-nom" title="Armure">${picto}</span><b>${e(nom.charAt(0).toUpperCase() + nom.slice(1))}</b>`;
+  if (!etat.usure || c.kind !== 'player') return `<div class="rang-armure">${debut}</div>`;
+  return `<div class="rang-armure usure">${debut}
+    <span class="paliers" role="group" aria-label="Palier de l'armure de ${qui}">${etat.paliers.map(p => `<button type="button" class="palier p${p.stade}" data-palier="${p.stade}"
+      aria-pressed="${p.stade === etat.stade}" title="${p.nom} : ${p.effet.toLowerCase()}">${p.stade === etat.stade ? '' : p.reste}</button>${p.stade === etat.stade ? `<span class="palier-regle ton-${etat.ton}">
+        <button type="button" data-armure-pas="-1" aria-label="Retirer 1 à l'armure de ${qui}">${P('retirer')}</button>
+        <input type="text" inputmode="numeric" data-armure-reste value="${p.reste}" aria-label="Durabilité, ${p.nom.toLowerCase()}, armure de ${qui}"><span>/${p.taille}</span>
+        <button type="button" data-armure-pas="1" aria-label="Rendre 1 à l'armure de ${qui}">${P('ajouter')}</button></span>` : ''}`).join('')}</span>
+    <span class="rang-stade ton-${etat.ton}">${etat.nom}</span></div>`;
 }
 
-function jauge(c, cle, nom) {
-  const { max, actuel } = ressource(c, cle);
-  const bonus = cle === 'hp' ? nombre(c.fiche.bonus_vie) : 0;
-  const visee = (cibles.get(c.cle) || 'hp') === cle;
-  return `<button type="button" class="rang-jauge ${cle}${cle === 'hp' && max && actuel / max < .35 ? ' bas' : ''}" data-cible="${cle}" aria-pressed="${visee}"
-    title="− et + changent ${cle === 'hp' ? 'les PV' : 'le mana'}"><span>${nom}</span><b>${actuel}${bonus ? `<span class="vie-bonus"> +${bonus}</span>` : ''}/${max}</b>
-    ${ArcaneOutils.jauge({ actuel, max, bonus, classe: cle })}</button>`;
-}
+const GENRES = { joueur: ['personnage', 'Joueur'], pnj: ['pnj', 'PNJ'], adversaire: ['creature', 'Adversaire'] };
+const genreDe = c => (c.kind === 'player' ? 'joueur' : c.fiche.pnj ? 'pnj' : 'adversaire');
 
-function rang(c, { valeur = null, courant = false } = {}) {
-  const f = c.fiche, mort = c.kind === 'mob' && estMort(f);
-  const note = [courant ? 'C\'est son tour' : '', mort ? 'Mort' : '', c.kind === 'player' && ressource(c, 'hp').actuel === 0 && ressource(c, 'hp').max ? 'À terre' : ''].filter(Boolean).join(', ');
-  const nom = c.cle === choisi ? 'aria-pressed="true"' : 'aria-pressed="false"';
-  return `<li class="rang ${c.kind === 'mob' ? 'adversaire' : ''}${mort ? ' mort' : ''}${courant ? ' courant' : ''}" data-cle="${e(c.cle)}">
-    ${valeur === null ? '' : `<span class="rang-valeur">${valeur}</span>`}
-    <div class="rang-nom"><button type="button" data-seuils ${nom} title="Voir ses seuils">${e(f.nom)}</button>${note ? `<small>${note}</small>` : ''}
-      ${c.kind === 'mob' && !mort ? '<button type="button" class="rang-reserve" data-reserve="1" title="Le retirer du combat sans le supprimer">Mettre en réserve</button>' : ''}</div>
-    ${jauge(c, 'hp', 'PV')}${jauge(c, 'mana', 'Mana')}
-    <div class="rang-commandes">
-      <input type="number" min="1" max="9999" inputmode="numeric" value="${quantites.get(c.cle) ?? 1}" aria-label="Quantité pour ${e(f.nom)}">
-      <button type="button" class="gm-moins" data-sens="-1" aria-label="Retirer à ${e(f.nom)}">−</button>
-      <button type="button" class="gm-plus" data-sens="1" aria-label="Rendre à ${e(f.nom)}">+</button>
-    </div></li>`;
+function rang(c, { valeur = null, courant = false, groupe = false } = {}) {
+  const f = c.fiche, mort = c.kind === 'mob' && estMort(f), genre = genreDe(c);
+  const [picto, nomGenre] = GENRES[genre];
+  const aTerre = c.kind === 'player' && ressource(c, 'hp').actuel === 0 && ressource(c, 'hp').max;
+  const note = [courant ? 'C\'est son tour' : '', mort ? (f.pnj ? 'À terre' : 'Mort') : '', aTerre ? 'À terre' : ''].filter(Boolean).join(', ');
+  const deplie = !groupe && c.cle === choisi;
+  const actions = groupe ? `<button type="button" data-reserve="${f.cache ? 0 : 1}" aria-pressed="${!f.cache}" class="avec-picto">${P('combat')}Dans le combat</button>
+      <button type="button" data-modifier>Modifier</button><button type="button" data-retirer>Retirer</button>`
+    : c.kind === 'mob' && !mort ? `<button type="button" class="rang-reserve avec-picto" data-reserve="1" title="Le retirer du combat sans le supprimer">${P('reserve')}Réserve</button>` : '';
+  return `<li class="rang ${genre}${mort ? ' mort' : ''}${courant ? ' courant' : ''}" data-cle="${e(c.cle)}">
+    <div class="rang-nom">${valeur === null ? '' : `<span class="rang-valeur">${valeur}</span>`}
+      ${groupe ? `<b class="avec-picto">${P(picto)}${e(f.nom)}</b>` : `<button type="button" class="avec-picto" data-seuils aria-expanded="${deplie}" title="Voir ses caractéristiques">${P(mort ? 'mort' : picto)}<span class="hors-ecran">${nomGenre} : </span>${e(f.nom)}</button>`}
+      ${note ? `<small>${note}</small>` : genre === 'pnj' && !groupe ? '<small>PNJ</small>' : ''}<span class="rang-actions">${actions}</span></div>
+    ${compteur(c, 'hp')}${ressource(c, 'mana').max ? compteur(c, 'mana') : ''}${armureReglable(c)}
+    ${deplie ? seuils(c) : ''}</li>`;
 }
 
 function dessinerCombat() {
   const tous = combattants();
   const enJeu = tous.filter(c => c.kind === 'player' || !c.fiche.cache);
-  const reserve = tous.filter(c => c.kind === 'mob' && c.fiche.cache && !estMort(c.fiche));
+  const reserve = tous.filter(c => c.kind === 'mob' && c.fiche.cache && !c.fiche.pnj && !estMort(c.fiche));
   const actif = ordre?.actif === true;
 
   $('combat-ordre').checked = avecOrdre || actif;
@@ -124,12 +144,9 @@ function dessinerCombat() {
   ['combat-precedent', 'combat-suivant'].forEach(id => { $(id).hidden = !actif; });
 
   const zone = $('combat-listes');
-  const focus = zone.contains(document.activeElement) && document.activeElement.matches('input')
-    ? document.activeElement.closest('[data-cle]')?.dataset.cle : null;
   const reserveOuverte = zone.querySelector('.combat-reserve')?.open === true;
   const liste = (rangs, vide) => (rangs.length ? `<ul class="rangs">${rangs.join('')}</ul>` : vide ? `<p class="combat-vide">${vide}</p>` : '');
-  const separees = liste2 => `<h3>Joueurs</h3>${liste(liste2.filter(c => c.kind === 'player').map(c => rang(c)), 'Aucun personnage présent : cochez-les dans Groupe.')}
-    <h3>Adversaires</h3>${liste(liste2.filter(c => c.kind === 'mob').map(c => rang(c)), 'Aucun adversaire.')}`;
+  const camp = (classe, picto, titre, membres, vide) => `<section class="camp ${classe}"><h3>${P(picto)}${titre}<span>${membres.length || ''}</span></h3>${liste(membres.map(c => rang(c)), vide)}</section>`;
 
   let html;
   if (actif) {
@@ -140,104 +157,86 @@ function dessinerCombat() {
       return c && !c.fiche.cache ? rang(c, { valeur: entree.valeur, courant: i === ordre.tour }) : '';
     }).filter(Boolean);
     const restants = enJeu.filter(c => parCle.has(c.cle));
-    html = liste(rangs, 'Personne dans l\'ordre du tour.') + (restants.length ? `<h3>Hors de l'ordre du tour</h3>${liste(restants.map(c => rang(c)))}` : '');
-  } else html = separees(enJeu);
+    html = liste(rangs, 'Personne dans l\'ordre du tour.') + (restants.length ? `<h3 class="hors-ordre">Hors de l'ordre du tour</h3>${liste(restants.map(c => rang(c)))}` : '');
+  } else {
+    html = `<div class="camps">${camp('joueurs', 'groupe', 'Joueurs', enJeu.filter(c => genreDe(c) !== 'adversaire').sort((a, b) => (a.kind === 'mob') - (b.kind === 'mob')), 'Aucun personnage présent : cochez-les dans Groupe.')}
+      ${camp('adversaires', 'creature', 'Adversaires', enJeu.filter(c => genreDe(c) === 'adversaire'), 'Aucun adversaire.')}</div>`;
+  }
 
-  html += reserve.length ? `<details class="combat-reserve" ${reserveOuverte ? 'open' : ''}><summary>En réserve, hors du combat (${reserve.length})</summary>
-    <ul>${reserve.map(c => `<li data-cle="${e(c.cle)}"><span>${e(c.fiche.nom)}</span><span class="doux">${ressource(c, 'hp').actuel} / ${ressource(c, 'hp').max} PV</span>
+  html += reserve.length ? `<details class="combat-reserve" ${reserveOuverte ? 'open' : ''}><summary><span class="avec-picto">${P('reserve')}En réserve, hors du combat (${reserve.length})</span></summary>
+    <ul>${reserve.map(c => `<li data-cle="${e(c.cle)}"><span>${e(c.fiche.nom)}</span><span class="doux">${ressource(c, 'hp').actuel}/${ressource(c, 'hp').max} PV</span>
       <button type="button" data-reserve="0">Faire entrer</button></li>`).join('')}</ul></details>` : '';
-  zone.innerHTML = html;
-  if (focus) zone.querySelector(`[data-cle="${CSS.escape(focus)}"] input`)?.focus({ preventScroll: true });
-  dessinerSeuils(enJeu);
+  C.redessiner(zone, () => { zone.innerHTML = html; });
 }
 
 const STATS = [['force', 'Force'], ['dexterite', 'Dextérité'], ['magie', 'Magie'], ['constitution', 'Constitution'],
   ['charisme', 'Charisme'], ['perception', 'Perception'], ['chance', 'Chance'], ['intelligence', 'Intelligence']];
-/** Seuils du combattant choisi ; par défaut, le premier adversaire. */
-function dessinerSeuils(enJeu) {
-  const c = enJeu.find(x => x.cle === choisi) || enJeu.find(x => x.kind === 'mob' && !estMort(x.fiche));
-  if (!c) { $('combat-seuils').innerHTML = ''; return; }
+/** Caractéristiques du combattant choisi, dépliées sous ses PV. */
+function seuils(c) {
   const malus = c.kind === 'player' ? nombre(stress?.malus) : 0;
-  const stats = STATS.filter(([cle]) => nombre(c.fiche.stats?.[cle])).map(([cle, nom]) => [nom, Math.max(0, nombre(c.fiche.stats[cle]) - malus)]);
-  const protection = nombre(c.fiche.armure?.protection?.max) ? `${nombre(c.fiche.armure.protection.current)} / ${nombre(c.fiche.armure.protection.max)}` : '';
-  const lignes = protection ? [...stats, ['Protection', protection]] : stats;
+  const stats = STATS.filter(([cle]) => nombre(c.fiche.stats?.[cle]));
+  const protection = nombre(c.fiche.armure?.protection?.max) ? `${nombre(c.fiche.armure.protection.current)}/${nombre(c.fiche.armure.protection.max)}` : '';
   const textes = liste => (Array.isArray(liste) ? liste : []).map(x => (typeof x === 'string' ? x : [x?.nom || x?.type, x?.degats].filter(Boolean).join(', '))).filter(Boolean);
   const armes = c.kind === 'mob' ? [...textes(c.fiche.armes), ...textes(c.fiche.spells)] : [];
-  $('combat-seuils').innerHTML = `<h3>${c.kind === 'mob' ? 'Seuils' : 'Seuils, stress retiré'} : ${e(c.fiche.nom)}</h3>
-    ${lignes.length ? `<dl class="seuils">${lignes.map(([nom, v]) => `<div><dt>${nom}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '<p class="combat-vide">Aucune caractéristique remplie.</p>'}
-    ${armes.length ? `<p class="combat-armes">${armes.map(e).join('<br>')}</p>` : ''}
-    ${c.kind === 'mob' ? `<button type="button" id="seuils-modifier" data-mob="${e(c.fiche.id)}">Modifier cette créature</button>` : ''}`;
+  const lignes = [...stats.map(([cle, nom]) => [cle, nom, Math.max(0, nombre(c.fiche.stats[cle]) - malus)]), ...(protection ? [['protection', 'Protection', protection]] : [])];
+  return `<div class="rang-seuils">${lignes.length ? `<dl class="seuils">${lignes.map(([cle, nom, v]) => `<div><dt class="avec-picto">${P(cle)}${nom}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '<p class="combat-vide">Aucune caractéristique remplie.</p>'}
+    ${malus ? '<p class="doux">Stress déjà retiré.</p>' : ''}${armes.length ? `<p>${armes.map(e).join('<br>')}</p>` : ''}
+    ${c.kind === 'mob' ? '<button type="button" data-modifier>Modifier</button>' : ''}</div>`;
 }
 
-function dessinerArmures() {
-  const liste = joueurs.filter(j => !presents || presents.includes(j.id));
-  $('combat-armures').innerHTML = liste.length ? liste.map(j => {
-    const etat = A.etat(j.armure);
-    const detail = etat.categorie === 'legere' ? 'Légère, ne s\'use pas' : etat.stade === 0 && etat.usure ? (etat.coups ? `${etat.coups} coup${etat.coups > 1 ? 's' : ''} sur ${etat.seuil}` : etat.nom) : etat.nom;
-    const bouton = (action, texte, titre = '') => `<button type="button" data-armure="${action}" ${titre ? `title="${titre}" aria-label="${titre} (${e(j.nom)})"` : ''}>${texte}</button>`;
-    return `<div class="armure-rang" data-id="${e(j.id)}">${A.dessin(j.armure)}<p><b>${e(j.nom)}</b><span class="ton-${etat.ton}">${e(detail)}</span></p>
-      ${etat.usure && (etat.stade > 0 || etat.coups > 0) ? bouton('precedent', '↩', 'Revenir en arrière') : ''}
-      ${etat.usure && etat.stade < 3 ? bouton(etat.stade ? 'suivant' : 'coup', etat.stade ? 'Stade suivant' : 'Coup reçu') : ''}</div>`;
-  }).join('') : '<p class="combat-vide">Aucun personnage présent.</p>';
-}
-
-function dessinerJournal() {
-  const lignes = journal.slice(-6).reverse();
-  $('combat-journal').innerHTML = lignes.length ? lignes.map(l => `<li class="${l.annulee ? 'annulee' : ''}"><span>${e(l.texte)}</span>
-    ${l.type === 'ressource' && !l.annulee ? `<button type="button" data-annuler="${e(l.id)}" title="Remettre la valeur d'avant">Annuler</button>` : ''}</li>`).join('')
-    : '<li class="combat-vide">Rien pour l\'instant.</li>';
-}
-
-/** − et + : le serveur reçoit la variation et retire la vie bonus en premier. */
-async function changer(c, sens, quantite) {
-  const cle = cibles.get(c.cle) || 'hp';
-  const { max, actuel } = ressource(c, cle);
-  const variation = sens * Math.round(quantite);
-  const avant = { actuel, max, bonus: cle === 'hp' ? nombre(c.fiche.bonus_vie) : 0 };
-  const apres = ArcaneOutils.varier(avant, variation);
-  if (apres.actuel === avant.actuel && apres.bonus === avant.bonus) return;
-  c.fiche[cle] = { ...c.fiche[cle], current: apres.actuel };   // deux clics rapides s'additionnent
-  if (cle === 'hp') c.fiche.bonus_vie = apres.bonus;
+/** PV, mana ou vie bonus : affiché tout de suite, puis envoyé ; le serveur fait foi. */
+function envoyer(cle, ressourceVisee, envoi) {
+  const c = trouver(cle);
+  if (!c) return;
+  C.appliquer(c.fiche, ressourceVisee, envoi, ressource(c, ressourceVisee));
   dessinerCombat();
-  if (c.kind === 'player') await appel('POST', '/api/session/player', { id: c.fiche.id, nouvellesDonnees: { [cle]: { variation } } });
-  else await appel('PUT', `/api/mobs/${encodeURIComponent(c.fiche.id)}`, { [cle]: { variation } });
+  const corps = C.corps(ressourceVisee, envoi);
+  essayer(async () => {
+    try {
+      if (c.kind === 'player') await appel('POST', '/api/session/player', { id: c.fiche.id, nouvellesDonnees: corps });
+      else await appel('PUT', `/api/mobs/${encodeURIComponent(c.fiche.id)}`, corps);
+    } catch (erreur) { await charger(); throw erreur; }
+  });
 }
+const lire = (cle, ressourceVisee) => { const c = trouver(cle); return c ? ressource(c, ressourceVisee) : { actuel: 0, max: 0, bonus: 0 }; };
+['combat-listes', 'joueurs-list', 'active-mobs-list', 'pnj-liste'].forEach(id => C.brancher($(id), { lire, envoyer }));
 
-$('combat-listes').addEventListener('input', event => {
-  const cle = event.target.closest('[data-cle]')?.dataset.cle;
-  if (cle) quantites.set(cle, event.target.value);
+// --- Armures : le nombre du palier en cours, ou un autre palier.
+async function reglerArmure(c, points) {
+  const { armure } = await appel('POST', `/api/session/player/${encodeURIComponent(c.fiche.id)}/armure`, { points });
+  c.fiche.armure = armure;
+  dessinerCombat();
+}
+/** Total restant quand le palier `stade` garde `reste` points. */
+const pointsArmure = (etat, stade, reste) => etat.paliers.filter(p => p.stade > stade).reduce((total, p) => total + p.taille, reste);
+$('combat-listes').addEventListener('change', event => {
+  if (!event.target.matches('[data-armure-reste]')) return;
+  const c = trouver(event.target.closest('[data-cle]').dataset.cle);
+  const etat = A.etat(c.fiche.armure);
+  essayer(() => reglerArmure(c, pointsArmure(etat, etat.stade, Math.min(etat.taille, nombre(event.target.value)))));
 });
+
 $('combat-listes').addEventListener('click', event => {
   const bouton = event.target.closest('button');
-  const cle = bouton?.closest('[data-cle]')?.dataset.cle;
-  const c = cle && combattants().find(x => x.cle === cle);
+  const c = bouton && trouver(bouton.closest('[data-cle]')?.dataset.cle);
   if (!c) return;
-  if (bouton.dataset.cible) { cibles.set(cle, bouton.dataset.cible); dessinerCombat(); }
-  if (bouton.dataset.seuils !== undefined) { choisi = cle; dessinerCombat(); }
-  if (bouton.dataset.sens) essayer(async () => {
-    const quantite = Math.max(1, nombre(quantites.get(cle) ?? 1));
-    try { await changer(c, Number(bouton.dataset.sens), quantite); } catch (erreur) { await charger(); throw erreur; }
-  });
-  if (bouton.dataset.reserve) essayer(async () => {
-    await appel('PUT', `/api/mobs/${encodeURIComponent(c.fiche.id)}/reserve`, { reserve: bouton.dataset.reserve === '1' });
-    await charger();
-  });
+  if (bouton.dataset.seuils !== undefined) { choisi = choisi === c.cle ? null : c.cle; dessinerCombat(); }
+  if (bouton.dataset.armurePas || bouton.dataset.palier) {
+    const etat = A.etat(c.fiche.armure);
+    const points = bouton.dataset.palier ? pointsArmure(etat, Number(bouton.dataset.palier), etat.paliers[bouton.dataset.palier].taille)
+      : pointsArmure(etat, etat.stade, etat.reste) + Number(bouton.dataset.armurePas);
+    const maximum = etat.paliers.reduce((total, p) => total + p.taille, 0);
+    if (points >= 0 && points <= maximum) essayer(() => reglerArmure(c, points));
+  }
+  actionsCreature(bouton, c);
 });
-$('combat-armures').addEventListener('click', event => {
-  const { armure } = event.target.dataset;
-  const id = event.target.closest('[data-id]')?.dataset.id;
-  if (armure && id) essayer(async () => { await appel('POST', `/api/session/player/${encodeURIComponent(id)}/armure`, { action: armure }); await charger(); });
-});
-$('combat-seuils').addEventListener('click', event => {
-  const { mob } = event.target.dataset;
-  if (!mob) return;
-  ouvrirPage('mob-management');
-  document.querySelector(`#active-mobs-list [data-id="${CSS.escape(mob)}"] [data-a="edit"]`)?.click();
-});
-$('combat-journal').addEventListener('click', event => {
-  const { annuler } = event.target.dataset;
-  if (annuler) essayer(() => appel('POST', `/api/journal/${encodeURIComponent(annuler)}/annuler`));
-});
+/** Réserve, fiche complète, retrait : mêmes boutons dans Combat et dans Groupe. */
+function actionsCreature(bouton, c) {
+  const adresse = `/api/mobs/${encodeURIComponent(c.fiche.id)}`;
+  if (bouton.dataset.reserve) essayer(async () => { await appel('PUT', `${adresse}/reserve`, { reserve: bouton.dataset.reserve === '1' }); await charger(); });
+  if (bouton.dataset.modifier !== undefined) { ouvrirPage('mob-management'); window.ArcaneModifierCreature(c.fiche); }
+  if (bouton.dataset.retirer !== undefined && confirm(`Retirer ${c.fiche.nom} de la partie ?`)) essayer(async () => { await appel('DELETE', adresse); await charger(); });
+}
 $('combat-terminer').addEventListener('click', () => {
   if (!confirm('Terminer le combat ?\n\nLes créatures mortes sont retirées, les autres passent en réserve.')) return;
   essayer(async () => { await appel('POST', '/api/combat/terminer'); await charger(); });
@@ -270,23 +269,43 @@ const ajouter = action => async () => {
     const { mob } = await action();
     $('ajout-statut').textContent = `${mob.nom} rejoint le combat.`;
     await charger();
-  } catch (erreur) { $('ajout-statut').textContent = erreur.message; }
+    return true;
+  } catch (erreur) { $('ajout-statut').textContent = erreur.message; return false; }
 };
 $('combat-ajouter').addEventListener('click', () => {
   $('ajout-statut').textContent = '';
   dessinerBestiaire().catch(erreur => { $('ajout-statut').textContent = erreur.message; });
   $('ajout-adversaire').showModal();
-  $('ajout-nom').focus();
 });
 $('ajout-fermer').addEventListener('click', () => $('ajout-adversaire').close());
-$('ajout-rapide').addEventListener('submit', event => {
+/** Un nom et des PV, rien d'autre : adversaire (Combat) ou PNJ (Groupe). */
+const creer = (nom, pv, autres) => appel('POST', '/api/mobs', { nom: nom.value.trim(), hp: { max: nombre(pv.value), current: nombre(pv.value) }, ...autres });
+$('ajout-rapide').addEventListener('submit', async event => {
   event.preventDefault();
-  const pv = nombre($('ajout-pv').value), mana = nombre($('ajout-mana').value);
-  ajouter(() => appel('POST', '/api/mobs', { nom: $('ajout-nom').value.trim(), hp: { max: pv, current: pv }, mana: { max: mana, current: mana } }))();
+  if (await ajouter(() => creer($('ajout-nom'), $('ajout-pv')))()) { event.target.reset(); $('ajout-nom').focus(); }
 });
 $('ajout-bestiaire').addEventListener('click', event => {
   const { modele } = event.target.dataset;
   if (modele) ajouter(() => appel('POST', `/api/mob-templates/${encodeURIComponent(modele)}/spawn`))();
+});
+
+// ---------------------------------------------------------------------------
+// Groupe : PNJ qui accompagnent les joueurs, avec leurs PV.
+// ---------------------------------------------------------------------------
+function dessinerPnj() {
+  const liste = creatures.filter(m => m.pnj).map(fiche => ({ kind: 'mob', fiche, cle: cleDe('mob', fiche.id) }));
+  C.redessiner($('pnj-liste'), () => {
+    $('pnj-liste').innerHTML = liste.length ? `<ul class="rangs">${liste.map(c => rang(c, { groupe: true })).join('')}</ul>` : '<p class="combat-vide">Aucun PNJ avec le groupe.</p>';
+  });
+}
+$('pnj-ajout').addEventListener('submit', event => {
+  event.preventDefault();
+  essayer(async () => { await creer($('pnj-nom'), $('pnj-pv'), { pnj: true, cache: true }); event.target.reset(); $('pnj-nom').focus(); await charger(); });
+});
+$('pnj-liste').addEventListener('click', event => {
+  const bouton = event.target.closest('button');
+  const c = bouton && trouver(bouton.closest('[data-cle]')?.dataset.cle);
+  if (c) actionsCreature(bouton, c);
 });
 
 // ---------------------------------------------------------------------------
@@ -311,7 +330,7 @@ function dessinerCampement(c) {
   camp = c;
   $('camp-lieu').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.principal === '1') === c.principal)));
   const cases = (groupe, liste) => liste.map(a => `<label class="camp-case"><input type="checkbox" data-groupe="${groupe}" value="${a.id}" ${a.enPlace ? 'checked' : ''}>
-    <span><b>${e(a.nom)}</b>${a.classe ? `${e(a.classe)} : ` : ''}${e(a.effet)}</span><span class="camp-prix">${a.prix} PO</span></label>`).join('');
+    ${P(a.id)}<span><b>${e(a.nom)}</b>${a.classe ? `${e(a.classe)} : ` : ''}${e(a.effet)}</span><span class="camp-prix">${a.prix} PO</span></label>`).join('');
   const suivant = c.niveaux[c.confiance], precedent = c.niveaux[c.confiance - 2];
   $('camp-contenu').innerHTML = `
     <div><h3>Améliorations communes</h3>${cases('communes', c.ameliorations.communes)}
@@ -346,12 +365,11 @@ const chargerCampement = async () => dessinerCampement(await appel('GET', '/api/
 let numero = 0, minuterie = null;
 async function charger() {
   const moi = ++numero;
-  const [j, m, p, o, s, l] = await Promise.all(['/api/session/players', '/api/mobs', '/api/presents', '/api/initiative', '/api/stress', '/api/journal'].map(route => appel('GET', route)));
+  const [j, m, p, o, s] = await Promise.all(['/api/session/players', '/api/mobs', '/api/presents', '/api/initiative', '/api/stress'].map(route => appel('GET', route)));
   if (moi !== numero) return;
-  [joueurs, creatures, presents, maximumTele, ordre, stress, journal] = [j, m, p.presents, p.maximum, o, s, l];
+  [joueurs, creatures, presents, maximumTele, ordre, stress] = [j, m, p.presents, p.maximum, o, s];
   dessinerCombat();
-  dessinerArmures();
-  dessinerJournal();
+  dessinerPnj();
   dessinerPresents();
 }
 const planifier = () => { clearTimeout(minuterie); minuterie = setTimeout(() => charger().catch(() => {}), 120); };

@@ -12,61 +12,75 @@ body:has(.mj-page) .navbar-container { margin-bottom: 0; }
 /* --- Onglets, et ce que montre la télé ------------------------------------------ */
 .mj-barre { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin: 0 calc(-1 * var(--marge)) 22px; padding: 0 var(--marge); border-bottom: 1px solid var(--barre-filet); background: var(--barre); color: var(--barre-encre); }
 .mj-barre .mj-sommaire { position: static; flex: 1 1 auto; margin: 0; padding: 0; border: 0; background: none; gap: 0; }
-.mj-barre .mj-sommaire a { padding: 12px 16px; color: inherit; font-weight: 700; }
+.mj-barre .mj-sommaire a { display: flex; align-items: center; gap: 8px; padding: 12px 15px; color: inherit; font-weight: 700; }
 .mj-barre .mj-sommaire a:hover { box-shadow: none; background: color-mix(in srgb, var(--barre-actif) 12%, transparent); color: inherit; }
 .mj-barre .mj-sommaire a[aria-current] { background: var(--barre-actif); color: var(--barre-sur-actif); }
 .mj-tele { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
-.mj-tele > a { color: inherit; font-weight: 600; }
+.mj-tele > a { display: flex; align-items: center; gap: 8px; color: inherit; font-weight: 600; }
 .tele-message { display: flex; flex: 1 0 100%; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 0 8px; }
 .tele-message input { width: min(420px, 60vw); }
 .segments { display: flex; overflow: hidden; border: 1px solid var(--bord); border-radius: 6px; }
-.segments button { min-height: 36px; padding: 0 13px; border: 0; border-radius: 0; background: var(--panneau); font-size: 16px; }
+.segments button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 13px; border: 0; border-radius: 0; background: var(--panneau); font-size: 16px; }
 .segments button[aria-pressed="true"] { background: var(--encre); color: var(--parchemin); }
 .table-statut:empty { display: none; }
 .table-statut { margin: 0 0 16px; padding: 8px 14px; border-left: 4px solid var(--danger); background: var(--danger-fond); color: var(--danger); font-weight: 600; }
 
-/* --- Combat ------------------------------------------------------------------------ */
-.page-combat { display: grid; grid-template-columns: minmax(0, 1fr) 370px; align-items: start; gap: 0 36px; }
-.page-combat[hidden] { display: none; }
-.combat-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; margin-bottom: 14px; }
+/* --- Combat : joueurs d'un côté, adversaires de l'autre, chacun sa couleur --------- */
+:root { --joueur: #2b5a86; --adversaire: #9b2a1c; --pnj: #7a5a12; }
+:root[data-theme="nuit"], :root[data-theme="steampunk"] { --joueur: #6fa3d3; --adversaire: #e07a66; --pnj: #d8b25a; }
+.combat-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 30px; margin-bottom: 18px; }
 .combat-tete h2, .mj-page > section.card > h2 { font-size: 33px; line-height: 1.2; }
 .combat-tete h2 { margin: 0; }
-.combat-option { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.combat-option { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .combat-option input { width: 22px; height: 22px; }
-.combat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: auto; }
+.combat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-left: auto; }
 .combat-actions > span { font-weight: 600; }
 .combat-actions > button { min-height: 40px; font-size: 16px; }
-.page-combat h3, .camp-colonnes h3 { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--bord-clair); color: var(--encre); font-size: 20px; }
-.rangs { margin: 0 0 26px; padding: 0; list-style: none; }
-.rang { display: flex; align-items: center; gap: 16px; min-height: 78px; padding: 8px 14px; border-bottom: 1px solid var(--bord-clair); }
-.rang:last-child { border-bottom: 0; }
-.rang-valeur { flex: 0 0 34px; font: 700 23px var(--police-titre); }
-.rang-nom { flex: 1 1 180px; min-width: 120px; }
-.rang-nom button[data-seuils] { min-height: 0; padding: 0; border: 0; background: none; font: 700 19px/1.25 var(--police-titre); text-align: left; overflow-wrap: anywhere; }
-.rang-nom button:hover, .rang-nom button[aria-pressed="true"] { background: none; color: var(--titre); }
-.rang-nom button[aria-pressed="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.rang.adversaire .rang-nom button[data-seuils] { font: italic 700 20px/1.25 var(--police); }
-.mj-page .rang-nom .rang-reserve { display: block; min-height: 0; padding: 0; border: 0; background: none; color: var(--encre-douce); font: 400 15px/1.5 var(--police); text-decoration: underline; text-underline-offset: 3px; }
-.rang-nom small { display: block; font-size: 16px; }
-.rang.courant { background: var(--tour-fond); box-shadow: inset 0 -3px 0 var(--tour); }
-.rang.mort { opacity: .6; } .rang.mort .rang-nom button[data-seuils] { text-decoration: line-through; }
-.rang .rang-jauge { display: grid; flex: 2 1 200px; grid-template-columns: auto 1fr; align-items: baseline; min-width: 110px; min-height: 52px; padding: 4px 6px 6px; border: 1px solid transparent; background: none; font-size: 16px; text-align: left; }
-.rang .rang-jauge.mana { flex: 1.5 1 150px; }
-.rang .rang-jauge:hover { border-color: var(--bord); background: none; }
-.rang-jauge[aria-pressed="true"].mana { border-color: var(--mana); }
-.rang-jauge > span:first-child { color: var(--encre-douce); font-weight: 400; }
-.rang-jauge b { font: 700 19px/1.35 var(--police-titre); text-align: right; white-space: nowrap; }
-.rang-jauge.hp b { font-size: 23px; }
-.rang-jauge.bas b { color: var(--danger); }
-.rang-jauge > .jauge { grid-column: 1 / -1; } .rang-jauge.mana > .jauge { height: 7px; }
-.rang-commandes { display: flex; flex: none; align-items: center; gap: 6px; }
-.rang-commandes input { width: 56px; min-height: 40px; padding: 4px; text-align: center; font-weight: 650; -moz-appearance: textfield; appearance: textfield; }
-.rang-commandes input::-webkit-inner-spin-button { -webkit-appearance: none; }
-.rang-commandes .gm-moins, .rang-commandes .gm-plus { width: 44px; min-height: 40px; padding: 0; font-size: 22px; line-height: 1; }
-.rang-commandes .gm-moins { border-color: var(--danger); background: var(--danger-fond); color: var(--danger); }
-.rang-commandes .gm-plus { border-color: var(--reussite); background: var(--reussite-fond); color: var(--reussite); }
-.combat-vide { margin: 12px 0 24px; }
-.combat-reserve { margin-bottom: 20px; border-top: 1px solid var(--bord-clair); }
+.combat-stress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-weight: 600; }
+.combat-stress .stress-niveaux { display: flex; flex-wrap: nowrap; gap: 4px; margin: 0; }
+.combat-stress .stress-niveaux button { width: 40px; min-height: 38px; padding: 0; text-align: center; }
+.combat-stress .stress-niveaux button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.stress-effet { margin: 0; color: var(--encre-douce); font-size: 16px; font-weight: 400; }
+
+.camps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 34px; }
+.camp { --genre: var(--joueur); border: 2px solid var(--genre); background: color-mix(in srgb, var(--genre) 5%, var(--parchemin)); }
+.camp.adversaires { --genre: var(--adversaire); }
+.camp > h3 { display: flex; align-items: center; gap: 12px; margin: 0; padding: 9px 16px; background: var(--genre); color: var(--parchemin); font-size: 22px; }
+.camp > h3 .picto { width: 30px; height: 30px; } .camp > h3 span { margin-left: auto; }
+.camp > .combat-vide { padding: 0 16px; }
+.hors-ordre { margin: 18px 0 8px; color: var(--encre); font-size: 20px; }
+.rangs { display: grid; gap: 10px; margin: 0; padding: 10px; list-style: none; }
+.rang { --genre: var(--joueur); display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 14px 12px; border: 1px solid color-mix(in srgb, var(--genre) 45%, transparent); border-left: 8px solid var(--genre); background: var(--panneau); }
+.rang.adversaire { --genre: var(--adversaire); } .rang.pnj { --genre: var(--pnj); }
+.rang-nom { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: 36px; }
+.rang-nom > button[data-seuils], .rang-nom > b { min-height: 36px; padding: 0; border: 0; background: none; color: var(--genre); font: 700 21px/1.2 var(--police-titre); text-align: left; overflow-wrap: anywhere; }
+.rang-nom > button[data-seuils]:hover { background: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.rang-nom small { font-size: 16px; font-weight: 600; }
+.rang-valeur { min-width: 34px; font: 700 23px var(--police-titre); }
+.rang-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.rang-actions button { min-height: 36px; padding: 2px 12px; font-size: 15px; }
+.rang-actions button[aria-pressed="true"] { border-color: var(--genre); background: var(--genre); color: var(--parchemin); }
+.rang.courant { outline: 4px solid var(--tour); outline-offset: 0; background: var(--tour-fond); }
+.rang.mort { opacity: .6; } .rang.mort > .rang-nom > button[data-seuils] { text-decoration: line-through; }
+.rang .compteur { grid-template-columns: 30px 44px minmax(172px, auto) 44px minmax(40px, 1fr); }
+
+/* Armure : le poids, et le nombre du palier en cours ; les deux autres paliers à toucher. */
+.rang-armure { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 48px; padding-top: 4px; border-top: 1px solid var(--bord-clair); }
+.rang-armure .compteur-nom { width: 30px; color: var(--encre); } .rang-armure > b { min-width: 78px; }
+.paliers { display: flex; align-items: center; gap: 4px; }
+.palier { width: 34px; min-height: 34px; padding: 0; color: var(--encre-douce); font: 700 16px var(--police-titre); }
+.palier[aria-pressed="true"] { display: none; }
+.palier-regle { display: inline-flex; align-items: center; gap: 4px; padding: 2px; border: 2px solid currentColor; border-radius: 8px; font: 700 20px var(--police-titre); }
+.palier-regle button { display: grid; place-items: center; width: 40px; min-height: 38px; padding: 0; color: inherit; font-size: 14px; }
+.palier-regle input { width: 2.2em; min-height: 38px; padding: 2px; font: inherit; text-align: center; } .palier-regle > span { padding-right: 4px; font-size: 17px; }
+.rang-stade { font-weight: 700; } .ton-bon.palier-regle { color: var(--encre); }
+
+.rang-seuils { padding-top: 10px; border-top: 1px solid var(--bord-clair); } .rang-seuils p { margin: 0 0 8px; }
+.seuils { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0 24px; margin: 0 0 10px; }
+.seuils div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--bord-clair); }
+.seuils dd { margin: 0; font-weight: 700; }
+.combat-vide { margin: 14px 0; }
+.combat-reserve { margin-top: 18px; border-top: 1px solid var(--bord-clair); }
 .combat-reserve summary, .ordre-tour > summary { padding: 11px 0; font-weight: 600; cursor: pointer; }
 .combat-reserve ul { margin: 0; padding: 0; list-style: none; }
 .combat-reserve li { display: flex; align-items: center; gap: 16px; padding: 6px 14px; border-top: 1px solid var(--bord-clair); }
@@ -74,35 +88,18 @@ body:has(.mj-page) .navbar-container { margin-bottom: 0; }
 .ordre-tour { margin-bottom: 18px; padding: 0 16px; border: 1px solid var(--tour); background: var(--panneau); }
 .ordre-tour[open] { padding-bottom: 14px; }
 
-.combat-cote h3 { margin-top: 26px; } .combat-cote > h3:first-child { margin-top: 4px; }
-.combat-cote .stress-niveaux { flex-wrap: nowrap; margin-top: 10px; }
-.combat-cote .stress-niveaux button { flex: 1; min-height: 46px; padding: 0; text-align: center; }
-.combat-cote .stress-niveaux button b { font-size: 19px; }
-.combat-cote .stress-niveaux button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.stress-effet { margin: 8px 0 0; color: var(--encre-douce); font-size: 16px; }
-.armure-rang { display: flex; align-items: center; gap: 8px; min-height: 68px; border-bottom: 1px solid var(--bord-clair); }
-.armure-rang .armure-dessin { height: 54px; }
-.armure-rang p { flex: 1; min-width: 0; margin: 0; line-height: 1.25; }
-.armure-rang p span { display: block; font-size: 16px; }
-.armure-rang button { flex: none; min-height: 40px; }
-.armure-rang button[data-armure="precedent"] { padding: 0 11px; }
-.seuils { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; margin: 0 0 10px; }
-.seuils div { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--bord-clair); }
-.seuils dt { color: var(--encre-douce); } .seuils dd { margin: 0; font-weight: 700; }
-.combat-armes { margin: 0 0 10px; }
-.combat-journal { margin: 0; padding: 0; list-style: none; }
-.combat-journal li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding: 4px 0; border-bottom: 1px solid var(--bord-clair); line-height: 1.3; }
-.combat-journal .combat-vide { margin: 0; }
-.combat-journal li.annulee span { color: var(--encre-douce); text-decoration: line-through; }
-.mj-page .combat-journal button { min-height: 28px; padding: 0 9px; }
-
 /* --- Ajouter un adversaire ------------------------------------------------------------ */
 .feuille-mj { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 22px 26px; overflow-y: auto; border: 0; border-top: 3px solid var(--titre); background: var(--parchemin); color: var(--encre); box-shadow: var(--ombre); font-size: 17px; }
 .feuille-mj::backdrop { background: rgba(20, 12, 6, .55); }
 .feuille-mj h3 { margin: 22px 0 6px; color: var(--encre); }
-.ajout-rapide { display: grid; grid-template-columns: minmax(0, 1fr) 76px 76px auto; align-items: end; gap: 10px; margin-top: 12px; }
+.ajout-rapide { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0; padding: 12px 16px; border: 1px dashed var(--bord); background: var(--panneau); }
+.ajout-rapide > span { font-weight: 700; } .ajout-rapide input { min-height: 44px; } .ajout-rapide button { min-height: 44px; }
+.ajout-rapide input:first-of-type { flex: 1 1 200px; } .ajout-rapide input[inputmode="numeric"] { width: 84px; text-align: center; }
+.ajout-rapide p { margin: 0; }
 .ajout-bestiaire div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--bord-clair); }
-#ajout-statut { min-height: 1.5em; margin: 12px 0 0; font-weight: 600; }
+#ajout-statut { flex: 1 0 100%; font-weight: 600; } #ajout-statut:empty { display: none; }
+.titre-pnj { display: flex; margin-top: 34px; }
+#pnj-liste .rangs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); align-items: start; padding: 0; }
 .ajout-bas { text-align: right; }
 
 /* --- Groupe ------------------------------------------------------------------------------ */
@@ -116,7 +113,7 @@ body:has(.mj-page) .navbar-container { margin-bottom: 0; }
 .camp-colonnes > div > h3:not(:first-child) { margin-top: 30px; }
 .camp-colonnes > div > p.doux { margin: 8px 0; }
 .camp-case { display: flex; align-items: center; gap: 16px; min-height: 62px; border-bottom: 1px solid var(--bord-clair); font-weight: 400; cursor: pointer; }
-.camp-case input { flex: none; width: 22px; height: 22px; }
+.camp-case input { flex: none; width: 22px; height: 22px; } .camp-case .picto { width: 34px; height: 34px; color: var(--encre-douce); } .camp-case input:checked + .picto { color: var(--reussite); }
 .camp-case span { flex: 1; color: var(--encre-douce); line-height: 1.3; } .camp-case span b { display: block; color: var(--encre); font-size: 18px; }
 .camp-case .camp-prix { flex: none; font-weight: 600; }
 .camp-rang { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 9px 12px; border-bottom: 1px solid var(--bord-clair); }
@@ -131,20 +128,23 @@ body:has(.mj-page) .navbar-container { margin-bottom: 0; }
 .camp-repos { margin: 18px 0 10px; }
 
 @media (max-width: 1180px) {
-  .page-combat { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .camps { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .camp-colonnes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
   .mj-barre { position: static; }
-  .mj-barre .mj-sommaire { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--marge)); padding: 0 var(--marge); }
+  /* Onglets : deux rangées de pictogrammes légendés, tous visibles. */
+  .mj-barre .mj-sommaire { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 calc(-1 * var(--marge)); }
+  .mj-barre .mj-sommaire a { flex-direction: column; gap: 2px; padding: 8px 2px; font-size: 14px; } .mj-sommaire .picto { width: 24px; height: 24px; }
   .mj-tele { flex-wrap: wrap; }
   .tele-message { justify-content: flex-start; flex-wrap: wrap; } .tele-message input { width: 100%; }
   .combat-actions { margin-left: 0; }
-  .rang { flex-wrap: wrap; gap: 6px 10px; padding: 10px 0; }
-  .rang-nom { flex: 1 1 calc(100% - 50px); }
-  .rang .rang-jauge, .rang .rang-jauge.mana { flex: 1 1 130px; }
-  .rang-commandes { flex: 1 1 100%; }
+  .rangs { padding: 8px; } .camp { margin: 0 -6px; } .rang { padding: 8px 10px 10px; border-left-width: 7px; }
+  .rang .compteur { grid-template-columns: 30px 52px minmax(0, 1fr) 52px; gap: 5px 8px; }
+  .rang .compteur > .jauge { grid-column: 1 / -1; margin-bottom: 4px; } .rang .compteur button[data-pas] { width: 52px; }
+  .rang-armure .rang-stade { order: 1; } .rang-armure .paliers { order: 2; flex: 1 0 100%; }
+  .camp > h3 { position: sticky; top: 0; z-index: 5; }
   .camp-colonnes { grid-template-columns: minmax(0, 1fr); }
-  .ajout-rapide { grid-template-columns: 1fr 1fr; } .ajout-rapide label:first-child { grid-column: 1 / -1; } .ajout-rapide button { grid-column: 1 / -1; }
+  .ajout-rapide > span { flex: 1 0 100%; }
   .mj-page { overflow-wrap: anywhere; }
 }
