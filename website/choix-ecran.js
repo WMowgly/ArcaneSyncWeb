@@ -40,10 +40,10 @@
     }
     .rideau-menu[hidden] { display: none; }
     .rideau-menu strong { display: block; margin-bottom: 6px; color: var(--encre-douce); }
-    .rideau-modeles { display: grid; gap: 4px; margin-bottom: 8px; }
+    .rideau-modeles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 8px; }
     .rideau-menu button {
       min-height: 0; margin: 0; padding: 5px 9px; border: 1px solid var(--bord-clair); border-radius: 6px; background: var(--panneau);
-      color: var(--encre); font: inherit; text-align: left; cursor: pointer; box-shadow: none;
+      color: var(--encre); font: inherit; text-align: left; white-space: normal; cursor: pointer; box-shadow: none;
     }
     .rideau-menu button:hover { background: var(--actif); }
     .rideau-menu button[aria-pressed="true"] { border-color: var(--bord); background: var(--actif); font-weight: 600; }
