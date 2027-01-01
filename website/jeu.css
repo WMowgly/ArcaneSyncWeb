@@ -5,7 +5,8 @@
    trois onglets deviennent trois colonnes. Les jets ont leur feuille (jets.css).
    --------------------------------------------------------------------------- */
 .page-jeu { --marge: 18px; padding-bottom: 84px; font-size: 18px; }
-.page-jeu h2 { margin: 18px 0 6px; color: var(--encre); font-size: 17px; }
+.page-jeu h2 { margin: 20px 0 6px; color: var(--encre); font-size: 19px; } .page-jeu h2 .picto { color: var(--titre); }
+.page-jeu h3 { margin: 14px 0 4px; color: var(--encre-douce); font-size: 17px; }
 .page-jeu small { font-size: 16px; }
 .jeu-vide { margin: 14px 0; color: var(--encre-douce); }
 .jeu-titre { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -15,21 +16,24 @@
 
 /* --- En-tête : qui, PV, mana -------------------------------------------------- */
 .jeu-tete { position: sticky; top: 0; z-index: 30; margin: 0 calc(-1 * var(--marge)); padding: 12px var(--marge) 13px; border-bottom: 1px solid var(--bord-clair); background: var(--panneau); }
-.jeu-identite { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.jeu-identite { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .jeu-tete h1 { margin: 0; padding: 0; min-width: 0; overflow: hidden; font-size: 23px; text-overflow: ellipsis; white-space: nowrap; }
 .jeu-tete h1::before, .jeu-tete h1::after { display: none; }
-#jeu-classe { flex: none; color: var(--encre-douce); font-size: 16px; }
-.jeu-rapide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 2px; }
-.ressource { display: grid; grid-template-columns: auto 1fr; align-items: baseline; min-height: 52px; padding: 4px 0 2px; border: 0; border-radius: 0; background: none; touch-action: manipulation; }
+#jeu-classe { flex: none; margin-left: auto; color: var(--encre-douce); font-size: 16px; }
+.jeu-reglages { display: grid; flex: none; place-items: center; width: 44px; min-height: 44px; margin: -8px -10px -8px 0; padding: 0; border: 0; background: none; font-size: 21px; }
+.jeu-rapide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 6px; }
+.reglage { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 6px 2px; }
+.reglage > button[data-pas] { width: 44px; min-height: 48px; }
+.ressource { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 48px; padding: 0; border: 0; border-radius: 0; background: none; touch-action: manipulation; }
 .ressource:hover:not(:disabled) { background: none; }
-.ressource-nom { font-size: 16px; text-align: left; }
-.ressource-texte { font: 700 20px/34px var(--police-titre); text-align: right; white-space: nowrap; }
-.ressource-texte b { font-size: 29px; font-weight: 700; }
+.ressource-nom { color: var(--pv); font-size: 15px; } [data-ressource="mana"] .ressource-nom { color: var(--mana); }
+.ressource-texte { font: 700 15px/1.1 var(--police-titre); text-align: center; white-space: nowrap; }
+.ressource-texte b { font-size: 25px; font-weight: 700; } .ressource-texte .vie-bonus { font-size: 16px; }
 .ressource-jauge { grid-column: 1 / -1; }
-[data-ressource="hp"] [data-ressource="mana"] [data-ressource="hp"] .ressource-nom { color: var(--danger); }
-[data-ressource="hp"].bas .ressource-texte b { color: var(--danger); }
+.reglage.bas .ressource-texte b { color: var(--danger); }
+@media (max-width: 379px) { .ressource-nom { display: none; } }
 /* Posé sur la classe du personnage, le temps d'être lu : rien ne bouge en dessous. */
-.etat-enregistrement { position: absolute; top: 14px; right: var(--marge); margin: 0; padding-left: 12px; background: var(--panneau); color: var(--reussite); font-size: 16px; font-weight: 600; }
+.etat-enregistrement { position: absolute; top: 18px; right: calc(var(--marge) + 42px); margin: 0; padding-left: 34px; background: var(--panneau); color: var(--reussite); font-size: 16px; font-weight: 600; }
 .etat-enregistrement.erreur { position: static; margin-top: 6px; padding: 0; color: var(--danger); }
 
 /* Stress du groupe : un bandeau, seulement quand il pèse. */
@@ -38,7 +42,8 @@
 
 /* --- Onglets --------------------------------------------------------------------- */
 .jeu-onglets { position: fixed; right: 0; bottom: 0; left: 0; z-index: 40; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--barre-filet); background: var(--barre); }
-.jeu-onglets button { min-height: 60px; padding: 0 4px; border: 0; border-radius: 0; background: none; color: var(--barre-encre); font-size: 18px; font-weight: 700; }
+.jeu-onglets button { min-height: 60px; padding: 0 4px; border: 0; border-radius: 0; background: none; color: var(--barre-encre); font-size: 16px; font-weight: 700; }
+.jeu-onglets .picto { display: block; width: 26px; height: 26px; margin: 0 auto 1px; }
 .jeu-onglets button[aria-current] { background: var(--barre-actif); color: var(--barre-sur-actif); }
 .jeu-onglet { min-width: 0; }
 @media (max-width: 1023px) {
@@ -49,6 +54,12 @@
 
 /* --- Lignes : armes, sorts, objets, compétences --------------------------------------- */
 .ligne { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 6px 14px; border: 0; border-top: 1px solid var(--bord-clair); border-radius: 0; background: var(--panneau); color: var(--encre); font: inherit; text-align: left; }
+.ligne { flex-wrap: wrap; align-content: center; gap: 0 12px; padding-block: 9px; }
+.ligne-picto { width: 30px; height: 30px; color: var(--titre); } .ligne.trop-cher .ligne-picto { color: var(--encre-douce); }
+/* Ce que fait le sort, l'attaque ou l'objet, lisible sans rien ouvrir ; la suite est dans la feuille. */
+.ligne-description { display: -webkit-box; flex: 1 0 100%; overflow: hidden; padding: 3px 0 2px 42px; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 16px; line-height: 1.35; white-space: pre-line; }
+.ligne-description.entiere { display: block; }
+.ligne-nom small.ligne-effet { color: var(--encre); font-weight: 650; }
 .ligne-nom { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .ligne-nom b { display: block; font-size: 19px; font-weight: 700; line-height: 1.2; }
 .ligne-nom small { display: block; color: var(--encre-douce); line-height: 1.3; }
@@ -58,9 +69,10 @@
 .ligne.trop-cher { background: none; }
 .ligne.trop-cher b, .ligne.trop-cher .cout { color: var(--encre-douce); }
 .page-jeu .sort-actions { margin: 0; padding: 0 14px 10px; background: var(--panneau); }
-.objet { background: none; }
-.objet summary { padding-right: 0; padding-left: 0; background: none; cursor: pointer; }
-div.objet { min-height: 46px; padding-right: 0; padding-left: 0; }
+div.objet { min-height: 50px; padding-right: 0; padding-left: 0; background: none; }
+.retirer-objet { display: grid; flex: none; place-items: center; width: 44px; min-height: 40px; padding: 0; border-color: transparent; background: none; color: var(--encre-douce); }
+.sac-ajout { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 8px; margin: 8px 0 12px; } .sac-ajout input { min-height: 50px; font-size: 18px; }
+.sac-ajout button { display: grid; place-items: center; min-height: 50px; padding: 0; font-size: 20px; }
 .objet p, .texte-libre { margin: 0; padding: 0 0 12px; white-space: pre-line; }
 
 /* --- À terre ------------------------------------------------------------------------------ */
@@ -72,7 +84,8 @@ div.objet { min-height: 46px; padding-right: 0; padding-left: 0; }
 
 /* --- Personnage ----------------------------------------------------------------------------- */
 .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.stats-grid .stat-chip { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 4px 13px; border: 1px solid var(--bord-clair); border-radius: 0; background: var(--panneau); font-size: 17px; }
+.stats-grid .stat-chip { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 4px 10px; border: 1px solid var(--bord-clair); border-radius: 0; background: var(--panneau); font-size: 17px; }
+.stats-grid .avec-picto { gap: .3em; } .stats-grid .picto { color: var(--titre); }
 .stats-grid .stat-chip strong { font: 700 25px/1.2 var(--police-titre); }
 .jeu-armure { display: flex; align-items: center; gap: 22px; padding: 14px 20px; border: 1px solid var(--bord-clair); background: var(--panneau); }
 .jeu-armure .armure-dessin { height: 140px; }
@@ -90,8 +103,14 @@ div.objet { min-height: 46px; padding-right: 0; padding-left: 0; }
 .notes-textarea { min-height: 240px; padding: 12px 13px; font-size: 18px; }
 .public-note-card { padding: 12px 0; border-top: 1px solid var(--bord-clair); }
 .public-note-card small { display: block; margin-top: 4px; color: var(--encre-douce); }
-.jeu-pied { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
-.jeu-pied .bouton, .jeu-pied button { min-height: 48px; padding: 9px 18px; font-size: 17px; }
+
+/* --- Options ------------------------------------------------------------------------------------ */
+.feuille h3 { margin: 14px 0 8px; font-size: 18px; }
+.reglages-themes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+.reglages-themes button { min-height: 52px; font-size: 18px; text-align: left; } .reglages-themes button[aria-pressed="true"] { border-color: var(--titre); background: var(--actif); box-shadow: inset 0 0 0 1px var(--titre); }
+.reglages-themes .pastille { display: inline-block; width: 18px; height: 18px; margin-right: 9px; border: 1px solid rgba(0, 0, 0, .35); border-radius: 50%; vertical-align: -3px; }
+.page-jeu :is(h2, h3).avec-picto { display: flex; }
+.reglages-lien { display: flex; width: 100%; text-align: left; min-height: 52px; margin-top: 8px; padding: 8px 16px; font-size: 18px; }
 
 /* --- Feuilles : pavé de chiffres, sort ------------------------------------------------------------ */
 .feuille { width: 100%; max-width: 480px; max-height: calc(100dvh - 8px); margin: auto auto 0; padding: 18px 18px 14px; overflow-y: auto; border: 0; border-top: 3px solid var(--titre); background: var(--parchemin); color: var(--encre); box-shadow: var(--ombre); font-size: 18px; }
@@ -125,6 +144,7 @@ div.objet { min-height: 46px; padding-right: 0; padding-left: 0; }
 .feuille .sort-degats { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 14px 0; padding: 10px 0; border: solid var(--bord-clair); border-width: 1px 0; }
 .sort-degats b { font-size: 21px; text-align: right; }
 .sort-description { white-space: pre-line; }
+.sort-ecrire { margin-bottom: 12px; } .sort-ecrire summary { padding: 6px 0; color: var(--encre-douce); font-size: 16px; cursor: pointer; } .sort-ecrire textarea { font-size: 17px; } .sort-ecrire button { min-height: 44px; margin-top: 6px; }
 .sort-bas { position: sticky; bottom: -14px; margin: 14px 0 -14px; padding: 8px 0 14px; background: var(--parchemin); }
 .sort-manque { color: var(--danger); font-weight: 600; } .sort-manque:empty { display: none; }
 
@@ -145,11 +165,12 @@ div.objet { min-height: 46px; padding-right: 0; padding-left: 0; }
 @media (min-width: 1024px) {
   .page-jeu { --marge: clamp(18px, 2.6vw, 44px); padding-bottom: 40px; }
   .page-jeu .navbar-container { margin-bottom: 0; }
-  .jeu-onglets, #options-jeu { display: none; }
+  .jeu-onglets { display: none; }
+  .jeu-reglages { display: none; }
   .jeu-tete { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); align-items: center; gap: 0 44px; }
   .jeu-identite { display: block; }
   .jeu-tete h1 { font-size: 28px; }
-  .jeu-rapide { gap: 44px; }
+  .jeu-rapide { gap: 44px; } .ressource-texte { font-size: 20px; } .ressource-texte b { font-size: 29px; }
   .etat-enregistrement { top: 6px; }
   .jeu-colonnes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 0 44px; }
   .feuille { margin: auto; border-radius: 0 0 8px 8px; }

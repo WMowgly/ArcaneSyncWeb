@@ -2,7 +2,7 @@
 // consultables en jeu, en lecture seule (onglets Personnage et Sac).
 module.exports = {
   nom: 'Interface de Jeu : équipement et compétences',
-  async executer({ page, verifier, api, definirCodeMj, joueur }) {
+  async executer({ page, verifier, api, definirCodeMj, joueur, session }) {
     const mj = await definirCodeMj();
     const PLAYER = joueur.id;
     const r = await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: {
@@ -30,8 +30,18 @@ module.exports = {
     const competences = await page.evaluer("document.getElementById('competences-contenu').textContent");
     verifier(competences.includes('Vigilance') && competences.includes('niv. 2') && competences.includes('Race'), 'compétences : nom, niveau, origine');
     verifier(competences.includes('Parle aux corbeaux.'), 'compétences spéciales affichées');
-    verifier(await page.evaluer("!document.querySelector('#equipement-panel input, #equipement-panel textarea, #equipement-panel select')"),
-      'lecture seule : aucun champ de saisie');
+    // Le joueur ajoute un élément en texte libre, puis le retire.
+    const sac = () => session(joueur.id).inventaire.map(o => o.nom);
+    await page.evaluer("document.getElementById('sac-texte').value = 'Une fiole bleue'; document.getElementById('sac-ajout').requestSubmit()");
+    verifier(await page.attendre("document.getElementById('equipement-panel').textContent.includes('Une fiole bleue')", 20) && sac().includes('Une fiole bleue'), 'sac : élément ajouté en texte libre');
+    await page.evaluer("[...document.querySelectorAll('.objet')].find(o => o.textContent.includes('Une fiole bleue')).querySelector('[data-retirer-objet]').click()");
+    verifier(await page.attendre("!document.getElementById('equipement-panel').textContent.includes('Une fiole bleue')", 20) && !sac().includes('Une fiole bleue'), 'sac : élément retiré');
+
+    // Description écrite par le joueur ; un autre joueur ne peut pas y toucher.
+    const decrire = playerId => api('PUT', `/api/session/player/${PLAYER}/description`, { role: 'player', playerId, genre: 'arme', nom: 'Épée courte', texte: 'Lame gravée.' });
+    verifier((await decrire('un-autre')).statut !== 200 && !session(PLAYER).armes[0].description, 'description : refusée à un autre joueur');
+    await decrire(PLAYER);
+    verifier(await page.attendre("document.querySelector('[data-groupe=\"armes\"]').textContent.includes('Lame gravée.')", 20) && session(PLAYER).armes[0].degats === '1d6+1', 'description : écrite par le joueur, affichée sous l\'arme');
 
     // L'onglet ouvert est mémorisé (téléphone) : retour sur le sac après un rechargement.
     await page.largeur(390);

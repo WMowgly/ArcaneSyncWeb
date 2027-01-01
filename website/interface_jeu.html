@@ -13,7 +13,9 @@
   <link rel="stylesheet" href="jeu.css"/>
   <script src="fonctions.js"></script>
   <script src="outils-communs.js"></script>
+  <link rel="stylesheet" href="compteur.css"/>
   <script src="armures.js"></script>
+  <script src="compteur.js"></script>
   <script src="jets.js"></script>
 </head>
 <body class="page-jeu" data-onglet="jouer">
@@ -22,14 +24,22 @@
 
   <!-- V2.8 : nom, PV et mana restent en haut de l'écran, quel que soit l'onglet. -->
   <header class="jeu-tete">
-    <div class="jeu-identite"><h1 id="jeu-nom">Personnage</h1><span id="jeu-classe"></span></div>
-    <div class="jeu-rapide">
-      <button type="button" class="ressource" data-ressource="hp" aria-haspopup="dialog">
-        <span class="ressource-nom">PV</span><span class="ressource-texte">–/–</span><span class="ressource-jauge"></span>
-      </button>
-      <button type="button" class="ressource" data-ressource="mana" aria-haspopup="dialog">
-        <span class="ressource-nom">Mana</span><span class="ressource-texte">–/–</span><span class="ressource-jauge"></span>
-      </button>
+    <div class="jeu-identite"><h1 id="jeu-nom">Personnage</h1><span id="jeu-classe"></span>
+      <button type="button" id="ouvrir-reglages" class="jeu-reglages" aria-haspopup="dialog" aria-label="Options"><svg class="picto" aria-hidden="true"><use href="pictos.svg#options"/></svg></button></div>
+    <!-- − et + : un point, ou plus en restant appuyé. Le nombre ouvre le pavé de chiffres. -->
+    <div class="jeu-rapide" data-cle="moi">
+      <div class="reglage" data-ressource="hp">
+        <button type="button" class="gm-moins" data-pas="-1" aria-label="Retirer 1 : PV"><svg class="picto" aria-hidden="true"><use href="pictos.svg#retirer"/></svg></button>
+        <button type="button" class="ressource" data-ressource="hp" aria-haspopup="dialog"><span class="ressource-nom"><svg class="picto" aria-hidden="true"><use href="pictos.svg#pv"/></svg></span><span class="ressource-texte">–/–</span></button>
+        <button type="button" class="gm-plus" data-pas="1" aria-label="Ajouter 1 : PV"><svg class="picto" aria-hidden="true"><use href="pictos.svg#ajouter"/></svg></button>
+        <span class="ressource-jauge"></span>
+      </div>
+      <div class="reglage" data-ressource="mana">
+        <button type="button" class="gm-moins" data-pas="-1" aria-label="Retirer 1 : mana"><svg class="picto" aria-hidden="true"><use href="pictos.svg#retirer"/></svg></button>
+        <button type="button" class="ressource" data-ressource="mana" aria-haspopup="dialog"><span class="ressource-nom"><svg class="picto" aria-hidden="true"><use href="pictos.svg#mana"/></svg></span><span class="ressource-texte">–/–</span></button>
+        <button type="button" class="gm-plus" data-pas="1" aria-label="Ajouter 1 : mana"><svg class="picto" aria-hidden="true"><use href="pictos.svg#ajouter"/></svg></button>
+        <span class="ressource-jauge"></span>
+      </div>
     </div>
     <p id="etat-enregistrement" class="etat-enregistrement" aria-live="polite"></p>
   </header>
@@ -53,6 +63,8 @@
       </div>
 
       <div id="sorts-panel"><div id="sorts-contenu"><p class="jeu-vide">Chargement...</p></div></div>
+      <!-- Téléphone : les compétences sont ici. Trois colonnes : elles vont sous Personnage. -->
+      <div id="competences-jouer"><div id="competences-contenu"></div></div>
 
       <!-- Jets dans l'application : retirés pour le moment (fonctions.js, JETS_DE_DES). -->
       <section class="avec-jets" id="jets-panel">
@@ -67,51 +79,56 @@
     </section>
 
     <section class="jeu-onglet" id="onglet-personnage" data-onglet="personnage" aria-label="Personnage">
-      <div class="jeu-titre"><h2>Caractéristiques</h2><span id="stats-aide"></span></div>
+      <div class="jeu-titre"><h2 class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#fiche"/></svg>Caractéristiques</h2><span id="stats-aide"></span></div>
       <div id="player-stats" class="stats-grid"></div>
 
-      <h2>Armure</h2>
+      <h2 class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#armure"/></svg>Armure</h2>
       <div id="jeu-armure" class="jeu-armure"></div>
 
       <div class="jeu-valeurs">
-        <div><span>Esquive</span><b id="jeu-esquive">–</b></div>
-        <label><span>Vie bonus</span><input type="number" id="player_vie_bonus" min="0" placeholder="0" inputmode="numeric"></label>
+        <div><span class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#esquive"/></svg>Esquive</span><b id="jeu-esquive">–</b></div>
+        <label><span class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#vie-bonus"/></svg>Vie bonus</span><input type="number" id="player_vie_bonus" min="0" placeholder="0" inputmode="numeric"></label>
         <!-- Intoxication : au plus la Constitution. -->
-        <label><span>Intox.</span><input type="number" id="player_intox" min="0" placeholder="0" inputmode="numeric"><span id="player_intox_max"></span></label>
-        <label id="ligne-protection"><span>Protection</span><input type="number" id="player_protection_current" min="0" placeholder="0" inputmode="numeric"><span id="player_protection_max"></span></label>
+        <label><span class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#intox"/></svg>Intox.</span><input type="number" id="player_intox" min="0" placeholder="0" inputmode="numeric"><span id="player_intox_max"></span></label>
+        <label id="ligne-protection"><span class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#protection"/></svg>Protection</span><input type="number" id="player_protection_current" min="0" placeholder="0" inputmode="numeric"><span id="player_protection_max"></span></label>
       </div>
 
-      <div id="competences-contenu"></div>
-      <a class="bouton jeu-large" id="fiche-btn" href="#">Ouvrir la fiche complète</a>
+      <div id="competences-personnage"></div>
+      <a class="bouton jeu-large" id="fiche-btn" href="#"><svg class="picto" aria-hidden="true"><use href="pictos.svg#fiche"/></svg> Ouvrir la fiche complète</a>
     </section>
 
     <section class="jeu-onglet" id="onglet-sac" data-onglet="sac" aria-label="Sac et notes">
-      <div id="equipement-panel"><div id="equipement-contenu"><p class="jeu-vide">Chargement...</p></div></div>
+      <div id="equipement-panel">
+        <h2 class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#sac"/></svg>Mon sac</h2>
+        <form id="sac-ajout" class="sac-ajout">
+          <input type="text" id="sac-texte" maxlength="300" required autocomplete="off" enterkeyhint="done" placeholder="Ajouter un élément" aria-label="Ajouter un élément au sac">
+          <button type="submit" class="gm-plus" aria-label="Ajouter au sac"><svg class="picto" aria-hidden="true"><use href="pictos.svg#ajouter"/></svg></button>
+        </form>
+        <div id="equipement-contenu"><p class="jeu-vide">Chargement...</p></div>
+      </div>
 
       <section id="personal-notes-panel">
-        <div class="jeu-titre"><h2>Mes notes</h2><span id="personal-notes-status" aria-live="polite"></span></div>
+        <div class="jeu-titre"><h2 class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#notes"/></svg>Mes notes</h2><span id="personal-notes-status" aria-live="polite"></span></div>
         <textarea id="personal-notes-input" class="notes-textarea" aria-label="Mes notes" placeholder="Écrire ici. Le MJ peut lire ces notes."></textarea>
       </section>
 
       <section id="public-notes-panel">
-        <h2>Notes du MJ</h2>
+        <h2 class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#note-mj"/></svg>Notes du MJ</h2>
         <div id="public-notes-list"></div>
       </section>
-
-      <div class="jeu-pied"><a class="bouton" href="selecte_player.html">Changer de personnage</a><span id="options-jeu"></span></div>
     </section>
   </main>
 
   <nav class="jeu-onglets" aria-label="Pages du personnage">
-    <button type="button" data-aller="jouer">Jouer</button>
-    <button type="button" data-aller="personnage">Personnage</button>
-    <button type="button" data-aller="sac">Sac et notes</button>
+    <button type="button" data-aller="jouer"><svg class="picto" aria-hidden="true"><use href="pictos.svg#combat"/></svg>Jouer</button>
+    <button type="button" data-aller="personnage"><svg class="picto" aria-hidden="true"><use href="pictos.svg#personnage"/></svg>Personnage</button>
+    <button type="button" data-aller="sac"><svg class="picto" aria-hidden="true"><use href="pictos.svg#sac"/></svg>Sac et notes</button>
   </nav>
 
   <!-- PV et mana : le nombre, puis ce qui arrive. -->
   <dialog class="feuille feuille-clavier" id="clavier" aria-label="Modifier les PV ou le mana">
     <div class="choix-ressource" role="group" aria-label="Ressource">
-      <button type="button" data-choix="hp">PV</button><button type="button" data-choix="mana">Mana</button>
+      <button type="button" data-choix="hp"><svg class="picto" aria-hidden="true"><use href="pictos.svg#pv"/></svg> PV</button><button type="button" data-choix="mana"><svg class="picto" aria-hidden="true"><use href="pictos.svg#mana"/></svg> Mana</button>
     </div>
     <output id="clavier-nombre">0</output>
     <p id="clavier-apercu" class="feuille-note"></p>
@@ -123,6 +140,17 @@
     </div>
     <div class="deux-choix"><button type="button" class="rate" data-sens="-1"></button><button type="button" class="reussi" data-sens="1"></button></div>
     <button type="button" class="feuille-fermer" data-fermer>Annuler</button>
+  </dialog>
+
+  <!-- Options : tout tient dans une feuille, sur tous les téléphones. -->
+  <dialog class="feuille" id="reglages" aria-labelledby="reglages-titre">
+    <h2 id="reglages-titre" class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#options"/></svg>Options</h2>
+    <h3 class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#theme"/></svg>Couleurs</h3>
+    <div id="reglages-themes" class="reglages-themes"></div>
+    <a class="bouton reglages-lien avec-picto" id="reglages-fiche" href="#"><svg class="picto" aria-hidden="true"><use href="pictos.svg#fiche"/></svg>Ouvrir la fiche complète</a>
+    <a class="bouton reglages-lien avec-picto" href="selecte_player.html"><svg class="picto" aria-hidden="true"><use href="pictos.svg#echange"/></svg>Changer de personnage</a>
+    <a class="bouton reglages-lien avec-picto" href="index.html"><svg class="picto" aria-hidden="true"><use href="pictos.svg#accueil"/></svg>Retour à l'accueil</a>
+    <button type="button" class="feuille-fermer" data-fermer>Fermer</button>
   </dialog>
 
   <!-- Un sort ou une attaque : ce qu'il faut faire aux dés, puis le résultat. -->
@@ -173,7 +201,13 @@
       let garde = null;
       try { garde = sessionStorage.getItem('arcanesync.jeu.onglet'); } catch (_) { /* stockage indisponible */ }
       allerA(['jouer', 'personnage', 'sac'].includes(garde) ? garde : 'jouer');
-      ArcaneOutils.monterOptions($('options-jeu'));
+      ArcaneOutils.choixTheme($('reglages-themes'));
+      $('ouvrir-reglages').addEventListener('click', () => $('reglages').showModal());
+      // Compétences : avec les attaques sur un téléphone, sous l'armure en trois colonnes.
+      const large = window.matchMedia('(min-width: 1024px)');
+      const ranger = () => $(large.matches ? 'competences-personnage' : 'competences-jouer').append($('competences-contenu'));
+      large.addEventListener('change', ranger);
+      ranger();
       // Une feuille se ferme aussi en touchant à côté.
       document.querySelectorAll('dialog.feuille').forEach(feuille => feuille.addEventListener('click', event => {
         if (event.target === feuille || event.target.closest('[data-fermer]')) feuille.close();
@@ -218,6 +252,11 @@
     }
     function setupPave() {
       document.querySelectorAll('.ressource').forEach(b => b.addEventListener('click', () => ouvrirPave(b.dataset.ressource)));
+      ArcaneCompteur.brancher(document.querySelector('.jeu-rapide'), {
+        lire: (_, cle) => ({ actuel: actuel(cle), max: maximum(cle), bonus: bonusDe(cle) }),
+        afficher: (bloc, valeurs) => dessinerRessource(bloc, valeurs),
+        envoyer: (_, cle, envoi) => etatServeur && enregistrerRessource(cle, ArcaneOutils.varier({ actuel: actuel(cle), max: maximum(cle), bonus: bonusDe(cle) }, envoi.variation), envoi)
+      });
       const taper = touche => {
         if (touche === 'effacer') pave.texte = '';
         else if (touche === 'max') return enregistrerRessource(pave.cle, { actuel: maximum(pave.cle), bonus: bonusDe(pave.cle) }, { current: maximum(pave.cle) });
@@ -240,21 +279,24 @@
       $('jeu-nom').textContent = joueur.nom || 'Personnage';
       document.title = `${joueur.nom || 'Personnage'} - ArcaneSync`;
       $('jeu-classe').textContent = [joueur.classe, joueur.niveau ? `niv. ${joueur.niveau}` : ''].filter(Boolean).join(', ');
-      document.querySelectorAll('.ressource').forEach(bloc => {
+      document.querySelectorAll('.reglage').forEach(bloc => {
         const cle = bloc.dataset.ressource;
-        const max = maximum(cle), valeur = actuel(cle), bonus = bonusDe(cle);
-        bloc.querySelector('.ressource-jauge').innerHTML = ArcaneOutils.jauge({ actuel: valeur, max, bonus, classe: cle });
-        bloc.querySelector('.ressource-texte').innerHTML = `<b>${valeur}</b>${bonus ? `<span class="vie-bonus"> +${bonus}</span>` : ''}/${max}`;
-        bloc.classList.toggle('bas', max > 0 && valeur / max < .35);
-        bloc.setAttribute('aria-label', `${cle === 'hp' ? 'PV' : 'Mana'} : ${valeur} sur ${max}${bonus ? `, plus ${bonus} de vie bonus` : ''}. Modifier.`);
+        dessinerRessource(bloc, ArcaneCompteur.enJeu('moi', cle, { actuel: actuel(cle), max: maximum(cle), bonus: bonusDe(cle) }));
       });
+    }
+    function dessinerRessource(bloc, { actuel: valeur, max, bonus }) {
+      const cle = bloc.dataset.ressource;
+      bloc.querySelector('.ressource-jauge').innerHTML = ArcaneOutils.jauge({ actuel: valeur, max, bonus, classe: cle });
+      bloc.querySelector('.ressource-texte').innerHTML = `<b>${valeur}</b>${bonus ? `<span class="vie-bonus"> +${bonus}</span>` : ''}/${max}`;
+      bloc.classList.toggle('bas', cle === 'hp' && max > 0 && valeur / max < .35);
+      bloc.querySelector('.ressource').setAttribute('aria-label', `${cle === 'hp' ? 'PV' : 'Mana'} : ${valeur} sur ${max}${bonus ? `, plus ${bonus} de vie bonus` : ''}. Modifier.`);
     }
 
     function renderStats() {
       $('stats-aide').textContent = stress?.malus ? 'stress déjà retiré' : '';
       const balise = avecJets ? 'button type="button"' : 'div';
       $('player-stats').innerHTML = STATISTIQUES.map(([cle, libelle]) =>
-        `<${balise} class="stat-chip" data-jet-stat="${cle}"><span>${libelle}</span><strong>${valeurStat(cle)}</strong></${avecJets ? 'button' : 'div'}>`).join('');
+        `<${balise} class="stat-chip" data-jet-stat="${cle}"><span class="avec-picto">${ArcaneOutils.picto(cle)}${libelle}</span><strong>${valeurStat(cle)}</strong></${avecJets ? 'button' : 'div'}>`).join('');
     }
 
     function renderArmure(joueur) {
@@ -263,8 +305,8 @@
       $('jeu-armure').innerHTML = `${A.dessin(joueur.armure)}<div>${etat.categorie === 'aucune' ? '<b>Sans armure</b>' : `
         <b>Armure ${e(A.libelle(joueur.armure))}</b><strong class="ton-${etat.ton}">${e(etat.nom)}</strong>
         ${protection ? `<span>Protège de <b>${e(protection)}</b></span>` : ''}
-        <small>${e(etat.effet)}</small>${etat.stade === 0 && etat.usure ? `<small>${etat.coups} coup${etat.coups > 1 ? 's' : ''} sur ${etat.seuil} avant le premier dommage</small>` : ''}`}</div>`;
-      $('jeu-esquive').textContent = `${Math.max(5, A.esquive(joueur.stats?.dexterite, joueur.armure, stress?.malus || 0))} ou moins`;
+        <small>${e(etat.effet)}</small>${etat.usure && etat.stade < 3 ? `<small>Durabilité <b>${etat.reste}/${etat.taille}</b> avant le stade suivant</small>` : ''}`}</div>`;
+      $('jeu-esquive').textContent = Math.max(5, A.esquive(joueur.stats?.dexterite, joueur.armure, stress?.malus || 0));
     }
 
     // -----------------------------------------------------------------
@@ -376,12 +418,14 @@
 
     function entreesDe(joueur) {
       const texte = valeur => String(valeur ?? '').trim();
+      // Écrite par le joueur : elle passe avant celle des Données de jeu.
+      const propre = nom => texte(joueur.descriptions?.[normaliserNom(nom)]);
       const nommes = liste => (Array.isArray(liste) ? liste : []).filter(entree => entree && texte(entree.nom));
       const sorts = [...(reference?.sorts || []), ...(reference?.sorts_metamorphose || [])];
       const attaques = reference?.attaques_speciales?.liste || [];
       const decrire = (entree, ref) => {
         const detail = detailReference(entree, ref);
-        return { detail, nom: (entree.refId && detail?.nom) || entree.nom, formule: entree.degats || detail?.degats || '', description: detail?.description || '' };
+        return { detail, nomFiche: entree.nom, nom: (entree.refId && detail?.nom) || entree.nom, formule: entree.degats || detail?.degats || '', description: propre(entree.nom) || detail?.description || '' };
       };
       const faits = detail => [detail?.type_action && `Action : ${detail.type_action}`, detail?.duree && `Durée : ${detail.duree}`,
         detail?.element && `Élément : ${detail.element}`, detail?.armes && `Armes : ${detail.armes}`].filter(Boolean);
@@ -397,16 +441,32 @@
             /concentration/i.test(d.detail?.duree || '') ? 'Concentration : le mana n\'est payé qu\'une fois.' : ''].filter(Boolean)
         };
       };
+      // Un sort inscrit plusieurs fois sur la fiche n'apparaît qu'une fois.
+      const uniques = entrees => entrees.filter((x, i) => entrees.findIndex(y => y.nom === x.nom && y.formule === x.formule && y.cout === x.cout) === i);
       const armes = (Array.isArray(joueur.armes) ? joueur.armes : []).filter(a => a && (texte(a.type) || texte(a.degats)));
       return [
-        { titre: 'Armes', cle: 'armes', liste: armes.map(a => ({ genre: 'arme', nom: texte(a.type) || 'Arme', formule: texte(a.degats), stat: statArme(texte(a.type)), notes: [] })) },
-        { titre: 'Sorts', cle: 'sorts', liste: nommes(joueur.spells).map(sort('sort')) },
-        { titre: 'Sorts mineurs', cle: 'mineurs', liste: nommes(joueur.sorts_mineurs).map(sort('mineur')) },
+        { titre: 'Armes', cle: 'armes', liste: armes.map(a => ({ genre: 'arme', nom: texte(a.type) || 'Arme', formule: texte(a.degats), description: texte(a.description), stat: statArme(texte(a.type)), notes: [] })) },
+        { titre: 'Sorts', cle: 'sorts', liste: uniques(nommes(joueur.spells).map(sort('sort'))) },
+        { titre: 'Sorts mineurs', cle: 'mineurs', liste: uniques(nommes(joueur.sorts_mineurs).map(sort('mineur'))) },
         { titre: 'Attaques spéciales', cle: 'attaques', liste: nommes(joueur.attaques_speciales).map(a => {
           const d = decrire(a, attaques);
           return { ...d, genre: 'attaque', stat: statArme(d.detail?.armes || ''), faits: faits(d.detail), notes: [] };
         }) }
       ].filter(groupe => groupe.liste.length);
+    }
+
+    const PICTOS_ARMES = [[/arbal/i, 'arbalete'], [/\barc\b/i, 'arc'], [/pistolet|fusil|mousquet|revolver/i, 'pistolet'], [/dague|couteau|poignard/i, 'dague'],
+      [/hache/i, 'hache'], [/marteau|masse|gourdin/i, 'marteau'], [/lance|hallebarde|pique|javelot/i, 'lance'], [/b[âa]ton|sceptre|baguette/i, 'baton'],
+      [/poing|gant|griffe/i, 'poing'], [/[ée]p[ée]e|sabre|rapi[èe]re|lame|katana/i, 'epee']];
+    const PICTOS_ELEMENTS = { FEU: 'feu', GLACE: 'glace', ELEC: 'foudre', EAU: 'eau' };
+    const PICTOS_ECOLES = { arcanique: 'magie', druidique: 'nature', elementaire: 'feu', lumiere: 'lumiere', draconique: 'creature', imposition: 'soin' };
+    const PICTOS_MOTS = [[/feu|flamme|br[ûu]l|incend/i, 'feu'], [/glace|givre|gel\b/i, 'glace'], [/foudre|[ée]clair|orage|tonnerre/i, 'foudre'], [/\beau|vague|pluie/i, 'eau'],
+      [/vent|air\b|temp[êe]te/i, 'air'], [/soin|gu[ée]ri/i, 'soin'], [/lumi[èe]re|sol(eil|aire)/i, 'lumiere'], [/ombre|nuit|t[ée]n[èe]bre/i, 'ombre'], [/terre|roche|pierre/i, 'terre'], [/bouclier|protection/i, 'protection']];
+    /** Pictogramme d'une arme (d'après son nom), d'un sort (élément, puis école) ou d'une attaque. */
+    function pictoDe({ genre, nom, detail }) {
+      if (genre === 'arme') return PICTOS_ARMES.find(([mot]) => mot.test(nom))?.[1] || 'armes';
+      if (genre === 'attaque') return PICTOS_ARMES.find(([mot]) => mot.test(String(detail?.armes || '').split(',')[0]))?.[1] || 'attaques';
+      return PICTOS_ELEMENTS[detail?.element] || PICTOS_MOTS.find(([mot]) => mot.test(nom))?.[1] || PICTOS_ECOLES[detail?.ecole] || (genre === 'mineur' ? 'mineurs' : 'sorts');
     }
 
     function renderSorts(joueur) {
@@ -416,16 +476,16 @@
       sortsAffiches.length = 0;
       $('sorts-contenu').innerHTML = groupes.length ? groupes.map(groupe => `
         <div class="jeu-groupe" data-groupe="${groupe.cle}">
-          <div class="jeu-titre"><h2>${groupe.titre}</h2>${/^(sorts|mineurs)$/.test(groupe.cle) ? `<b>Magie, ${seuil('magie')} ou moins</b>` : ''}</div>
+          <div class="jeu-titre"><h2 class="avec-picto">${ArcaneOutils.picto(groupe.cle)}${groupe.titre}</h2>${/^(sorts|mineurs)$/.test(groupe.cle) ? `<b>Magie, ${seuil('magie')} ou moins</b>` : ''}</div>
           ${groupe.liste.map(entree => {
             const rang = sortsAffiches.push(entree) - 1;
             const manque = Math.max(0, (entree.cout || 0) - mana);
             const droite = entree.genre === 'sort' ? (entree.charges ? 'Charges' : entree.cout ? `<span class="cout">${entree.cout} mana</span>` : '')
               : entree.genre === 'mineur' ? '' : `${seuil(entree.stat)} ou moins`;
             const sous = manque ? `Il manque ${manque} point${manque > 1 ? 's' : ''} de mana` : entree.formule;
-            const corps = `<span class="ligne-nom"><b>${e(entree.nom)}</b>${sous ? `<small>${e(sous)}</small>` : ''}</span><span class="ligne-droite">${droite}</span>`;
-            return (entree.genre === 'arme' ? `<div class="sort ligne">${corps}</div>`
-              : `<button type="button" class="sort ligne${manque ? ' trop-cher' : ''}" data-ouvrir="${rang}" aria-haspopup="dialog">${corps}</button>`) + boutonsJet(entree, rang);
+            return `<button type="button" class="sort ligne${manque ? ' trop-cher' : ''}" data-ouvrir="${rang}" aria-haspopup="dialog">
+              ${ArcaneOutils.picto(pictoDe(entree), 'ligne-picto')}<span class="ligne-nom"><b>${e(entree.nom)}</b>${sous ? `<small class="ligne-effet">${e(sous)}</small>` : ''}</span><span class="ligne-droite">${droite}</span>
+              ${entree.description ? `<span class="ligne-description">${e(entree.description)}</span>` : ''}</button>` + boutonsJet(entree, rang);
           }).join('')}
         </div>`).join('') : '<p class="jeu-vide">Ni arme, ni sort, ni attaque spéciale : ils se choisissent sur la fiche complète.</p>';
     }
@@ -439,7 +499,11 @@
       const mana = actuel('mana');
       const manque = Math.max(0, (entree.cout || 0) - mana);
       const rate = Math.floor((entree.cout || 0) / 2);   // comme le serveur (des.js, manaDepense)
-      $('sort-contenu').innerHTML = `<h2 id="sort-titre">${e(entree.nom)}</h2>
+      $('sort-contenu').innerHTML = `<h2 id="sort-titre" class="avec-picto">${ArcaneOutils.picto(pictoDe(entree))}${e(entree.nom)}</h2>
+        ${entree.description ? `<p class="sort-description">${e(entree.description)}</p>` : ''}
+        <details class="sort-ecrire"><summary>${entree.description ? 'Modifier la description' : 'Ajouter une description'}</summary>
+          <textarea id="sort-texte" maxlength="1500" rows="3" aria-label="Description">${e(entree.description)}</textarea>
+          <button type="button" id="sort-enregistrer">Enregistrer la description</button></details>
         <p class="feuille-note">Lancez 1d100. Il faut faire :</p>
         <p class="sort-seuil"><b>${s}</b>ou moins</p>
         ${ArcaneJets.regle({ seuil: s, valeur: brut })}
@@ -447,13 +511,18 @@
         ${entree.formule ? `<p class="sort-degats"><span>${aFormule(entree.formule) ? 'Dés à lancer si c\'est réussi' : 'Effet'}</span><b>${e(entree.formule)}</b></p>` : ''}
         ${entree.notes.map(note => `<p>${e(note)}</p>`).join('')}
         ${entree.faits?.length ? `<p class="feuille-note">${entree.faits.map(e).join(', ')}</p>` : ''}
-        <p class="sort-description">${entree.description ? e(entree.description) : 'Pas de description dans les Données de jeu.'}</p>
         <div class="sort-bas">${manque ? `<p class="sort-manque">Il manque ${manque} point${manque > 1 ? 's' : ''} de mana pour ce sort.</p>` : entree.cout ? `
           <p>Une fois vos dés lancés, le sort est :</p>
           <div class="deux-choix"><button type="button" class="reussi" data-issue="1">Réussi<small>−${entree.cout} mana</small></button>
             <button type="button" class="rate" data-issue="0">Raté<small>−${rate} mana</small></button></div>` : ''}
           <p id="sort-erreur" class="sort-manque" role="alert"></p>
           <button type="button" class="feuille-fermer" data-fermer>${entree.cout && !manque ? 'Annuler' : 'Fermer'}</button></div>`;
+      $('sort-enregistrer').addEventListener('click', async () => {
+        try {
+          await completer('description', { genre: entree.genre, nom: entree.genre === 'arme' ? entree.nom : entree.sort?.nom || entree.nomFiche || entree.nom, texte: $('sort-texte').value });
+          $('feuille-sort').close();
+        } catch (erreur) { $('sort-erreur').textContent = erreur.message; }
+      });
       $('sort-contenu').querySelectorAll('[data-issue]').forEach(bouton => bouton.addEventListener('click', async () => {
         $('sort-contenu').querySelectorAll('[data-issue]').forEach(b => { b.disabled = true; });
         try {
@@ -483,29 +552,48 @@
       const texte = valeur => String(valeur ?? '').trim();
       const liste = valeur => (Array.isArray(valeur) ? valeur : []).filter(entree => entree && texte(entree.nom));
       const ORIGINE = { racial: 'Race', classe: 'Classe' };
-      const depliable = (nom, cote, detail) => {
-        const tete = `<span class="ligne-nom"><b>${e(nom)}</b></span><span class="ligne-droite discret">${e(cote)}</span>`;
-        return texte(detail) ? `<details class="objet"><summary class="ligne">${tete}</summary><p>${e(detail)}</p></details>` : `<div class="ligne objet">${tete}</div>`;
-      };
+      const ligne = (picto, nom, cote, detail, fin = '') => `<div class="ligne objet">${ArcaneOutils.picto(picto, 'ligne-picto')}<span class="ligne-nom"><b>${e(nom)}</b></span>
+        <span class="ligne-droite discret">${e(cote)}</span>${fin}${texte(detail) ? `<span class="ligne-description entiere">${e(detail)}</span>` : ''}</div>`;
       const competences = liste(joueur.competences);
       const speciales = texte(joueur.skills_speciales);
-      // Les fiches dépliées le restent : la liste est refaite à chaque mise à jour.
-      const garderOuverts = (conteneur, html) => {
-        const ouverts = new Set([...conteneur.querySelectorAll('details[open] b')].map(b => b.textContent));
-        conteneur.innerHTML = html;
-        conteneur.querySelectorAll('details').forEach(d => { d.open = ouverts.has(d.querySelector('b').textContent); });
-      };
-      garderOuverts($('competences-contenu'),
-        (competences.length ? `<h2>Compétences</h2>${competences.map(c =>
-          depliable(c.nom, [ORIGINE[c.type], c.niveau ? `niv. ${c.niveau}` : ''].filter(Boolean).join(', '), c.effet)).join('')}` : '')
-        + (speciales ? `<h2>Compétences spéciales</h2><p class="texte-libre">${e(speciales)}</p>` : ''));
+      const titre = (picto, nom) => `<h2 class="avec-picto">${ArcaneOutils.picto(picto)}${nom}</h2>`;
+      $('competences-contenu').innerHTML = (competences.length ? titre('competences', 'Compétences') + competences.map(c =>
+        ligne('competences', c.nom, [ORIGINE[c.type], c.niveau ? `niv. ${c.niveau}` : ''].filter(Boolean).join(', '), c.effet || c.description)).join('') : '')
+        + (speciales ? `${titre('mineurs', 'Compétences spéciales')}<p class="texte-libre">${e(speciales)}</p>` : '');
 
-      const objet = o => depliable(o.nom, [Number(o.quantite) > 1 ? `× ${o.quantite}` : '', texte(o.emplacement)].filter(Boolean).join(', '), o.description);
+      const objet = o => ligne(o.equipe ? 'armure' : 'objet', o.nom, [Number(o.quantite) > 1 ? `× ${o.quantite}` : '', texte(o.emplacement)].filter(Boolean).join(', '), o.description,
+        `<button type="button" class="retirer-objet" data-retirer-objet="${e(o.id)}" aria-label="Retirer ${e(o.nom)}">${ArcaneOutils.picto('supprimer')}</button>`);
       const objets = liste(joueur.inventaire);
-      const bloc = (titre, choisis) => (choisis.length ? `<h2>${titre}</h2>${choisis.map(objet).join('')}` : '');
-      garderOuverts($('equipement-contenu'), (bloc('Équipé', objets.filter(o => o.equipe)) + bloc('Dans le sac', objets.filter(o => !o.equipe))
-        || '<h2>Sac</h2><p class="jeu-vide">Le sac est vide.</p>')
-        + `<a class="bouton jeu-large" href="fiche_perso.html?PlayerId=${encodeURIComponent(joueur.id || '')}#inventory-editor">Modifier le sac</a>`);
+      const bloc = (nom, choisis) => (choisis.length ? `<h3>${nom}</h3>${choisis.map(objet).join('')}` : '');
+      $('equipement-contenu').innerHTML = bloc('Équipé', objets.filter(o => o.equipe)) + bloc('Dans le sac', objets.filter(o => !o.equipe))
+        || '<p class="jeu-vide">Le sac est vide.</p>';
+    }
+
+    /** Sac ou description : une petite modification de la fiche (serveur/routes-session.js). */
+    async function completer(quoi, corps) {
+      const id = params.get('PlayerId');
+      const reponse = await fetch(`/api/session/player/${encodeURIComponent(id)}/${quoi}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'player', playerId: id, ...corps })
+      });
+      const donnees = await reponse.json().catch(() => ({}));
+      if (!reponse.ok) throw new Error(donnees.message || `erreur HTTP ${reponse.status}`);
+      applySessionState(donnees.session);
+      afficherEnregistrement('Enregistré');
+    }
+    const completerSac = corps => completer('sac', corps).catch(erreur => afficherEnregistrement(`Non enregistré : ${erreur.message}`, true));
+    function setupSac() {
+      $('sac-ajout').addEventListener('submit', async event => {
+        event.preventDefault();
+        const nom = $('sac-texte').value.trim();
+        if (!nom || !etatServeur) return;
+        $('sac-texte').value = '';
+        await completerSac({ ajouter: nom });
+      });
+      $('equipement-contenu').addEventListener('click', event => {
+        const id = event.target.closest('[data-retirer-objet]')?.dataset.retirerObjet;
+        const objet = id && (etatServeur?.inventaire || []).find(o => o.id === id);
+        if (objet && confirm(`Retirer « ${objet.nom} » du sac ?`)) completerSac({ retirer: id });
+      });
     }
 
     // -----------------------------------------------------------------
@@ -611,6 +699,7 @@
       params = new URLSearchParams(window.location.search);
       setupOnglets();
       setupPave();
+      setupSac();
       setupSurvie();
       setupEnregistrementImmediat();
       setupJets();
@@ -798,7 +887,7 @@
       if (joueur.id) {
         params = new URLSearchParams({ PlayerId: joueur.id });
         window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
-        $('fiche-btn').href = `fiche_perso.html?PlayerId=${encodeURIComponent(joueur.id)}`;
+        $('fiche-btn').href = $('reglages-fiche').href = `fiche_perso.html?PlayerId=${encodeURIComponent(joueur.id)}`;
       }
       // Un champ en cours de saisie (ou pas encore confirmé par le serveur)
       // n'est pas écrasé par une mise à jour venue d'ailleurs.
