@@ -31,28 +31,28 @@ document.addEventListener('DOMContentLoaded', () => {
   const id = playerId ? encodeURIComponent(playerId) : '';
   const LIENS = {
     mj: [
-      ['index.html', 'Accueil'],
-      ['mj.html', 'MJ'],
+      ['index.html', 'Accueil', 'accueil'],
+      ['mj.html', 'MJ', 'combat'],
       ['map.html', 'Carte (MJ)'],
       ['tableau.html?role=mj', 'Tableau blanc'],
-      ['modification.html', 'Données de jeu']
+      ['modification.html', 'Données de jeu', 'sorts']
     ],
     // Joueur : choix du personnage tant qu'aucun n'est ouvert ; ensuite,
     // uniquement les menus de CE personnage.
     joueur: playerId
       ? [
-          ['index.html', 'Accueil'],
-          [`interface_jeu.html?PlayerId=${id}`, 'Jeu'],
-          [`fiche_perso.html?PlayerId=${id}`, 'Fiche'],
+          ['index.html', 'Accueil', 'accueil'],
+          [`interface_jeu.html?PlayerId=${id}`, 'Jeu', 'armes'],
+          [`fiche_perso.html?PlayerId=${id}`, 'Fiche', 'fiche'],
           [`tableau.html?role=player&PlayerId=${id}`, 'Tableau blanc']
         ]
       : [
-          ['index.html', 'Accueil'],
-          ['selecte_player.html', 'Personnages'],
-          ['create_player.html', 'Créer un personnage']
+          ['index.html', 'Accueil', 'accueil'],
+          ['selecte_player.html', 'Personnages', 'personnage'],
+          ['create_player.html', 'Créer un personnage', 'ajouter']
         ],
     ecran: [
-      ['index.html', 'Accueil'],
+      ['index.html', 'Accueil', 'accueil'],
       ['ecran.html', 'Écran']
     ]
   };
@@ -60,9 +60,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const PAGES_CARTE = ['map.html', 'tableau.html', 'ecran.html'];
   const liens = LIENS[iface]
     .filter(([href]) => avecCarte || !PAGES_CARTE.includes(href.split('?')[0]))
-    .map(([href, libelle]) => {
+    .map(([href, libelle, picto]) => {
       const actif = href.split('?')[0] === page ? ' class="actif" aria-current="page"' : '';
-      return `<a href="${href}"${actif}>${libelle}</a>`;
+      return `<a href="${href}"${actif}>${picto && window.ArcaneOutils ? window.ArcaneOutils.picto(picto, 'devant') : ''}${libelle}</a>`;
     })
     .join('');
 

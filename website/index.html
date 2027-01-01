@@ -36,7 +36,8 @@
             .rejoindre select { width: auto; margin-left: 6px; }
             .rejoindre small { display: block; margin-top: 4px; color: var(--encre-douce); }
             .lien-code-mj { margin-top: 40px; }
-            .lien-code-mj a { color: var(--encre-douce); }
+            .lien-code-mj a, .credit-pictos, .credit-pictos a { color: var(--encre-douce); }
+            .credit-pictos { margin-top: 8px; font-size: 15px; }
             @media (max-width: 700px) {
                 .page-index { padding-top: 64px; }
                 .button-container { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -52,13 +53,13 @@
         <p class="accroche">Choisissez votre interface.</p>
         <div class="button-container">
             <a class="choix-interface" id="btn_mj" href="mj.html" data-interface="mj">
-                <b>MJ</b>Combat, groupe, campement et données de jeu<span class="avec-carte">, carte et tableau blanc</span>
+                <b data-picto="combat">MJ</b>Combat, groupe, campement et données de jeu<span class="avec-carte">, carte et tableau blanc</span>
             </a>
             <a class="choix-interface" id="btn_select_player" href="selecte_player.html" data-interface="joueur">
-                <b>Joueur</b>Choisir son personnage, jouer et tenir sa fiche<span class="avec-carte">, tableau blanc</span>
+                <b data-picto="personnage">Joueur</b>Choisir son personnage, jouer et tenir sa fiche<span class="avec-carte">, tableau blanc</span>
             </a>
             <a class="choix-interface" id="btn_tele" href="tele.html" data-interface="tele">
-                <b>Télé</b>L'état du groupe en grand, pour toute la table
+                <b data-picto="tele">Télé</b>L'état du groupe en grand, pour toute la table
             </a>
             <a class="choix-interface avec-carte" id="btn_ecran" href="ecran.html" data-interface="ecran">
                 <b>Écran</b>Affichage partagé de la carte et du tableau blanc
@@ -67,7 +68,7 @@
         <section class="rejoindre" id="rejoindre" hidden>
             <div class="rejoindre-qr" id="rejoindre-qr" role="img" aria-label="QR code de l'adresse de la partie"></div>
             <div class="rejoindre-texte">
-                <h2>Rejoindre la partie</h2>
+                <h2 data-picto="groupe">Rejoindre la partie</h2>
                 <p>Scannez le code avec un téléphone connecté au même réseau (Wi-Fi), ou tapez cette adresse dans le navigateur :</p>
                 <p class="rejoindre-adresse"><a id="rejoindre-lien" href="#"></a></p>
                 <p id="rejoindre-choix-ligne" hidden>
@@ -77,6 +78,7 @@
             </div>
         </section>
         <p class="lien-code-mj"><a href="#" id="changer-code-mj">Changer le code MJ</a></p>
+        <p class="credit-pictos">Pictogrammes : <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (CC BY 3.0).</p>
         <script src="mj-code.js"></script>
         <script src="qrcode.js"></script>
         <script>

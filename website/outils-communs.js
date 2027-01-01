@@ -16,6 +16,11 @@ window.ArcaneOutils = Object.freeze({
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   },
 
+  /** V2.8 — Pictogramme (pictos.svg), décoratif : le texte à côté porte le sens. */
+  picto(nom, classe = '') {
+    return `<svg class="picto ${classe}" aria-hidden="true"><use href="pictos.svg#${nom}"/></svg>`;
+  },
+
   /**
    * V2.8 — Maximum en jeu (PV, mana) : celui de la fiche, baissé tant que le
    * groupe est en « Pression ». Même règle que stress.js, côté serveur.
@@ -82,6 +87,22 @@ window.ArcaneOutils = Object.freeze({
     else delete racine.dataset.theme;
   },
 
+  /** V2.8 — Les quatre thèmes, en boutons : celui de cet appareil, gardé dans ce navigateur. */
+  choixTheme(conteneur) {
+    const PASTILLES = { parchemin: '#f4ede0', nuit: '#17130f', divin: '#ffffff', steampunk: '#8c5a2b' };
+    let actuel = 'parchemin';
+    try { actuel = localStorage.getItem('arcanesync-theme') || 'parchemin'; } catch (_) { /* stockage indisponible */ }
+    conteneur.innerHTML = this.THEMES.map(([id, nom]) => `<button type="button" data-theme-choix="${id}" aria-pressed="${id === actuel}">
+      <span class="pastille" style="background:${PASTILLES[id]}"></span>${nom}</button>`).join('');
+    conteneur.addEventListener('click', event => {
+      const theme = event.target.closest('[data-theme-choix]')?.dataset.themeChoix;
+      if (!theme) return;
+      this.appliquerTheme(theme);
+      try { localStorage.setItem('arcanesync-theme', theme); } catch (_) { /* stockage indisponible */ }
+      conteneur.querySelectorAll('[data-theme-choix]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeChoix === theme)));
+    });
+  },
+
   /**
    * V2.7 — Menu Options dans `conteneur` : thème de cet appareil (gardé
    * dans ce navigateur) et, pour le MJ, thème de la télé (`themeTele`, V2.8)
@@ -95,7 +116,7 @@ window.ArcaneOutils = Object.freeze({
       style.id = 'style-options';
       style.textContent = `
         .options-bouton { white-space: nowrap; }
-        .options-panneau { position: fixed; z-index: 1000; width: min(310px, calc(100vw - 24px)); padding: 14px 16px 16px;
+        .options-panneau { position: fixed; z-index: 1000; width: min(310px, calc(100vw - 24px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 14px 16px 16px;
           border: 1px solid var(--bord); border-top: 3px solid var(--titre); border-radius: 0 0 8px 8px; background: var(--panneau); color: var(--encre);
           box-shadow: var(--ombre); font: 15px var(--police); text-align: left; }
         .options-panneau[hidden] { display: none; }
@@ -108,14 +129,10 @@ window.ArcaneOutils = Object.freeze({
         .options-panneau select { width: 100%; font: inherit; }`;
       document.head.appendChild(style);
     }
-    const PASTILLES = { parchemin: '#f4ede0', nuit: '#17130f', divin: '#ffffff', steampunk: '#8c5a2b' };
-    let actuel = 'parchemin';
-    try { actuel = localStorage.getItem('arcanesync-theme') || 'parchemin'; } catch (_) { /* stockage indisponible */ }
-
     const bouton = document.createElement('button');
     bouton.type = 'button';
-    bouton.className = 'options-bouton';
-    bouton.textContent = 'Options';
+    bouton.className = 'options-bouton avec-picto';
+    bouton.innerHTML = `${O.picto('options')}Options`;
     bouton.setAttribute('aria-expanded', 'false');
     const panneau = document.createElement('div');
     panneau.className = 'options-panneau';
@@ -123,8 +140,7 @@ window.ArcaneOutils = Object.freeze({
     panneau.setAttribute('role', 'dialog');
     panneau.setAttribute('aria-label', 'Options');
     panneau.innerHTML = `<strong>Thème de cet appareil</strong>
-      <div class="options-themes">${O.THEMES.map(([id, nom]) => `<button type="button" data-theme-choix="${id}" aria-pressed="${id === actuel}">
-        <span class="pastille" style="background:${PASTILLES[id]}"></span>${nom}</button>`).join('')}</div>
+      <div class="options-themes"></div>
       ${themeTele ? `<strong>Thème de la télé</strong>
         <select data-theme-tele aria-label="Thème de la télé">${O.THEMES.map(([id, nom]) => `<option value="${id}">${nom}</option>`).join('')}</select>` : ''}
       ${themeEcran ? `<strong>Thème de l'Écran</strong>
@@ -134,12 +150,7 @@ window.ArcaneOutils = Object.freeze({
     conteneur.append(bouton);
     document.body.append(panneau);
 
-    panneau.querySelectorAll('[data-theme-choix]').forEach(choix => choix.addEventListener('click', () => {
-      const theme = choix.dataset.themeChoix;
-      O.appliquerTheme(theme);
-      try { localStorage.setItem('arcanesync-theme', theme); } catch (_) { /* stockage indisponible */ }
-      panneau.querySelectorAll('[data-theme-choix]').forEach(b => b.setAttribute('aria-pressed', String(b === choix)));
-    }));
+    O.choixTheme(panneau.querySelector('.options-themes'));
     const selectTele = panneau.querySelector('[data-theme-tele]');
     if (selectTele) {
       fetch('/api/tele').then(r => r.json()).then(etat => { selectTele.value = etat.theme; }).catch(() => {});
@@ -166,7 +177,7 @@ window.ArcaneOutils = Object.freeze({
       if (panneau.hidden) return;
       // Sous le bouton, aligné à droite, sans sortir de l'écran.
       const r = bouton.getBoundingClientRect();
-      panneau.style.top = `${Math.round(r.bottom + 6)}px`;
+      panneau.style.top = `${Math.round(Math.max(8, Math.min(r.bottom + 6, innerHeight - panneau.offsetHeight - 8)))}px`;
       panneau.style.left = `${Math.round(Math.max(8, Math.min(r.right - panneau.offsetWidth, innerWidth - panneau.offsetWidth - 8)))}px`;
     });
     document.addEventListener('pointerdown', event => {
@@ -180,3 +191,7 @@ window.ArcaneOutils = Object.freeze({
 
 // V2.7 — Thème choisi sur cet appareil, appliqué dès le chargement (sans flash).
 try { window.ArcaneOutils.appliquerTheme(localStorage.getItem('arcanesync-theme')); } catch (_) { /* stockage indisponible */ }
+
+// V2.8 — Pictogrammes posés dans la page : <h2 data-picto="armes">Armes</h2>.
+document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-picto]').forEach(element =>
+  element.insertAdjacentHTML('afterbegin', window.ArcaneOutils.picto(element.dataset.picto, 'devant'))));

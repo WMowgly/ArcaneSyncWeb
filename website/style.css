@@ -38,6 +38,11 @@ b, strong { font-weight: 650; }
 small { font-size: .88em; }
 hr { border: 0; border-top: 1px solid var(--bord-clair); }
 
+/* --- Pictogrammes (pictos.svg, ArcaneOutils.picto) : la couleur et la taille du texte --- */
+.picto { flex: none; display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -.26em; fill: currentColor; pointer-events: none; }
+.picto.devant { margin-right: .45em; } label .picto { color: var(--titre); }
+.avec-picto { display: inline-flex; align-items: center; gap: .45em; }
+
 /* --- Boutons -------------------------------------------------------------- */
 button, .bouton {
   display: inline-block; min-height: 38px; padding: 6px 15px; border: 1px solid var(--bord); border-radius: 6px;

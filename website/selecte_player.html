@@ -77,21 +77,21 @@
                 <h3>${echapper(joueur.nom)}</h3>
                 <p class="identite">${echapper(joueur.classe)}, ${echapper(joueur.race)}</p>
                 <div class="stat-bar-container">
-                  <label>Points de Vie</label>
+                  <label>${ArcaneOutils.picto('pv', 'devant')}Points de Vie</label>
                   <div class="stat-bar">
                     <div class="stat-bar-fill hp-bar" style="width: ${hpPercentage}%"></div>
                     <div class="stat-bar-text">${echapper(joueur.hp?.current || 0)} / ${echapper(joueur.hp?.max || 0)}</div>
                   </div>
                 </div>
                 <div class="stat-bar-container">
-                  <label>Points de Mana</label>
+                  <label>${ArcaneOutils.picto('mana', 'devant')}Points de Mana</label>
                   <div class="stat-bar">
                     <div class="stat-bar-fill mana-bar" style="width: ${manaPercentage}%"></div>
                     <div class="stat-bar-text">${echapper(joueur.mana?.current || 0)} / ${echapper(joueur.mana?.max || 0)}</div>
                   </div>
                 </div>
-                <p class="intox">Intox : ${echapper(joueur.intox ?? 0)} / ${Number(joueur?.stats?.constitution) > 0 ? echapper(joueur.stats.constitution) : '—'}</p>
-                <span class="jouer">Jouer</span>
+                <p class="intox">${ArcaneOutils.picto('intox', 'devant')}Intox : ${echapper(joueur.intox ?? 0)} / ${Number(joueur?.stats?.constitution) > 0 ? echapper(joueur.stats.constitution) : '—'}</p>
+                <span class="jouer">${ArcaneOutils.picto('armes', 'devant')}Jouer</span>
               </a>
               ${appareilMj ? `<details class="menu-carte">
                 <summary title="Plus d'actions (MJ)" aria-label="Plus d'actions (MJ)">⋯</summary>
