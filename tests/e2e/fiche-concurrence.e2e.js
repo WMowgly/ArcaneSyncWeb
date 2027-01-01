@@ -56,6 +56,11 @@ module.exports = {
       'fiche rechargée : l\'objet du MJ est affiché');
     await page.evaluer(versBio);
     await page.taper('#bio', ' — seconde saisie');
+    // Armure : la durabilité de base dans une seule case par état, à changer à la main.
+    await page.evaluer(`(() => { const t = document.getElementById('eq_armure'); t.value = [...t.options].find(o => /moyenne/i.test(o.textContent)).value; t.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    const cases = "[...document.querySelectorAll('#armure-paliers input')].map(c => c.value).join()";
+    verifier(await page.evaluer(cases) === '4,4,4' && !/\+ bonus/i.test(await page.evaluer("document.getElementById('armure-paliers').textContent")), 'fiche, armure : durabilité de base, sans bonus');
+    await page.evaluer("(() => { const c = document.querySelector('#armure-paliers input'); c.value = 3; c.dispatchEvent(new Event('change', { bubbles: true })); })()");
     const dialoguesAvantSucces = page.dialogues.length;
     await page.naviguerPar("document.getElementById('save-data-btn').click()",
       "document.getElementById('player_name').value !== ''");
@@ -63,6 +68,7 @@ module.exports = {
       'fiche à jour : enregistrement accepté');
     verifier(String(fiche().bio || '').includes('seconde saisie') && fiche().inventaire.some(o => o.nom === objet),
       'fiche à jour : la saisie est enregistrée, l\'objet du MJ conservé');
+    verifier(await page.attendre(`document.querySelectorAll('#armure-paliers input').length === 3 && ${cases} === '3,4,4'`, 20) && fiche().armure.durabilite.max === 11, 'fiche, armure : la durabilité changée par le joueur est enregistrée');
     verifier(await page.evaluer(quitter) === false, 'fiche : après enregistrement, quitter ne demande plus confirmation');
   }
 };

@@ -5,7 +5,7 @@
 //
 // Une armure a trois paliers (parfait état, moyennement puis gravement
 // endommagée), chacun avec sa durabilité : 4 points pour une armure moyenne, 7
-// pour une lourde, plus un bonus propre au palier (`armure.paliers`, par
+// pour une lourde, plus ou moins un écart propre au palier (`armure.paliers`, par
 // exemple [2, 0, 0] avec la forge du camp). Le premier dommage arrive donc tout
 // seul au 4e coup (moyenne) ou au 7e (lourde). Ensuite les coups ne comptent
 // plus : le MJ règle le palier à la main. Une armure légère ne s'use pas.
@@ -27,18 +27,18 @@
   const ESQUIVE = { legere: 10, moyenne: 0, lourde: -10, aucune: 0 };
   const nombre = valeur => Math.max(0, Number(valeur) || 0);
   const somme = liste => liste.reduce((total, n) => total + n, 0);
-  /** Bonus de durabilité des trois paliers. */
-  const bonusPaliers = armure => [0, 1, 2].map(i => Math.min(99, Math.floor(nombre(armure?.paliers?.[i]))));
+  /** Écart de chaque palier avec la durabilité de base, en plus ou en moins (nombre écrit sur la fiche). */
+  const bonusPaliers = armure => [0, 1, 2].map(i => Math.max(-99, Math.min(99, Math.trunc(Number(armure?.paliers?.[i]) || 0))));
   /** Durabilité totale : celle de la fiche, sinon celle du livre plus les bonus. */
   function total(armure, cat) {
     const inscrit = nombre(armure?.durabilite?.max);
     return inscrit || (DURABILITE[cat] ? DURABILITE[cat] + somme(bonusPaliers(armure)) : 0);
   }
-  /** Taille de chaque palier : un tiers de la base, plus son bonus. */
+  /** Taille de chaque palier : un tiers de la base, plus son écart. */
   function tailles(max, bonus) {
     const base = Math.max(0, max - somme(bonus));
     const deux = Math.ceil(base * 2 / 3), un = Math.ceil(base / 3);
-    return [base - deux, deux - un, un].map((n, i) => n + bonus[i]);
+    return [base - deux, deux - un, un].map((n, i) => Math.max(0, n + bonus[i]));
   }
 
   /** 'legere', 'moyenne', 'lourde', 'autre' (type libre) ou 'aucune'. */

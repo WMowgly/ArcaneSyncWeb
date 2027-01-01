@@ -38,6 +38,8 @@ function verifier(condition, message) {
   verifier(tailles(forgee) === '9/9 7/7 8/8' && forgee.durabilite.max === 24, 'Un bonus par palier (la forge : +2 sur le premier).');
   const entamee = { ...abimee, ...armures.avecBonus(abimee, [3, 2, 0]) };
   verifier(tailles(entamee) === '0/7 6/6 4/4' && tailles({ ...entamee, ...armures.avecBonus(entamee, [0, 0, 0]) }) === '0/4 4/4 4/4', 'Le bonus suit le palier en cours, et se retire.');
+  const fragile = { ...lourde, ...armures.avecBonus(lourde, [-4, 0, 0]) };
+  verifier(tailles(fragile) === '3/3 7/7 7/7' && fragile.durabilite.max === 17, 'La fiche peut aussi descendre sous la durabilité de base.');
   verifier(tailles({ ...moyenne, durabilite: armures.appliquer(moyenne, { points: 6 }) }) === '0/4 2/4 4/4' && armures.appliquer(moyenne, { points: 99 }) === null, 'Le MJ règle le nombre du palier.');
 }
 console.log('PASS: armures — coups comptés jusqu\'au premier dommage, puis stades à la main');
