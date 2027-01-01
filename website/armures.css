@@ -1,9 +1,13 @@
 /* armures.css — V2.8 : dessin et stade d'une armure (armures.js). */
 .armure-dessin { flex: none; display: block; height: 100%; width: auto; }
 .armure-corps { fill: var(--piste); }
-.armure-piece { fill: color-mix(in srgb, var(--encre) 55%, var(--panneau)); stroke: var(--parchemin); stroke-width: 1.5; }
-.armure-tombee { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 4 4; }
-.armure-fissures { fill: none; stroke: var(--parchemin); }
+.armure-ensemble { fill: color-mix(in srgb, currentColor 72%, var(--panneau)); }
+.armure-lignes { fill: none; stroke: var(--parchemin); stroke-width: 1.5; opacity: .6; }
+.armure-fissures { fill: none; stroke: var(--parchemin); stroke-width: 3.2; stroke-linejoin: bevel; }
+/* Grave : le corps se voit au travers. */
+.armure-breches { fill: var(--parchemin); }
+/* Intacte : l'acier, sans couleur d'alerte. */
+.ton-bon > .armure-ensemble { fill: color-mix(in srgb, var(--encre) 58%, var(--panneau)); }
 .ton-bon { color: var(--reussite); }
 .ton-moyen { color: var(--moyen); }
 .ton-grave { color: var(--danger); }

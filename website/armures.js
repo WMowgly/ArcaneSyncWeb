@@ -85,26 +85,26 @@
     return Math.max(0, Math.floor(nombre(dexterite) / 2) + (ESQUIVE[categorie(armure)] || 0) - malus);
   }
 
-  // --- Dessin : pièces posées autour d'une silhouette ; jamais de casque. Le
-  // chiffre est le stade auquel la pièce tombe (9 : elle tient jusqu'au bout).
-  const PIECES = [
-    ['M38 44 Q60 52 82 44 L86 74 Q82 96 78 100 L42 100 Q38 96 34 74 Z', 3], ['M36 42 Q20 42 16 62 Q26 68 35 62 Z', 2],
-    ['M84 42 Q100 42 104 62 Q94 68 85 62 Z', 3], ['M15 72 L28 74 L26 98 L14 96 Z', 3], ['M105 72 L92 74 L94 98 L106 96 Z', 1],
-    ['M13 100 L26 102 L24 118 L12 116 Z', 2], ['M107 100 L94 102 L96 118 L108 116 Z', 2], ['M42 104 L78 104 L81 116 L39 116 Z', 3],
-    ['M40 144 L56 144 L55 162 L42 162 Z', 2], ['M80 144 L64 144 L65 162 L78 162 Z', 3], ['M42 172 L55 172 L55 200 L34 200 Z', 3],
-    ['M78 172 L65 172 L65 200 L86 200 Z', 3]
+  // --- Dessin : un ensemble d'un seul tenant par état (intact, moyennement puis
+  // gravement endommagé) ; détruite : plus que la silhouette. Jamais de casque.
+  const CORPS = 'M36 42 L84 42 Q100 44 104 64 L108 118 L94 118 L86 74 L80 112 L82 200 L64 200 L60 126 L56 200 L38 200 L40 112 L34 74 L26 118 L12 118 L16 64 Q20 44 36 42 Z';
+  const ENSEMBLE = 'M46 42 L38 39 L24 40 L13 48 L8 60 L9 70 L23 73 L21 88 L9 91 L8 112 L23 115 L28 94 L34 78 L40 98 L31 124 L38 130 L40 148 L34 153 L36 164 L41 168 L38 190 L30 200 L56 200 L56 166 L59 134 L61 134 L64 166 L64 200 L90 200 L82 190 L79 168 L84 164 L86 153 L80 148 L82 130 L89 124 L80 98 L86 78 L92 94 L97 115 L112 112 L111 91 L99 88 L97 73 L111 70 L112 60 L107 48 L96 40 L82 39 L74 42 Q60 54 46 42 Z';
+  const LIGNES = 'M39 102 Q60 110 81 102 M36 108 Q60 117 84 108 M60 53 L60 103 M35 78 Q32 62 41 48 M85 78 Q88 62 79 48';
+  const DOMMAGES = [
+    null,
+    { fissures: 'M47 58 L55 68 L48 80 L54 92 M100 50 L94 60 L101 68 M15 94 L21 102 L16 110 M44 118 L51 130 L46 142 M78 170 L71 180 L77 192' },
+    { fissures: 'M44 56 L50 64 M70 58 L64 70 L74 82 M19 46 L26 56 L18 64 M100 92 L106 102 L99 110 M71 116 L78 128 L72 140 M43 170 L51 180 L46 194 M46 112 L50 122',
+      breches: 'M50 62 L60 68 L56 78 L64 84 L53 94 L44 84 L48 76 Z M92 46 L103 50 L100 58 L107 64 L95 68 L90 58 Z M11 94 L20 98 L17 110 L10 106 Z M40 120 L53 124 L48 134 L53 144 L43 146 Z M67 168 L79 172 L74 182 L80 192 L68 194 Z' }
   ];
-  const FISSURES = ['M58 50 L64 64 L55 74 L62 92', 'M94 46 L90 54 L97 62', 'M70 148 L74 158', 'M44 62 L52 70 L46 82', 'M70 176 L72 190', 'M20 76 L22 90'];
 
   /** SVG de l'armure (couleurs : armures.css). */
   function dessin(armure) {
-    const { stade, nom, categorie: cat, ton } = etat(armure);
-    const pieces = cat === 'aucune' ? '' : PIECES.map(([trace, tombe]) =>
-      `<path class="${stade >= tombe ? 'armure-tombee' : 'armure-piece'}" d="${trace}"/>`).join('');
-    const fissures = stade === 1 || stade === 2
-      ? `<g class="armure-fissures" stroke-width="${stade + 1.5}">${FISSURES.slice(0, stade * 3).map(trace => `<path d="${trace}"/>`).join('')}</g>` : '';
+    const { stade, nom, ton } = etat(armure);
+    const dommages = DOMMAGES[stade];
     return `<svg class="armure-dessin ton-${ton}" role="img" aria-label="Armure : ${nom.toLowerCase()}" viewBox="2 0 116 204">
-      <g class="armure-corps"><circle cx="60" cy="20" r="14"/><path d="M36 42 L84 42 Q100 44 104 64 L108 118 L94 118 L86 74 L80 112 L82 200 L64 200 L60 126 L56 200 L38 200 L40 112 L34 74 L26 118 L12 118 L16 64 Q20 44 36 42 Z"/></g>${pieces}${fissures}</svg>`;
+      <g class="armure-corps"><circle cx="60" cy="20" r="14"/><path d="${CORPS}"/></g>${stade < DOMMAGES.length
+    ? `<path class="armure-ensemble" d="${ENSEMBLE}"/><path class="armure-lignes" d="${LIGNES}"/>` : ''}${dommages
+    ? `<path class="armure-fissures" d="${dommages.fissures}"/>${dommages.breches ? `<path class="armure-breches" d="${dommages.breches}"/>` : ''}` : ''}</svg>`;
   }
 
   return Object.freeze({ STADES, categorie, etat, appliquer, protection, libelle, esquive, dessin });
