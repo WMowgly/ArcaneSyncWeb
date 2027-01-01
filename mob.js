@@ -172,6 +172,9 @@ function normaliserMob(input = {}, options = {}) {
     rencontre: normaliserLienRencontre(input.rencontre),
     // V2.8 : en réserve, pas comptée sur la télé. Indépendant de l'initiative.
     cache: input.cache === true,
+    // V2.8 : personnage non joueur, montré avec le groupe et non avec les
+    // adversaires. En réserve, il n'apparaît pas dans le combat.
+    pnj: input.pnj === true,
     createdAt: input.createdAt || now,
     updatedAt: now
   };

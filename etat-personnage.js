@@ -22,6 +22,8 @@
 // Module PUR : aucune lecture ni écriture de fichier.
 // ---------------------------------------------------------------------------
 
+const { bonusPaliers } = require('./website/armures');
+
 /** Nombre fini, ou `defaut` si la valeur n'en est pas un. */
 function nombre(valeur, defaut = 0) {
   if (valeur === null || valeur === undefined || valeur === '') return defaut;
@@ -97,6 +99,8 @@ function normaliserValeursPersonnage(personnage) {
   if (resultat.mana && typeof resultat.mana === 'object') resultat.mana = bornerRessource(resultat.mana);
   if (resultat.armure && typeof resultat.armure === 'object') {
     resultat.armure = { ...resultat.armure };
+    // V2.8 : bonus de durabilité des trois paliers de l'armure (website/armures.js).
+    if (resultat.armure.paliers !== undefined) resultat.armure.paliers = bonusPaliers(resultat.armure);
     ['durabilite', 'protection'].forEach(cle => {
       if (resultat.armure[cle] && typeof resultat.armure[cle] === 'object') {
         resultat.armure[cle] = bornerRessource(resultat.armure[cle]);

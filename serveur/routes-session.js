@@ -152,6 +152,46 @@ app.put('/api/session/player/:id/personal-notes',(req,res)=>{
   res.json({message:'Notes personnelles sauvegardées.',playerId:req.params.id,content:result.content});
 });
 
+// V2.8 — Ce que le joueur complète lui-même en jeu, sans passer par la fiche :
+// un élément du sac (texte libre) et la description d'un sort, d'une arme ou
+// d'une attaque. Une petite modification à la fois : deux appareils ouverts
+// sur le même personnage ne s'écrasent pas.
+function completerFiche(req,res,preparer) {
+  const joueur=getJoueurById(req.params.id);
+  if(!joueur) return res.status(404).json({message:'Joueur non trouvé.'});
+  if(!accessAllowed(req,joueur.id)) return res.status(403).json({message:'Seul le joueur concerné (ou le MJ) peut modifier son personnage.'});
+  const changement=preparer(joueur);
+  if(!changement) return res.status(400).json({message:'Rien à enregistrer.'});
+  if(!sauvegardeData({id:joueur.id},changement)||!synchroniserSessionDepuisPersonnage(getJoueurById(joueur.id))) {
+    return res.status(500).json({message:'Impossible d\'enregistrer le personnage.'});
+  }
+  const publique=sansDonneesPrivees(getSessionPlayerById(joueur.id));
+  io.emit('sessionPlayerUpdate',{type:'update',player:joueur.nom,playerId:joueur.id,session:publique,source:'joueur'});
+  io.emit('sessionUpdated',{type:'playerUpdate',playerId:joueur.id});
+  res.json({session:publique});
+}
+
+app.put('/api/session/player/:id/sac',(req,res)=>completerFiche(req,res,joueur=>{
+  const nom=String(req.body?.ajouter??'').trim().slice(0,300);
+  const inventaire=joueur.inventaire||[];
+  if(nom) return {inventaire:[...inventaire,{nom,type:'Objet',quantite:1,equipe:false}]};
+  const reste=inventaire.filter(objet=>objet.id!==req.body?.retirer);
+  return reste.length<inventaire.length?{inventaire:reste}:null;
+}));
+
+app.put('/api/session/player/:id/description',(req,res)=>completerFiche(req,res,joueur=>{
+  const cle=String(req.body?.nom??'').trim().toLowerCase().slice(0,120);
+  if(!cle||typeof req.body?.texte!=='string') return null;
+  const texte=req.body.texte.trim().slice(0,1500);
+  // Une arme porte elle-même sa description (modifiable aussi sur la fiche).
+  const estArme=arme=>String(arme?.type??'').trim().toLowerCase()===cle;
+  if(req.body.genre==='arme') {
+    return (joueur.armes||[]).some(estArme)?{armes:joueur.armes.map(arme=>estArme(arme)?{...arme,description:texte}:arme)}:null;
+  }
+  const {[cle]:_ancienne,...descriptions}=joueur.descriptions||{};
+  return {descriptions:texte?{...descriptions,[cle]:texte}:descriptions};
+}));
+
 // 2) Notes publiques du MJ.
 // (Les messages privés joueur <-> MJ ont été retirés : les anciens
 // privateMessages restent dans les fichiers mais ne sont plus lus.)

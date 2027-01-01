@@ -29,7 +29,7 @@ function pourTele(joueur) {
 app.get('/api/tele', (req, res) => {
   const absents = session.getAbsents();
   const presents = getJoueurs().filter(joueur => !absents.includes(joueur.id));
-  const combat = Object.values(session.getSessionMobs()).some(mob => mob.statut !== 'mort' && !mob.cache);
+  const combat = Object.values(session.getSessionMobs()).some(mob => mob.statut !== 'mort' && !mob.cache && !mob.pnj);
   const notes = [...session.getPublicNotes()].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
   res.json({
     ...session.getTele(),
@@ -86,14 +86,15 @@ app.put('/api/presents/:id', (req, res) => {
 });
 
 // ------------------------------------------------------------------
-// Armure d'un personnage : coup reçu, stade suivant, stade précédent.
+// Armure d'un personnage : coup reçu, stade suivant, stade précédent, ou
+// { points } : durabilité totale qui reste (armures.js).
 // ------------------------------------------------------------------
 app.post('/api/session/player/:id/armure', (req, res) => {
   if (refuserSiPasMj(req, res)) return;
   const joueur = getJoueurById(req.params.id);
   if (!joueur) return res.status(404).json({ message: 'Personnage introuvable.' });
   const etat = session.ensureSessionPlayer(joueur);
-  const durabilite = armures.appliquer(etat.armure, req.body?.action);
+  const durabilite = armures.appliquer(etat.armure, req.body?.points !== undefined ? { points: req.body.points } : req.body?.action);
   if (!durabilite) return res.status(409).json({ message: 'Cette armure ne peut pas changer de stade ainsi.' });
 
   // Durabilité jamais remplie sur la fiche : celle du livre pour ce poids d'armure.

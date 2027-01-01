@@ -487,6 +487,8 @@ function extraireEtatSessionDepuisPersonnage(joueur) {
     armure: {
       type: joueur.armure?.type || '',
       resistance: joueur.armure?.resistance || '',
+      // V2.8 : bonus de durabilité de chaque palier (armures.js), absent sans bonus.
+      ...(joueur.armure?.paliers ? { paliers: joueur.armure.paliers } : {}),
       durabilite: {
         max: joueur.armure?.durabilite?.max ?? 0,
         current: joueur.armure?.durabilite?.current ?? 0
@@ -1394,7 +1396,7 @@ function terminerCombat() {
   const mobs = {};
   let mortes = 0;
   Object.entries(session.mobs || {}).forEach(([id, mob]) => {
-    if (mob.statut === 'mort') mortes += 1;
+    if (mob.statut === 'mort' && !mob.pnj) mortes += 1;   // un PNJ à terre reste dans le groupe
     else mobs[id] = { ...mob, cache: true };
   });
   const journal = ajouterAuJournal(session.journal, [{ type: 'combat', texte: 'Combat terminé' }]);

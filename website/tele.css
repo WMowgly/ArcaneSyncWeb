@@ -70,7 +70,7 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 .serre .tele-armure { gap: 1.2rem; }
 .serre .tele-armure .armure-dessin { height: 13.6rem; }
 .serre .tele-armure .stade { font-size: 2.8rem; line-height: 3.2rem; }
-.serre .tele-stats { grid-template-columns: minmax(0, 10fr) minmax(0, 13fr); column-gap: 1.8rem; }
+.serre .tele-stats { grid-template-columns: minmax(0, 10fr) minmax(0, 12fr); column-gap: 1.4rem; font-size: 2.45rem; } .serre .tele-stats div { padding: .65rem 0; }
 .tele-note { min-width: 0; overflow: hidden; font-size: 3.4rem; line-height: 1.45; white-space: pre-line; overflow-wrap: break-word; }
 .tele-note h2 { margin-bottom: 2rem; color: var(--titre); font-size: 3.8rem; white-space: normal; }
 .tele-vide { font-size: 3.6rem; }
@@ -107,3 +107,8 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 .tele-coupure { position: fixed; right: 3rem; bottom: 2.4rem; z-index: 5; padding: 1rem 2.4rem; background: var(--danger-fond); color: var(--danger); font-weight: 600; font-size: 2.8rem; }
 .tele-retour { position: fixed; left: 2rem; bottom: 2rem; z-index: 6; padding: 8px 16px; border: 1px solid var(--bord); border-radius: 6px; background: var(--panneau); color: var(--encre); font-size: 18px; text-decoration: none; opacity: 0; transition: opacity .2s; }
 .souris .tele-retour, .tele-retour:focus { opacity: 1; }
+
+/* Pictogrammes (pictos.svg), comme dans style.css. */
+.picto { flex: none; display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.2em; fill: currentColor; }
+.picto.devant { margin-right: .4em; }
+.tele-stats .picto { color: var(--titre); }

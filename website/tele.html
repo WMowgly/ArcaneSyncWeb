@@ -18,7 +18,7 @@
   <!-- Affichage seul : la vue (joueurs, campement, rideau) est choisie par le MJ. -->
   <main class="tele" id="tele">
     <header class="tele-tete">
-      <div class="tele-vues"><span id="vue-joueurs">Joueurs</span><span id="vue-campement">Campement</span></div>
+      <div class="tele-vues"><span id="vue-joueurs" data-picto="groupe">Joueurs</span><span id="vue-campement" data-picto="camp">Campement</span></div>
       <div class="tele-stress" id="tele-stress"></div>
     </header>
     <div id="tele-corps"></div>
@@ -28,7 +28,7 @@
   <a class="tele-retour" href="index.html">Accueil</a>
 
   <script>
-    const e = ArcaneOutils.echapper;
+    const e = ArcaneOutils.echapper, picto = ArcaneOutils.picto;
     const $ = id => document.getElementById(id);
     const STATS = [['force', 'Force'], ['dexterite', 'Dextérité'], ['magie', 'Magie'], ['constitution', 'Constitution'],
       ['charisme', 'Charisme'], ['perception', 'Perception'], ['chance', 'Chance'], ['intelligence', 'Intelligence']];
@@ -49,7 +49,7 @@
       const points = joueur.armure?.protection;
       const ligne = protection ? `Protège de <b>${e(protection)}</b>`
         : nombre(points?.max) && etat.stade < 3 ? `Protection <b>${nombre(points.current)}</b> sur ${nombre(points.max)}` : '';
-      const detail = etat.stade === 0 && etat.usure ? `${etat.coups} coup${etat.coups > 1 ? 's' : ''} sur ${etat.seuil}` : etat.effet;
+      const detail = etat.usure && etat.stade < 3 ? `Durabilité ${etat.reste}/${etat.taille}` : etat.effet;
       return `<div class="tele-armure">${A.dessin(joueur.armure)}<div>
         <p><span class="doux">Armure</span> <b>${e(A.libelle(joueur.armure))}</b></p>
         <p class="stade ton-${etat.ton}">${e(etat.nom)}</p>${ligne ? `<p>${ligne}</p>` : ''}<p class="doux">${e(detail)}</p></div></div>`;
@@ -60,19 +60,19 @@
       const mana = nombre(joueur.mana?.current), manaMax = nombre(joueur.mana?.max);
       const [classe, sante] = etatDeSante(pv, pvMax);
       const bonus = nombre(joueur.bonus_vie);
-      const lignes = [['Intoxication', `${nombre(joueur.intox)} / ${nombre(joueur.stats?.constitution)}`],
-        ...STATS.map(([cle, nom]) => [nom, Math.max(0, nombre(joueur.stats?.[cle]) - malus)])];
+      const lignes = [['intox', 'Intoxication', `${nombre(joueur.intox)} / ${nombre(joueur.stats?.constitution)}`],
+        ...STATS.map(([cle, nom]) => [cle, nom, Math.max(0, nombre(joueur.stats?.[cle]) - malus)])];
       return `<section class="tele-joueur ${classe}" data-id="${e(joueur.id)}">
         <div class="tele-nom"><h2>${e(joueur.nom)}</h2><p class="doux">${e(joueur.classe)}${joueur.niveau ? `, niveau ${e(joueur.niveau)}` : ''}</p></div>
         <div class="tele-vie">
           ${ArcaneOutils.jauge({ actuel: pv, max: pvMax, bonus, classe: 'hp verticale' })}
           ${ArcaneOutils.jauge({ actuel: mana, max: manaMax, classe: 'mana verticale' })}
           <div class="tele-chiffres"><div><p class="tele-etat">${sante || '&nbsp;'}</p>
-              <p class="tele-pv"><b>${pv}</b>${bonus ? `<span class="vie-bonus"> +${bonus}</span>` : ''}<span>/${pvMax} PV</span></p></div>
-            <p class="tele-mana"><b>${mana}</b><span>/${manaMax} mana</span></p></div>
+              <p class="tele-pv">${picto('pv')} <b>${pv}</b>${bonus ? `<span class="vie-bonus"> +${bonus}</span>` : ''}<span>/${pvMax} PV</span></p></div>
+            <p class="tele-mana">${picto('mana')} <b>${mana}</b><span>/${manaMax} mana</span></p></div>
         </div>
         ${armure(joueur)}
-        <dl class="tele-stats">${lignes.map(([nom, valeur]) => `<div><dt>${nom}</dt><dd>${valeur}</dd></div>`).join('')}</dl>
+        <dl class="tele-stats">${lignes.map(([cle, nom, valeur]) => `<div><dt>${picto(cle)} ${nom}</dt><dd>${valeur}</dd></div>`).join('')}</dl>
       </section>`;
     }
 

@@ -139,7 +139,7 @@ app.put('/api/mobs/:id', (req, res) => {
 app.post('/api/mobs/retirer-mortes', (req, res) => {
   if (refuserSiPasMj(req, res)) return;
   try {
-    const mortes = Object.values(getSessionMobs()).filter(mob => mob.statut === 'mort').map(mob => mob.id);
+    const mortes = Object.values(getSessionMobs()).filter(mob => mob.statut === 'mort' && !mob.pnj).map(mob => mob.id);
     if (!mortes.length) return res.json({ message: 'Aucune créature morte dans la partie.', nombre: 0 });
     const resultat = supprimerMobsSession(mortes);
     if (!resultat.success) return res.status(500).json({ message: 'Impossible de retirer les créatures mortes.' });

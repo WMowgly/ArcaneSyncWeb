@@ -19,7 +19,7 @@ function verifier(condition, message) {
   const moyenne = { type: 'Armure moyenne', resistance: '1d4 + 1', durabilite: { max: 12, current: 12 } };
   const lourde = { type: 'Armure lourde', durabilite: { max: 21, current: 21 } };
   const coups = n => Array(n).fill('coup');
-  verifier(armures.etat(user(moyenne, coups(3))).stade === 0 && armures.etat(user(moyenne, coups(3))).coups === 3, 'Moyenne : 3 coups, encore en parfait état.');
+  verifier(armures.etat(user(moyenne, coups(3))).stade === 0 && armures.etat(user(moyenne, coups(3))).reste === 1, 'Moyenne : 3 coups, encore en parfait état, 1 point sur 4.');
   verifier(armures.etat(user(moyenne, coups(4))).stade === 1, 'Moyenne : premier dommage au 4e coup.');
   verifier(armures.etat(user(lourde, coups(6))).stade === 0 && armures.etat(user(lourde, coups(7))).stade === 1, 'Lourde : premier dommage au 7e coup.');
   const abimee = user(moyenne, coups(4));
@@ -32,6 +32,13 @@ function verifier(condition, message) {
   verifier(armures.protection(moyenne) === '1d4 + 1' && armures.protection(abimee) === '1d4', 'Endommagée, elle perd son bonus fixe.');
   verifier(armures.esquive(50, moyenne) === 25 && armures.esquive(50, lourde, 10) === 5, 'Esquive : moitié de la Dextérité, poids et stress.');
   verifier(armures.etat({}).categorie === 'aucune', 'Sans armure.');
+  const tailles = a => armures.etat(a).paliers.map(p => `${p.reste}/${p.taille}`).join(' ');
+  verifier(tailles(moyenne) === '4/4 4/4 4/4' && tailles(lourde) === '7/7 7/7 7/7', 'Une durabilité par palier, selon le poids.');
+  const forgee = { ...lourde, ...armures.avecBonus(lourde, [2, 0, 1]) };
+  verifier(tailles(forgee) === '9/9 7/7 8/8' && forgee.durabilite.max === 24, 'Un bonus par palier (la forge : +2 sur le premier).');
+  const entamee = { ...abimee, ...armures.avecBonus(abimee, [3, 2, 0]) };
+  verifier(tailles(entamee) === '0/7 6/6 4/4' && tailles({ ...entamee, ...armures.avecBonus(entamee, [0, 0, 0]) }) === '0/4 4/4 4/4', 'Le bonus suit le palier en cours, et se retire.');
+  verifier(tailles({ ...moyenne, durabilite: armures.appliquer(moyenne, { points: 6 }) }) === '0/4 2/4 4/4' && armures.appliquer(moyenne, { points: 99 }) === null, 'Le MJ règle le nombre du palier.');
 }
 console.log('PASS: armures — coups comptés jusqu\'au premier dommage, puis stades à la main');
 
