@@ -34,7 +34,7 @@ module.exports = {
     const sac = () => session(joueur.id).inventaire.map(o => o.nom);
     await page.evaluer("document.getElementById('sac-texte').value = 'Une fiole bleue'; document.getElementById('sac-ajout').requestSubmit()");
     verifier(await page.attendre("document.getElementById('equipement-panel').textContent.includes('Une fiole bleue')", 20) && sac().includes('Une fiole bleue'), 'sac : élément ajouté en texte libre');
-    verifier(await page.evaluer("!document.querySelector('.objet .picto:not([data-retirer-objet] .picto), .sort .picto, .stat-chip .picto')"), 'logos : aucun sur chaque objet, sort ou caractéristique');
+    verifier(await page.evaluer("!document.querySelector('.objet .picto:not([data-retirer-objet] .picto), .sort .picto')"), 'logos : aucun sur chaque objet ou sort');
     await page.evaluer("[...document.querySelectorAll('.objet')].find(o => o.textContent.includes('Une fiole bleue')).querySelector('[data-modifier-objet]').click(); document.getElementById('objet-nom').value = 'Une fiole rouge'; document.getElementById('objet-quantite').value = 2; document.getElementById('objet-form').requestSubmit()");
     verifier(await page.attendre("document.getElementById('equipement-panel').textContent.includes('Une fiole rouge')", 20) && !(await texte()).includes('fiole bleue')
       && session(PLAYER).inventaire.find(o => o.nom === 'Une fiole rouge')?.quantite === 2 && !(await page.evaluer("document.getElementById('feuille-objet').open")), 'sac : élément modifié (nom et quantité)');

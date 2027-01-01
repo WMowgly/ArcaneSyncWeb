@@ -27,6 +27,8 @@
      toute la largeur. */
   .page-fiche .section .grid > .field:has(#player_name) { grid-column: 1 / -1; }
 
+  .page-fiche .section .grid { align-items: end; }
+
   /* Sorts et attaques (fiche, création) : le nom sur toute la largeur, puis
      dégâts, niveau et suppression. */
   .sort-entetes { display: none; }
@@ -46,14 +48,35 @@
   .competences-table td:nth-child(2) { grid-column: 1 / -1; order: 3; }
   .competences-table td:first-child, .competences-table .comp_name { font-weight: 650; }
 
-  /* Inventaire : le tableau garde sa forme et défile de côté. */
-  #inventory-editor::before { content: 'Faites glisser le tableau pour voir toutes les colonnes.'; display: block; margin-bottom: 6px; color: var(--encre-douce); font-size: 15px; }
+  /* Armes : le nom et les dégâts, puis la description sur toute la largeur. */
+  .weapons-table, .weapons-table tbody { display: block; margin-top: 0; }
+  .weapons-table thead { display: none; }
+  .weapons-table tr { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--bord-clair); }
+  .weapons-table tr > td:nth-child(n) { width: auto; padding: 0; }
+  .weapons-table td:nth-child(3) { grid-column: 1 / -1; }
 
   .game-button, .add-btn { min-height: 46px; }
   .add-btn { width: 100%; }
 
-  /* Fiche et création : « Sauvegarder » flotte en bas à droite, à portée de
-     pouce, sans remonter la page. */
+  /* Fiche et création : « Sauvegarder » dans une barre en bas, à portée de
+     pouce, sans cacher un champ à moitié. */
   .page-fiche { padding-bottom: 90px; }
-  #save-data-btn, #save_player_creation { position: fixed; right: 12px; bottom: 12px; z-index: 20; padding: 9px 24px; box-shadow: var(--ombre); }
+  .page-fiche::after { content: ''; position: fixed; inset: auto 0 0; z-index: 19; height: calc(66px + env(safe-area-inset-bottom)); border-top: 1px solid var(--bord); background: var(--parchemin); }
+  #save-data-btn, #save_player_creation { position: fixed; right: 12px; bottom: calc(9px + env(safe-area-inset-bottom)); left: 12px; z-index: 20; min-height: 48px; }
+}
+
+/* Inventaire de la fiche : jusqu'à la tablette, une carte par objet au lieu d'un
+   tableau plus large que l'écran. */
+@media (max-width: 900px) {
+  #inventory-table { min-width: 0; border: 0; background: none; }
+  #inventory-table, #inventory-table tbody { display: block; }
+  #inventory-table thead { display: none; }
+  #inventory-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin-bottom: 12px; padding: 12px; border: 1px solid var(--bord-clair); background: var(--panneau); }
+  #inventory-table td { display: block; padding: 0; border: 0; }
+  #inventory-table td[data-nom]::before { content: attr(data-nom); display: block; margin-bottom: 2px; color: var(--encre-douce); font-size: 15px; font-weight: 600; }
+  #inventory-table td:is([data-nom="Nom"], [data-nom="Description"], .inventory-empty) { grid-column: 1 / -1; }
+  #inventory-table td.inventory-equipped { text-align: left !important; }
+  #inventory-table .inventory-equipped-check { width: 28px; height: 28px; margin-top: 7px; }
+  .filtre-type-ligne select, .description-btn { min-height: 42px; }
+  .description-btn { min-width: 42px; }
 }

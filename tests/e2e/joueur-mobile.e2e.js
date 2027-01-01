@@ -21,11 +21,11 @@ module.exports = {
 
     // Pavé : le nombre, puis perdre ou gagner.
     const pave = async (touches, fin) => {
-      await page.cliquer('[data-ressource="hp"]');
+      await page.cliquer('.ressource[data-ressource="hp"]');
       for (const t of touches) await page.cliquer(`#clavier [data-touche="${t}"]`);
       if (fin) await page.cliquer(`#clavier [data-sens="${fin}"]`);
     };
-    await page.cliquer('[data-ressource="hp"]');
+    await page.cliquer('.ressource[data-ressource="hp"]');
     const hauteurTouche = await page.evaluer(`document.querySelector('#clavier [data-touche="1"]').getBoundingClientRect().height`);
     verifier(hauteurTouche >= 44, `téléphone : touches assez grandes pour le doigt (${Math.round(hauteurTouche)} px)`);
     await page.capture('joueur-mobile-pave.png');
@@ -156,6 +156,33 @@ module.exports = {
     const regles = (await api('GET', '/api/session/repos', null, mj)).donnees.regles;
     verifier(regles.court.hp.mode === 'valeur' && regles.court.hp.valeur === 2, 'MJ : règle du repos court enregistrée pour la prochaine fois');
     await page.capture('repos-mj-resultat.png', '#campement-management');
+
+    // --- Très petit et grand téléphone, avec un nom et des valeurs longs -------------------------------
+    const avant = session(PLAYER);
+    const garde = { nom: avant.nom, hp: avant.hp, bonus_vie: avant.bonus_vie || 0 };
+    await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: { nom: 'Andéol Skjaldborg de Hautemarche', hp: { current: 121, max: 142 }, bonus_vie: 12 } }, mj);
+    for (const largeur of [320, 412]) {
+      await page.largeur(largeur);
+      await page.ouvrir(`interface_jeu.html?PlayerId=${PLAYER}`);
+      await page.attendre("document.querySelector('.ressource-texte').textContent === '121 +12/142'", 30);
+      verifier(await page.evaluer(`(() => {
+        const nom = document.getElementById('jeu-nom'), nombre = document.querySelector('.ressource-texte').getBoundingClientRect();
+        const libre = [...document.querySelectorAll('[data-ressource="hp"] button[data-pas]')].map(b => b.getBoundingClientRect())
+          .every(b => b.top >= nombre.bottom || b.right + 4 <= nombre.left || b.left >= nombre.right + 4);
+        return document.documentElement.scrollWidth <= innerWidth && nom.scrollWidth <= nom.clientWidth + 1 && libre;
+      })()`), `téléphone de ${largeur} px : nom entier, PV dégagés des boutons, rien ne dépasse`);
+    }
+    await page.ouvrir(`fiche_perso.html?PlayerId=${PLAYER}`);
+    await page.attendre("document.querySelectorAll('#inventory-body tr').length > 0", 15);
+    verifier(await page.evaluer("document.getElementById('inventory-editor').scrollWidth <= document.getElementById('inventory-editor').clientWidth + 1"),
+      'fiche sur téléphone : inventaire en entier, sans glisser de côté');
+    await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: garde }, mj);
+
+    // --- Mise à jour du site pendant que la page est ouverte ---------------------------------------------
+    await page.evaluer("sessionStorage.setItem('arcanesync.version', 'ancienne')");
+    await page.ouvrir(`interface_jeu.html?PlayerId=${PLAYER}`);
+    verifier(await page.attendre("performance.getEntriesByType('navigation')[0].type === 'reload' && sessionStorage.getItem('arcanesync.version') !== 'ancienne'", 30),
+      'mise à jour : une page restée ouverte se recharge toute seule');
 
     // --- Accueil : adresse et QR code ---------------------------------------------------------------------
     await page.largeur(390);

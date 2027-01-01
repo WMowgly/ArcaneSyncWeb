@@ -122,3 +122,4 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 /* Pictogrammes (pictos.svg), comme dans style.css. */
 .picto { flex: none; display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.2em; fill: currentColor; }
 .picto.devant { margin-right: .4em; }
+.tele-stats .picto { color: var(--titre); }

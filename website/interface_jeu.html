@@ -30,13 +30,13 @@
     <div class="jeu-rapide" data-cle="moi">
       <div class="reglage" data-ressource="hp">
         <button type="button" class="gm-moins" data-pas="-1" aria-label="Retirer 1 : PV"><svg class="picto" aria-hidden="true"><use href="pictos.svg#retirer"/></svg></button>
-        <button type="button" class="ressource" data-ressource="hp" aria-haspopup="dialog"><span class="ressource-nom"><svg class="picto" aria-hidden="true"><use href="pictos.svg#pv"/></svg></span><span class="ressource-texte">–/–</span></button>
+        <button type="button" class="ressource" data-ressource="hp" aria-haspopup="dialog"><span class="ressource-nom">PV</span><span class="ressource-texte">–/–</span></button>
         <button type="button" class="gm-plus" data-pas="1" aria-label="Ajouter 1 : PV"><svg class="picto" aria-hidden="true"><use href="pictos.svg#ajouter"/></svg></button>
         <span class="ressource-jauge"></span>
       </div>
       <div class="reglage" data-ressource="mana">
         <button type="button" class="gm-moins" data-pas="-1" aria-label="Retirer 1 : mana"><svg class="picto" aria-hidden="true"><use href="pictos.svg#retirer"/></svg></button>
-        <button type="button" class="ressource" data-ressource="mana" aria-haspopup="dialog"><span class="ressource-nom"><svg class="picto" aria-hidden="true"><use href="pictos.svg#mana"/></svg></span><span class="ressource-texte">–/–</span></button>
+        <button type="button" class="ressource" data-ressource="mana" aria-haspopup="dialog"><span class="ressource-nom">Mana</span><span class="ressource-texte">–/–</span></button>
         <button type="button" class="gm-plus" data-pas="1" aria-label="Ajouter 1 : mana"><svg class="picto" aria-hidden="true"><use href="pictos.svg#ajouter"/></svg></button>
         <span class="ressource-jauge"></span>
       </div>
@@ -94,7 +94,7 @@
       </div>
 
       <div id="competences-personnage"></div>
-      <a class="bouton jeu-large" id="fiche-btn" href="#"><svg class="picto" aria-hidden="true"><use href="pictos.svg#fiche"/></svg> Ouvrir la fiche complète</a>
+      <a class="bouton jeu-large" id="fiche-btn" href="#">Ouvrir la fiche complète</a>
     </section>
 
     <section class="jeu-onglet" id="onglet-sac" data-onglet="sac" aria-label="Sac et notes">
@@ -128,7 +128,7 @@
   <!-- PV et mana : le nombre, puis ce qui arrive. -->
   <dialog class="feuille feuille-clavier" id="clavier" aria-label="Modifier les PV ou le mana">
     <div class="choix-ressource" role="group" aria-label="Ressource">
-      <button type="button" data-choix="hp"><svg class="picto" aria-hidden="true"><use href="pictos.svg#pv"/></svg> PV</button><button type="button" data-choix="mana"><svg class="picto" aria-hidden="true"><use href="pictos.svg#mana"/></svg> Mana</button>
+      <button type="button" data-choix="hp">PV</button><button type="button" data-choix="mana">Mana</button>
     </div>
     <output id="clavier-nombre">0</output>
     <p id="clavier-apercu" class="feuille-note"></p>
@@ -144,7 +144,7 @@
 
   <!-- Options : tout tient dans une feuille, sur tous les téléphones. -->
   <dialog class="feuille" id="reglages" aria-labelledby="reglages-titre">
-    <h2 id="reglages-titre" class="avec-picto"><svg class="picto" aria-hidden="true"><use href="pictos.svg#options"/></svg>Options</h2>
+    <h2 id="reglages-titre">Options</h2>
     <h3>Couleurs</h3>
     <div id="reglages-themes" class="reglages-themes"></div>
     <a class="bouton reglages-lien" id="reglages-fiche" href="#">Ouvrir la fiche complète</a>
@@ -266,6 +266,8 @@
     }
     function setupPave() {
       document.querySelectorAll('.ressource').forEach(b => b.addEventListener('click', () => ouvrirPave(b.dataset.ressource)));
+      // Hauteur du nom (une à trois lignes) : ce que l'en-tête laisse sortir au défilement.
+      new ResizeObserver(([{ target }]) => target.parentElement.style.setProperty('--identite', `${target.offsetHeight}px`)).observe(document.querySelector('.jeu-identite'));
       ArcaneCompteur.brancher(document.querySelector('.jeu-rapide'), {
         lire: (_, cle) => ({ actuel: actuel(cle), max: maximum(cle), bonus: bonusDe(cle) }),
         afficher: (bloc, valeurs) => dessinerRessource(bloc, valeurs),
@@ -310,7 +312,7 @@
       $('stats-aide').textContent = stress?.malus ? 'stress déjà retiré' : '';
       const balise = avecJets ? 'button type="button"' : 'div';
       $('player-stats').innerHTML = STATISTIQUES.map(([cle, libelle]) =>
-        `<${balise} class="stat-chip" data-jet-stat="${cle}"><span>${libelle}</span><strong>${valeurStat(cle)}</strong></${avecJets ? 'button' : 'div'}>`).join('');
+        `<${balise} class="stat-chip" data-jet-stat="${cle}"><span class="avec-picto">${ArcaneOutils.picto(cle)}${libelle}</span><strong>${valeurStat(cle)}</strong></${avecJets ? 'button' : 'div'}>`).join('');
     }
 
     function renderArmure(joueur) {
@@ -772,6 +774,7 @@
 
       // V1.12 : à chaque connexion/reconnexion, le serveur envoie un
       // snapshot autoritaire limité à ce joueur.
+      ArcaneOutils.suivreVersion?.(socket);
       socket.on('connect', () => {
         console.log('V1.12 — connexion/reconnexion établie, demande de resynchronisation.');
         socket.emit('stateSyncRequest');

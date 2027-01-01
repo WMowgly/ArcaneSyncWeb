@@ -62,19 +62,19 @@
       const mana = nombre(joueur.mana?.current), manaMax = nombre(joueur.mana?.max);
       const [classe, sante] = etatDeSante(pv, pvMax);
       const bonus = nombre(joueur.bonus_vie);
-      const lignes = [['Intoxication', `${nombre(joueur.intox)} / ${nombre(joueur.stats?.constitution)}`],
-        ...STATS.map(([cle, nom]) => [nom, Math.max(0, nombre(joueur.stats?.[cle]) - malus)])];
+      const lignes = [['', 'Intoxication', `${nombre(joueur.intox)} / ${nombre(joueur.stats?.constitution)}`],
+        ...STATS.map(([cle, nom]) => [cle, nom, Math.max(0, nombre(joueur.stats?.[cle]) - malus)])];
       return `<section class="tele-joueur ${classe}" data-id="${e(joueur.id)}">
         <div class="tele-nom"><h2>${e(joueur.nom)}</h2><p class="doux">${e(joueur.classe)}${joueur.niveau ? `, niveau ${e(joueur.niveau)}` : ''}</p></div>
         <div class="tele-vie">
           ${ArcaneOutils.jauge({ actuel: pv, max: pvMax, bonus, classe: 'hp verticale' })}
           ${ArcaneOutils.jauge({ actuel: mana, max: manaMax, classe: 'mana verticale' })}
           <div class="tele-chiffres"><div><p class="tele-etat">${sante || '&nbsp;'}</p>
-              <p class="tele-pv">${picto('pv')} <b>${pv}</b>${bonus ? `<span class="vie-bonus"> +${bonus}</span>` : ''}<span>/${pvMax} PV</span></p></div>
-            <p class="tele-mana">${picto('mana')} <b>${mana}</b><span>/${manaMax} mana</span></p></div>
+              <p class="tele-pv"><b>${pv}</b>${bonus ? `<span class="vie-bonus"> +${bonus}</span>` : ''}<span>/${pvMax} PV</span></p></div>
+            <p class="tele-mana"><b>${mana}</b><span>/${manaMax} mana</span></p></div>
         </div>
         ${armure(joueur)}
-        <dl class="tele-stats">${lignes.map(([nom, valeur]) => `<div><dt>${nom}</dt><dd>${valeur}</dd></div>`).join('')}</dl>
+        <dl class="tele-stats">${lignes.map(([cle, nom, valeur]) => `<div><dt>${cle ? picto(cle) : ''} ${nom}</dt><dd>${valeur}</dd></div>`).join('')}</dl>
       </section>`;
     }
 
@@ -179,6 +179,7 @@
       attente = setTimeout(charger, 80);
     }
     const socket = io();
+    ArcaneOutils.suivreVersion?.(socket);
     ['connect', 'sessionPlayerUpdate', 'sessionUpdated', 'playerUpdate', 'mobUpdated', 'sceneUpdated', 'stressUpdated', 'publicNotesUpdated',
       'teleUpdated', 'campementUpdated', 'presentsUpdated'].forEach(nom => socket.on(nom, actualiser));
     socket.on('connect', () => { $('tele-coupure').hidden = true; });

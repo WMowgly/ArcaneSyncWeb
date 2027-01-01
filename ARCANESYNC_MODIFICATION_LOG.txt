@@ -5756,8 +5756,13 @@ RETOURS SUR TOUTES LES PAGES
     - Joueur : description des sorts, attaques et armes (il peut l'écrire),
       compétences dans l'onglet Jouer sur téléphone, sac en texte libre,
       réglages dans une seule fenêtre derrière l'engrenage.
-    - Pictogrammes par catégorie seulement : aucun sur chaque sort, attaque,
-      objet, caractéristique ou amélioration du camp.
+    - Pictogrammes : seulement les catégories et les caractéristiques. Aucun sur
+      chaque sort, attaque, objet ou amélioration du camp.
+    - Pages du joueur de 320 à 430 px, et téléphone couché : nom entier, PV et mana
+      au-dessus de − et +, nom qui s'efface au défilement, inventaire et armes de
+      la fiche en cartes, « Sauvegarder » dans une barre en bas.
+    - Une page de jeu ou la télé restée ouverte pendant une mise à jour se recharge
+      seule à la reconnexion (ArcaneOutils.suivreVersion), jamais en pleine saisie.
     - Sac : un objet se modifie (nom, quantité, description, équipé).
     - Téléphone : les descriptions ne s'ouvrent qu'au toucher.
     - Fiche et création : les trois états de l'armure, leur durabilité selon le
@@ -5788,7 +5793,7 @@ DONNÉES DE LA PARTIE (session.json)
 
 VALIDATION
 - npm test : 25 suites                                         : PASS
-- npm run test:e2e : 25 scénarios / 457 contrôles              : PASS
+- npm run test:e2e : 25 scénarios / 461 contrôles              : PASS
     Nouveaux : jets.test.js, table.test.js, e2e/jets, e2e/table.
 ======================================================================
 FIN VERSION V2.8

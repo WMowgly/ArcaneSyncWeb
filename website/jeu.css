@@ -9,32 +9,44 @@
 .page-jeu h3 { margin: 14px 0 4px; color: var(--encre-douce); font-size: 17px; }
 .page-jeu small { font-size: 16px; }
 .jeu-vide { margin: 14px 0; color: var(--encre-douce); }
-.jeu-titre { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.jeu-titre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: 20px 0 6px; } .page-jeu .jeu-titre h2 { margin: 0; }
 .jeu-titre > span { color: var(--encre-douce); font-size: 16px; }
 .jeu-titre > b { font-size: 16px; }
 .jeu-large { display: block; margin-top: 14px; padding: 11px; font-size: 17px; }
 
 /* --- En-tête : qui, PV, mana -------------------------------------------------- */
 .jeu-tete { position: sticky; top: 0; z-index: 30; margin: 0 calc(-1 * var(--marge)); padding: 12px var(--marge) 13px; border-bottom: 1px solid var(--bord-clair); background: var(--panneau); }
-.jeu-identite { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.jeu-tete h1 { margin: 0; padding: 0; min-width: 0; overflow: hidden; font-size: 23px; text-overflow: ellipsis; white-space: nowrap; }
+/* La classe suit le nom ; quand le nom est long, elle passe dessous et le nom reste entier. */
+.jeu-identite { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; padding-right: 44px; }
+.jeu-tete h1 { margin: 0; padding: 0; min-width: 0; font-size: 23px; line-height: 1.15; overflow-wrap: anywhere; }
 .jeu-tete h1::before, .jeu-tete h1::after { display: none; }
-#jeu-classe { flex: none; margin-left: auto; color: var(--encre-douce); font-size: 16px; }
-.jeu-reglages { display: grid; flex: none; place-items: center; width: 44px; min-height: 44px; margin: -8px -10px -8px 0; padding: 0; border: 0; background: none; font-size: 21px; }
+#jeu-classe { color: var(--encre-douce); font-size: 16px; }
+.jeu-reglages { position: absolute; top: -9px; right: -11px; display: grid; place-items: center; width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; font-size: 21px; }
 .jeu-rapide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 6px; }
 .reglage { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 6px 2px; }
 .reglage > button[data-pas] { width: 44px; min-height: 48px; }
-.ressource { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 48px; padding: 0; border: 0; border-radius: 0; background: none; touch-action: manipulation; }
+.ressource { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0; border: 0; border-radius: 0; background: none; touch-action: manipulation; }
 .ressource:hover:not(:disabled) { background: none; }
-.ressource-nom { color: var(--pv); font-size: 15px; } [data-ressource="mana"] .ressource-nom { color: var(--mana); }
+.ressource-nom { color: var(--pv); font-size: 16px; font-weight: 700; } [data-ressource="mana"] .ressource-nom { color: var(--mana); }
 .ressource-texte { font: 700 15px/1.1 var(--police-titre); text-align: center; white-space: nowrap; }
 .ressource-texte b { font-size: 25px; font-weight: 700; } .ressource-texte .vie-bonus { font-size: 16px; }
 .ressource-jauge { grid-column: 1 / -1; }
 .reglage.bas .ressource-texte b { color: var(--danger); }
-@media (max-width: 379px) { .ressource-nom { display: none; } }
-/* Posé sur la classe du personnage, le temps d'être lu : rien ne bouge en dessous. */
-.etat-enregistrement { position: absolute; top: 18px; right: calc(var(--marge) + 42px); margin: 0; padding-left: 34px; background: var(--panneau); color: var(--reussite); font-size: 16px; font-weight: 600; }
-.etat-enregistrement.erreur { position: static; margin-top: 6px; padding: 0; color: var(--danger); }
+/* Téléphone : le nombre et sa jauge ont toute la largeur, − et + se partagent la
+   ligne du dessous. Même « 121 +12/142 » tient sur un écran de 320 px. */
+@media (max-width: 699px) {
+  .reglage { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+  .reglage > .ressource { order: -2; grid-column: 1 / -1; min-height: 38px; }
+  .reglage > .ressource-jauge { order: -1; margin-bottom: 9px; }
+  .reglage > button[data-pas] { width: auto; min-height: 44px; }
+}
+/* En descendant dans la page, le nom et la classe sortent de l'écran ; PV et mana restent. */
+@media (max-width: 1023px) { .jeu-tete { top: calc(-10px - var(--identite, 0px)); } }
+@media (max-width: 339px) { .ressource { gap: 4px; } .ressource-texte b { font-size: 21px; } }
+/* Accroché sous l'en-tête, le temps d'être lu : rien ne bouge en dessous. */
+.etat-enregistrement { position: absolute; top: 100%; right: 0; margin: 0; padding: 4px var(--marge) 5px; border: solid var(--bord-clair); border-width: 0 0 1px 1px; background: var(--panneau); color: var(--reussite); font-size: 16px; font-weight: 600; }
+.etat-enregistrement:empty { display: none; }
+.etat-enregistrement.erreur { position: static; border: 0; margin-top: 6px; padding: 0; color: var(--danger); }
 
 /* Stress du groupe : un bandeau, seulement quand il pèse. */
 .page-jeu .etat-table { display: block; margin: 0 calc(-1 * var(--marge)); font-size: 16px; }
@@ -50,6 +62,14 @@
   .page-jeu .navbar-container { display: none; }
   .page-jeu .jeu-onglet { display: none; }
   .page-jeu[data-onglet="jouer"] [id="onglet-jouer"], .page-jeu[data-onglet="personnage"] [id="onglet-personnage"], .page-jeu[data-onglet="sac"] [id="onglet-sac"] { display: block; }
+}
+
+/* Téléphone couché : peu de hauteur, l'en-tête tient sur une ligne et les onglets aussi. */
+@media (max-width: 1023px) and (max-height: 480px) and (min-width: 560px) {
+  .page-jeu { padding-bottom: 56px; }
+  .jeu-tete { padding-block: 8px; }
+  .jeu-onglets button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
+  .jeu-onglets .picto { width: 20px; height: 20px; margin: 0; }
 }
 
 /* --- Lignes : armes, sorts, objets, compétences --------------------------------------- */
@@ -90,8 +110,13 @@ details.objet > summary { cursor: pointer; list-style: none; } .objet > summary:
 
 /* --- Personnage ----------------------------------------------------------------------------- */
 .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.stats-grid .stat-chip { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 4px 10px; border: 1px solid var(--bord-clair); border-radius: 0; background: var(--panneau); font-size: 17px; }
+.stats-grid .stat-chip { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 52px; padding: 4px 10px; border: 1px solid var(--bord-clair); border-radius: 0; background: var(--panneau); font-size: 17px; }
 .stats-grid .stat-chip strong { font: 700 25px/1.2 var(--police-titre); }
+.stats-grid .avec-picto { gap: .35em; } .stats-grid .picto { color: var(--titre); }
+/* Une colonne de plus ou de moins selon la place : 1 sur un très petit écran, 4 téléphone couché. */
+@media (max-width: 1023px) { .stats-grid { grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); }
+  .page-jeu .jeu-valeurs { grid-template-columns: repeat(auto-fit, minmax(166px, 1fr)); gap: 0 14px; }
+  .stats-grid .stat-chip { gap: 2px; padding-inline: 7px; font-size: 16px; } .stats-grid .stat-chip strong { font-size: 23px; } .stats-grid .picto { width: 18px; height: 18px; } }
 .jeu-armure { display: flex; align-items: center; gap: 22px; padding: 14px 20px; border: 1px solid var(--bord-clair); background: var(--panneau); }
 .jeu-armure .armure-dessin { height: 140px; }
 .jeu-armure div > * { display: block; line-height: 1.35; }
@@ -122,7 +147,7 @@ details.objet > summary { cursor: pointer; list-style: none; } .objet > summary:
 .feuille::backdrop { background: rgba(20, 12, 6, .55); }
 .feuille[open] { animation: feuille-monte .2s ease-out; }
 @keyframes feuille-monte { from { transform: translateY(40px); } }
-.feuille h2 { margin: 0 0 4px; font-size: 24px; }
+.feuille h2 { margin: 0 0 4px; font-size: 24px; overflow-wrap: anywhere; }
 .feuille p { margin: 0 0 8px; }
 .feuille-note { color: var(--encre-douce); }
 .feuille-fermer { display: block; width: 100%; min-height: 48px; margin-top: 8px; border: 0; background: none; font-size: 18px; text-decoration: underline; text-underline-offset: 3px; }

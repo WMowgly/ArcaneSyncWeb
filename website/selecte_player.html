@@ -77,14 +77,14 @@
                 <h3>${echapper(joueur.nom)}</h3>
                 <p class="identite">${echapper(joueur.classe)}, ${echapper(joueur.race)}</p>
                 <div class="stat-bar-container">
-                  <label>${ArcaneOutils.picto('pv', 'devant')}Points de Vie</label>
+                  <label>Points de Vie</label>
                   <div class="stat-bar">
                     <div class="stat-bar-fill hp-bar" style="width: ${hpPercentage}%"></div>
                     <div class="stat-bar-text">${echapper(joueur.hp?.current || 0)} / ${echapper(joueur.hp?.max || 0)}</div>
                   </div>
                 </div>
                 <div class="stat-bar-container">
-                  <label>${ArcaneOutils.picto('mana', 'devant')}Points de Mana</label>
+                  <label>Points de Mana</label>
                   <div class="stat-bar">
                     <div class="stat-bar-fill mana-bar" style="width: ${manaPercentage}%"></div>
                     <div class="stat-bar-text">${echapper(joueur.mana?.current || 0)} / ${echapper(joueur.mana?.max || 0)}</div>

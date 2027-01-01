@@ -178,8 +178,8 @@ function seuils(c) {
   const protection = nombre(c.fiche.armure?.protection?.max) ? `${nombre(c.fiche.armure.protection.current)}/${nombre(c.fiche.armure.protection.max)}` : '';
   const textes = liste => (Array.isArray(liste) ? liste : []).map(x => (typeof x === 'string' ? x : [x?.nom || x?.type, x?.degats].filter(Boolean).join(', '))).filter(Boolean);
   const armes = c.kind === 'mob' ? [...textes(c.fiche.armes), ...textes(c.fiche.spells)] : [];
-  const lignes = [...stats.map(([cle, nom]) => [nom, Math.max(0, nombre(c.fiche.stats[cle]) - malus)]), ...(protection ? [['Protection', protection]] : [])];
-  return `<div class="rang-seuils">${lignes.length ? `<dl class="seuils">${lignes.map(([nom, v]) => `<div><dt>${nom}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '<p class="combat-vide">Aucune caractéristique remplie.</p>'}
+  const lignes = [...stats.map(([cle, nom]) => [cle, nom, Math.max(0, nombre(c.fiche.stats[cle]) - malus)]), ...(protection ? [['', 'Protection', protection]] : [])];
+  return `<div class="rang-seuils">${lignes.length ? `<dl class="seuils">${lignes.map(([cle, nom, v]) => `<div><dt class="avec-picto">${cle ? P(cle) : ''}${nom}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '<p class="combat-vide">Aucune caractéristique remplie.</p>'}
     ${malus ? '<p class="doux">Stress déjà retiré.</p>' : ''}${armes.length ? `<p>${armes.map(e).join('<br>')}</p>` : ''}
     ${c.kind === 'mob' ? '<button type="button" data-modifier>Modifier</button>' : ''}</div>`;
 }

@@ -37,14 +37,14 @@
     <div class="section">
       <h2 data-picto="fiche">Statistiques</h2>
       <div class="grid">
-        <div class="field"><label>Force</label><input type="number" id="stat_force"></div>
-        <div class="field"><label>Dextérité</label><input type="number" id="stat_dexterite"></div>
-        <div class="field"><label>Magie</label><input type="number" id="stat_magie"></div>
-        <div class="field"><label>Constitution</label><input type="number" id="stat_constitution"></div>
-        <div class="field"><label>Charisme</label><input type="number" id="stat_charisme"></div>
-        <div class="field"><label>Perception</label><input type="number" id="stat_perception"></div>
-        <div class="field"><label>Chance</label><input type="number" id="stat_chance"></div>
-        <div class="field"><label>Intelligence</label><input type="number" id="stat_intelligence"></div>
+        <div class="field"><label data-picto="force">Force</label><input type="number" id="stat_force"></div>
+        <div class="field"><label data-picto="dexterite">Dextérité</label><input type="number" id="stat_dexterite"></div>
+        <div class="field"><label data-picto="magie">Magie</label><input type="number" id="stat_magie"></div>
+        <div class="field"><label data-picto="constitution">Constitution</label><input type="number" id="stat_constitution"></div>
+        <div class="field"><label data-picto="charisme">Charisme</label><input type="number" id="stat_charisme"></div>
+        <div class="field"><label data-picto="perception">Perception</label><input type="number" id="stat_perception"></div>
+        <div class="field"><label data-picto="chance">Chance</label><input type="number" id="stat_chance"></div>
+        <div class="field"><label data-picto="intelligence">Intelligence</label><input type="number" id="stat_intelligence"></div>
       </div>
     </div>
     <div class="section">
@@ -128,29 +128,29 @@
                   </thead>
                   <tbody>
                       <tr>
-                          <td><input type="text" id="weapon_type_1"></td>
-                          <td><input type="text" id="weapon_dmg_1"></td>
-                          <td><textarea id="weapon_desc_1" rows="1" aria-label="Description de l\'arme 1"></textarea></td>
+                          <td><input type="text" id="weapon_type_1" placeholder="Arme 1" aria-label="Arme 1"></td>
+                          <td><input type="text" id="weapon_dmg_1" placeholder="Dégâts" aria-label="Dégâts de l'arme 1"></td>
+                          <td><textarea id="weapon_desc_1" rows="1" placeholder="Description" aria-label="Description de l'arme 1"></textarea></td>
                       </tr>
                       <tr>
-                          <td><input type="text" id="weapon_type_2"></td>
-                          <td><input type="text" id="weapon_dmg_2"></td>
-                          <td><textarea id="weapon_desc_2" rows="1" aria-label="Description de l\'arme 2"></textarea></td>
+                          <td><input type="text" id="weapon_type_2" placeholder="Arme 2" aria-label="Arme 2"></td>
+                          <td><input type="text" id="weapon_dmg_2" placeholder="Dégâts" aria-label="Dégâts de l'arme 2"></td>
+                          <td><textarea id="weapon_desc_2" rows="1" placeholder="Description" aria-label="Description de l'arme 2"></textarea></td>
                       </tr>
                       <tr>
-                          <td><input type="text" id="weapon_type_3"></td>
-                          <td><input type="text" id="weapon_dmg_3"></td>
-                          <td><textarea id="weapon_desc_3" rows="1" aria-label="Description de l\'arme 3"></textarea></td>
+                          <td><input type="text" id="weapon_type_3" placeholder="Arme 3" aria-label="Arme 3"></td>
+                          <td><input type="text" id="weapon_dmg_3" placeholder="Dégâts" aria-label="Dégâts de l'arme 3"></td>
+                          <td><textarea id="weapon_desc_3" rows="1" placeholder="Description" aria-label="Description de l'arme 3"></textarea></td>
                       </tr>
                       <tr>
-                          <td><input type="text" id="weapon_type_4"></td>
-                          <td><input type="text" id="weapon_dmg_4"></td>
-                          <td><textarea id="weapon_desc_4" rows="1" aria-label="Description de l\'arme 4"></textarea></td>
+                          <td><input type="text" id="weapon_type_4" placeholder="Arme 4" aria-label="Arme 4"></td>
+                          <td><input type="text" id="weapon_dmg_4" placeholder="Dégâts" aria-label="Dégâts de l'arme 4"></td>
+                          <td><textarea id="weapon_desc_4" rows="1" placeholder="Description" aria-label="Description de l'arme 4"></textarea></td>
                       </tr>
                       <tr>
-                          <td><input type="text" id="weapon_type_5"></td>
-                          <td><input type="text" id="weapon_dmg_5"></td>
-                          <td><textarea id="weapon_desc_5" rows="1" aria-label="Description de l\'arme 5"></textarea></td>
+                          <td><input type="text" id="weapon_type_5" placeholder="Arme 5" aria-label="Arme 5"></td>
+                          <td><input type="text" id="weapon_dmg_5" placeholder="Dégâts" aria-label="Dégâts de l'arme 5"></td>
+                          <td><textarea id="weapon_desc_5" rows="1" placeholder="Description" aria-label="Description de l'arme 5"></textarea></td>
                       </tr>
                   </tbody>
               </table>
@@ -889,14 +889,14 @@ function createInventoryRow(item = {}) {
   const row = document.createElement('tr');
   row.dataset.itemId = id;
   row.innerHTML = `
-    <td><input type="text" class="inventory-name" value="${escapeInventoryHtml(item.nom || '')}" placeholder="Nom"></td>
-    <td><select class="inventory-type">
+    <td data-nom="Nom"><input type="text" class="inventory-name" value="${escapeInventoryHtml(item.nom || '')}" placeholder="Nom"></td>
+    <td data-nom="Type"><select class="inventory-type">
       ${['Objet','Arme','Armure','Potion','Accessoire','Quête','Autre'].map(type => `<option value="${type}" ${item.type === type ? 'selected' : ''}>${type}</option>`).join('')}
     </select></td>
-    <td><input type="number" class="inventory-quantity" min="1" value="${Math.max(1, Number(item.quantite) || 1)}"></td>
-    <td><input type="text" class="inventory-slot" value="${escapeInventoryHtml(item.emplacement || '')}" placeholder="Ex. arme principale"></td>
-    <td class="inventory-equipped"><input type="checkbox" class="inventory-equipped-check" ${item.equipe ? 'checked' : ''}></td>
-    <td><textarea class="inventory-description" placeholder="Description">${escapeInventoryHtml(item.description || '')}</textarea></td>
+    <td data-nom="Quantité"><input type="number" class="inventory-quantity" min="1" value="${Math.max(1, Number(item.quantite) || 1)}"></td>
+    <td data-nom="Emplacement"><input type="text" class="inventory-slot" value="${escapeInventoryHtml(item.emplacement || '')}" placeholder="Ex. arme principale"></td>
+    <td data-nom="Équipé" class="inventory-equipped"><input type="checkbox" class="inventory-equipped-check" ${item.equipe ? 'checked' : ''}></td>
+    <td data-nom="Description"><textarea class="inventory-description" placeholder="Description">${escapeInventoryHtml(item.description || '')}</textarea></td>
     <td><button type="button" class="remove-inventory-item">Supprimer</button></td>`;
   row.querySelector('.remove-inventory-item').addEventListener('click', () => row.remove());
   return row;
