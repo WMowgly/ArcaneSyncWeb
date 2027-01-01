@@ -1,0 +1,2 @@
+# Un .bat se lit mal sous Windows sans fins de ligne CRLF.
+*.bat text eol=crlf
