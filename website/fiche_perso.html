@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="joueur-mobile.css"/>
   <script src="fonctions.js"></script>
   <script src="outils-communs.js"></script>
+  <script src="armures.js"></script>
 </head>
 <body class="page-fiche">
   <div id="navbar-placeholder"></div>
@@ -935,42 +936,25 @@ function getArmes() {
 
 // Fonction pour mettre à jour l'état de l'armure
 function updateArmorState() {
-  const duraMax = parseInt(document.getElementById('player_dura_max').value) || 0;
-  const duraCurrent = parseInt(document.getElementById('player_dura_current').value) || 0;
-  const armorStateInput = document.getElementById('player_armor');
-  const armorStateEffect = document.getElementById('armor_effect');
-  
-  let etat = '';
-  let couleur = '';
-  let effect = '';
-  
-  if (duraCurrent === 0) {
-    etat = "Absence d'armure";
-    couleur = 'var(--encre)';
-    effect = 'Plus aucune protection';
-  } else if (duraCurrent >= ((duraMax/3)*2)+1) {
-    etat = 'Armure Neuve';
-    couleur = 'var(--reussite)';
-    effect = 'Protection maximale';
-  } else if (duraCurrent >= (duraMax/3)+1) {
-    etat = 'Armure Abîmée';
-    couleur = 'var(--tour)';
-    effect = 'Bonus fixe supprimé';
-  } else {
-    etat = 'Armure Très Abîmée';
-    couleur = 'var(--danger)';
-    effect = 'Résultat du jet réduite de moitié';
-  }
-  
-  armorStateInput.value = etat;
-  armorStateInput.style.color = couleur;
-  armorStateEffect.textContent = effect;
-  armorStateEffect.style.color = couleur;
+  // V2.8 : même règle que partout ailleurs (armures.js).
+  const valeur = id => parseInt(document.getElementById(id).value) || 0;
+  const etat = ArcaneArmures.etat({
+    type: document.getElementById('eq_armure').value,
+    durabilite: { max: valeur('player_dura_max'), current: valeur('player_dura_current') }
+  });
+  const champ = document.getElementById('player_armor');
+  const effet = document.getElementById('armor_effect');
+  const couleur = { bon: 'var(--reussite)', moyen: 'var(--moyen)', grave: 'var(--danger)', neutre: 'var(--encre)' }[etat.ton];
+  champ.value = etat.nom;
+  champ.style.color = couleur;
+  effet.textContent = etat.effet;
+  effet.style.color = couleur;
 }
 
 // Ajouter ces écouteurs d'événements dans le DOMContentLoaded
 document.getElementById('player_dura_current').addEventListener('input', updateArmorState);
 document.getElementById('player_dura_max').addEventListener('input', updateArmorState);
+document.getElementById('eq_armure').addEventListener('change', updateArmorState);
 
 // Appeler updateArmorState après le chargement initial des données
 updateArmorState();

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="joueur-mobile.css"/>
   <script src="fonctions.js"></script>
   <script src="outils-communs.js"></script>
+  <script src="armures.js"></script>
 </head>
 <body class="page-fiche">
   <h1>Création de Personnage</h1>
@@ -209,9 +210,8 @@
     // À la création, l'armure est neuve : durabilité actuelle = maximum.
     function majEtatArmure() {
       const duraMax = parseInt(document.getElementById('eq_durabilite').value) || 0;
-      const [etat, couleur, effet] = duraMax > 0
-        ? ['Armure Neuve', 'var(--reussite)', 'Protection maximale']
-        : ["Absence d'armure", 'var(--encre)', 'Plus aucune protection'];
+      const stade = ArcaneArmures.etat({ type: document.getElementById('eq_armure').value, durabilite: { max: duraMax, current: duraMax } });
+      const [etat, couleur, effet] = [stade.nom, stade.ton === 'bon' ? 'var(--reussite)' : 'var(--encre)', stade.effet];
       const champ = document.getElementById('player_armor');
       champ.value = etat;
       champ.style.color = couleur;
@@ -357,6 +357,7 @@
     document.getElementById('player_class').addEventListener('change', majCompetences);
     document.getElementById('player_race').addEventListener('change', majCompetences);
     document.getElementById('eq_durabilite').addEventListener('input', majEtatArmure);
+    document.getElementById('eq_armure').addEventListener('change', majEtatArmure);
 
     const ajouter = (bouton, conteneur, type) => document.getElementById(bouton).addEventListener('click', async () => {
       document.getElementById(conteneur).appendChild(await creerLigne(type));
