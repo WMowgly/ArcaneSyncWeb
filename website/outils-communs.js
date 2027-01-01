@@ -16,6 +16,21 @@ window.ArcaneOutils = Object.freeze({
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   },
 
+  /** V2.8 — Le serveur annonce la version de ses pages à chaque connexion : si elle a
+      changé depuis la dernière vue par cet onglet, la page se recharge, mais jamais
+      pendant une saisie ni sous une feuille ouverte. */
+  suivreVersion(socket) {
+    const CLE = 'arcanesync.version';
+    socket.on('version_pages', version => {
+      let connue = null;
+      try { connue = sessionStorage.getItem(CLE); sessionStorage.setItem(CLE, version); } catch (_) { return; }
+      if (!connue || connue === version) return;
+      const recharger = () => document.activeElement?.matches('input, textarea, select') || document.querySelector('dialog[open]')
+        ? setTimeout(recharger, 2000) : location.reload();
+      recharger();
+    });
+  },
+
   /** V2.8 — Pictogramme (pictos.svg), décoratif : le texte à côté porte le sens. */
   picto(nom, classe = '') {
     return `<svg class="picto ${classe}" aria-hidden="true"><use href="pictos.svg#${nom}"/></svg>`;

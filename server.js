@@ -17,6 +17,9 @@ const mapStore = require('./map');
 const mjCode = require('./mjcode');
 const tableau = require('./tableau');
 const os = require('os');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const {
   sauvegarderFichiers,
   cheminDonnees,
@@ -53,7 +56,6 @@ require('./rencontres');
 (function verifierFichiersDeDonnees() {
   const illisibles = fichiersIllisibles();
   if (!illisibles.length) return;
-  const path = require('path');
   console.error('\n[Données] Démarrage annulé : fichier(s) de données illisible(s).');
   illisibles.forEach(({ chemin, erreur }) => {
     const nom = path.basename(chemin);
@@ -70,7 +72,22 @@ diffusionCarte.attacherIo(io);
 // Middleware
 app.use(express.json());
 require('./fonctions').brancher(app);
-app.use(express.static('website'));
+// V2.8 : les navigateurs redemandent toujours si une page, un script ou un style a
+// changé (réponse 304 sinon) : une mise à jour se voit au premier rechargement.
+app.use(express.static('website', { setHeaders: (reponse, fichier) => {
+  if (/\.(html|js|css|svg)$/.test(fichier)) reponse.setHeader('Cache-Control', 'no-cache');
+} }));
+// Version des pages au démarrage : un téléphone resté ouvert pendant une mise à
+// jour la compare à la sienne et se recharge tout seul (ArcaneOutils.suivreVersion).
+const VERSION_PAGES = versionPages();
+function versionPages() {
+  const dossier = path.join(__dirname, 'website');
+  const empreinte = crypto.createHash('sha1');
+  for (const nom of fs.readdirSync(dossier).sort()) {
+    if (/\.(html|js|css|svg)$/.test(nom)) empreinte.update(nom).update(fs.readFileSync(path.join(dossier, nom)));
+  }
+  return empreinte.digest('hex').slice(0, 12);
+}
 
 // Routes HTTP, regroupées par domaine dans serveur/ (V1.16).
 app.use(require('./serveur/routes-mj')(io));
@@ -189,6 +206,7 @@ io.use((socket, next) => {
 // Gestionnaire de connexion WebSocket
 io.on('connection', (socket) => {
   console.log('Client connecté', socket.id);
+  socket.emit('version_pages', VERSION_PAGES);
 
   // V1.12 : chaque connexion reçoit immédiatement l'état autoritaire
   // correspondant à son rôle.
