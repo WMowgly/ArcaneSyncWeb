@@ -37,7 +37,16 @@ function ouvrirPage(id) {
   const visee = liens.some(a => a.hash === `#${id}`) ? id : 'combat-management';
   document.querySelectorAll('.mj-page > section.card').forEach(section => { section.hidden = section.id !== visee; });
   liens.forEach(a => { if (a.hash === `#${visee}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  plus(false);
 }
+// Téléphone : Journal, Notes et Partie derrière « Plus », qui porte la couleur de la page ouverte.
+function plus(ouvert) {
+  $('mj-plus').setAttribute('aria-expanded', String(ouvert));
+  $('mj-plus').classList.toggle('actif', !ouvert && !!document.querySelector('.mj-sommaire .second[aria-current]'));
+}
+$('mj-plus').addEventListener('click', () => plus($('mj-plus').getAttribute('aria-expanded') !== 'true'));
+document.addEventListener('click', event => { if (!event.target.closest('.mj-sommaire')) plus(false); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape') plus(false); });
 liens.forEach(lien => lien.addEventListener('click', event => {
   event.preventDefault();
   history.replaceState(null, '', lien.hash);

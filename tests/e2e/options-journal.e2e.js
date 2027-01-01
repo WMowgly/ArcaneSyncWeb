@@ -53,6 +53,17 @@ module.exports = {
     // --- Page MJ : sommaire et sections repliables ----------------------------------------------
     await page.ouvrir('mj.html');
     verifier(await page.attendre("document.querySelectorAll('.mj-sommaire a').length === 8", 20), 'page MJ : huit onglets');
+    await page.largeur(390);
+    const enBas = s => page.evaluer(`(() => { const r = document.querySelector('${s}').getBoundingClientRect(); return r.width > 0 && r.height >= 44 && r.bottom <= innerHeight && r.top > innerHeight - 140; })()`);
+    verifier(await enBas('.mj-sommaire a[href="#combat-management"]') && await enBas('#mj-plus') && !await enBas('.mj-sommaire a[href="#journal-management"]')
+      && await page.evaluer('document.documentElement.scrollWidth <= innerWidth'), 'page MJ, téléphone : pages en bas de l\'écran');
+    await page.evaluer("document.getElementById('mj-plus').click()");
+    verifier(await enBas('.mj-sommaire a[href="#journal-management"]') && await enBas('.mj-sommaire a[href="#session-management"]'), 'page MJ, téléphone : « Plus » ouvre Journal, Notes et Partie');
+    await page.evaluer("document.querySelector('.mj-sommaire a[href=\"#session-management\"]').click()");
+    verifier(await page.evaluer("!document.getElementById('session-management').hidden && document.getElementById('mj-plus').classList.contains('actif')") && !await enBas('.mj-sommaire a[href="#journal-management"]'),
+      'page MJ, téléphone : la page choisie s\'ouvre et le menu se referme');
+    await page.evaluer("document.querySelector('.mj-sommaire a[href=\"#combat-management\"]').click()");
+    await page.largeur(1500);
     const visibles = "[...document.querySelectorAll('.mj-page > section.card')].filter(s => s.offsetParent).map(s => s.id).join()";
     verifier(await page.evaluer(visibles) === 'combat-management', 'page MJ : ouverte sur le combat, une section à la fois');
     await page.evaluer("document.querySelector('.mj-sommaire a[href=\"#players-management\"]').click()");
