@@ -5,99 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Liste - ArcaneSync</title>
   <link rel="stylesheet" href="style.css"/>
-  <link rel="stylesheet" href="police-lisible.css"/>
   <link rel="icon" type="image/png" href="img/icon.png"/>
   <style>
-    .stat-bar-container {
-      margin: 8px 0;
-      width: 100%;
-    }
-
-    .stat-bar {
-      position: relative;
-      width: 100%;
-      height: 25px;
-      background: var(--piste);
-      border: 2px solid var(--bord);
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: inset 0 2px 4px rgba(139, 94, 60, 0.2);
-    }
-
-    .stat-bar-fill {
-      position: absolute;
-      top: 0;
-      left: 0;
-      height: 100%;
-      transition: width 0.3s ease;
-    }
-
-    .hp-bar {
-      background: linear-gradient(to right, #8b3e3c, #bc5854);
-    }
-
-    .mana-bar {
-      background: linear-gradient(to right, #3c5e8b, #5485bc);
-    }
-
-    .stat-bar-text {
-      position: absolute;
-      width: 100%;
-      text-align: center;
-      line-height: 25px;
-      color: var(--sur-accent);
-      font-weight: bold;
-      text-shadow:
-        -1px -1px 0 #000,
-        1px -1px 0 #000,
-        -1px 1px 0 #000,
-        1px 1px 0 #000;
-      z-index: 1;
-      font-family: 'Uncial Antiqua', cursive;
-    }
-    .card {
-      background: var(--panneau);
-      border: 1px solid var(--bord-clair);
-      border-radius: 10px;
-      padding: 0;
-      margin: 0;
-      box-shadow: 0 1px 4px rgba(59, 47, 30, .12);
-      overflow: hidden;
-    }
-    .selection-aide { text-align: center; margin: -24px 0 18px; opacity: .8; }
+    .page-personnages h1, .selection-aide, #joueurs-list { max-width: 1400px; margin-left: auto; margin-right: auto; }
+    .selection-aide { margin-bottom: 20px; color: var(--encre-douce); }
+    #joueurs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; }
 
     /* Toute la carte est un lien vers l'Interface de Jeu. */
-    .carte-perso { display: block; padding: 14px 16px 12px; color: inherit; text-decoration: none; }
-    .carte-perso:hover, .carte-perso:focus-visible { background: var(--panneau); }
-    .carte-perso h3 { margin: 0; font-size: 20px; }
-    .carte-perso .identite { margin: 2px 0 8px; opacity: .8; }
-    .carte-perso .stat-bar-container { margin: 6px 0; }
-    .carte-perso .stat-bar-container label { display: block; margin: 0 0 3px; font-size: 13px; }
-    .carte-perso .intox { margin: 6px 0 0; font-size: 14px; opacity: .85; }
-    .carte-perso .jouer {
-      display: block; margin-top: 10px; padding: 10px; border-radius: 8px; text-align: center;
-      background: var(--accent); color: var(--sur-accent); font-weight: 700;
-    }
-    /* Suppression : visible seulement sur l'appareil du MJ (code mémorisé). */
-    /* V2.7 — « Supprimer » rangé dans un menu ⋯ (coin de la carte), loin de « Jouer ». */
-    .card { position: relative; }
-    .card .menu-carte { position: absolute; top: 6px; right: 8px; text-align: right; }
-    .card .menu-carte > summary {
-      list-style: none; cursor: pointer; padding: 0 8px; border-radius: 6px;
-      font: 700 18px/1.4 'Segoe UI', system-ui, sans-serif; color: var(--encre-douce);
-    }
+    .card { position: relative; transition: border-color .15s; }
+    .card:hover { border-color: var(--titre); }
+    .carte-perso { display: block; padding: 14px 18px 16px; color: inherit; text-decoration: none; }
+    .carte-perso h3 { padding-right: 34px; font-size: 1.35rem; }
+    .carte-perso .identite { margin: 2px 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--bord-clair); color: var(--encre-douce); }
+    .carte-perso .intox { margin: 12px 0 0; color: var(--encre-douce); font-size: 15px; }
+    .carte-perso .jouer { display: block; margin-top: 14px; padding: 9px; border-radius: 6px; background: var(--accent); color: var(--sur-accent); font-weight: 600; text-align: center; }
+    .carte-perso:hover .jouer { background: var(--accent-fonce); }
+    /* « Supprimer », rangé dans un menu (coin de la carte), loin de « Jouer » :
+       visible seulement sur l'appareil du MJ (code mémorisé). */
+    .card .menu-carte { position: absolute; top: 8px; right: 8px; text-align: right; }
+    .card .menu-carte > summary { display: inline-block; padding: 2px 9px; border-radius: 6px; color: var(--encre-douce); font-weight: 700; font-size: 18px; list-style: none; cursor: pointer; }
     .card .menu-carte > summary::-webkit-details-marker { display: none; }
     .card .menu-carte > summary:hover, .card .menu-carte[open] > summary { background: var(--actif); }
-    .card .delete-btn {
-      display: block; margin-top: 4px; padding: 7px 10px; cursor: pointer; white-space: nowrap;
-      border: 1px solid var(--danger); border-radius: 6px; background: var(--danger-fond); color: var(--danger); font: inherit; font-size: 14px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
-    }
-    @media (max-width: 600px) {
-      .page-personnages h1 { margin-bottom: 18px; }
-      .selection-aide { margin: -10px 0 14px; font-size: 14px; }
-      .page-personnages #joueurs-list { gap: 12px; }
-    }
+    .card .delete-btn { display: block; margin-top: 4px; border-color: var(--danger); background: var(--danger-fond); color: var(--danger); box-shadow: var(--ombre); }
   </style>
   <link rel="stylesheet" href="joueur-mobile.css"/>
   <script src="/socket.io/socket.io.js"></script>
@@ -145,7 +74,7 @@
             card.innerHTML = `
               <a class="carte-perso" href="${echapper(lienInterfaceJeu(joueur))}">
                 <h3>${echapper(joueur.nom)}</h3>
-                <p class="identite">${echapper(joueur.classe)} · ${echapper(joueur.race)}</p>
+                <p class="identite">${echapper(joueur.classe)}, ${echapper(joueur.race)}</p>
                 <div class="stat-bar-container">
                   <label>Points de Vie</label>
                   <div class="stat-bar">
@@ -161,11 +90,11 @@
                   </div>
                 </div>
                 <p class="intox">Intox : ${echapper(joueur.intox ?? 0)} / ${Number(joueur?.stats?.constitution) > 0 ? echapper(joueur.stats.constitution) : '—'}</p>
-                <span class="jouer">Jouer ▶</span>
+                <span class="jouer">Jouer</span>
               </a>
               ${appareilMj ? `<details class="menu-carte">
                 <summary title="Plus d'actions (MJ)" aria-label="Plus d'actions (MJ)">⋯</summary>
-                <button class="delete-btn" type="button">🗑️ Supprimer le personnage</button>
+                <button class="delete-btn" type="button">Supprimer le personnage</button>
               </details>` : ''}
             `;
 

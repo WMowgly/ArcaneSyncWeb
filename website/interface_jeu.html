@@ -4,201 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Interface de Jeu</title>
-  <link rel="stylesheet" href="polices/polices.css">
   <link rel="stylesheet" href="style.css"/>
-  <link rel="stylesheet" href="police-lisible.css"/>
   <script src="/socket.io/socket.io.js"></script>
-  <style>
-    /* Largeur adaptée : trois colonnes de champs restent lisibles. */
-    body > .section { max-width: min(1200px, 100%); }
-    .section .section { max-width: none; }
-    .notes-textarea {
-      width: 100%; min-height: 120px; resize: vertical; box-sizing: border-box;
-      font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; padding: 8px 10px;
-      border: 2px solid var(--bord); border-radius: 6px; background: var(--champ);
-    }
-    @media (max-width: 760px) {
-      .section .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (max-width: 480px) {
-      .section .grid { grid-template-columns: minmax(0, 1fr); }
-    }
-
-    /* Lecture seule : valeurs de référence (nom, maximums...), affichées
-       sans cadre de saisie. Modifiable : champ clair au cadre plein. */
-    .section input[readonly] {
-      background: transparent;
-      border: 2px dashed var(--bord-clair);
-      box-shadow: none;
-      color: var(--encre-douce);
-      cursor: default;
-    }
-    .section input:not([readonly]):not([type="checkbox"]) {
-      background: var(--champ);
-      border-color: var(--bord);
-    }
-    .section input:not([readonly]):not([type="checkbox"]):focus {
-      outline: 2px solid #d4af37;
-    }
-    .legende-champs { margin: 22px 0 0; font-size: 13px; color: var(--encre-douce); text-align: right; }
-    .legende-champs span { padding: 1px 6px; border-radius: 4px; margin-right: 4px; }
-    .legende-modifiable { border: 2px solid var(--bord); background: var(--champ); }
-    .legende-lecture { border: 2px dashed var(--bord-clair); }
-    .field label small { font-weight: normal; font-size: 12px; opacity: .8; }
-
-    .player-stats-section { margin: 24px 0 34px; }
-    /* Les encarts de notes, séparés entre eux et des statistiques. */
-    .notes-panel { margin-top: 30px; }
-    .player-stats-section h3 { margin: 0 0 10px; }
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-    }
-    .stat-chip {
-      display: flex; justify-content: space-between; align-items: baseline;
-      padding: 6px 10px; border: 2px dashed var(--bord-clair); border-radius: 6px;
-    }
-    .stat-chip span { font-size: 14px; }
-    .stat-chip strong { font-size: 18px; }
-    @media (max-width: 700px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-    /* PC : statistiques en colonne à droite, visibles pendant le défilement.
-       En dessous de 1024 px (tablette, téléphone), rien ne change : elles
-       restent sous les sorts, dans l'ordre de la page. */
-    @media (min-width: 1024px) {
-      body > .section { max-width: min(1440px, 100%); }
-      .jeu-colonnes {
-        display: grid; grid-template-columns: minmax(0, 1fr) 230px;
-        gap: 0 28px; align-items: start;
-      }
-      .jeu-colonnes > .player-stats-section {
-        position: sticky; top: 12px; margin: 22px 0 0;
-        padding-left: 24px; border-left: 2px dashed var(--bord-clair);
-      }
-      .jeu-colonnes .stats-grid { grid-template-columns: minmax(0, 1fr); }
-      .jeu-colonnes .stat-chip { padding: 8px 12px; }
-    }
-
-    /* En jeu : PV et mana en jauges, avec de grands boutons enregistrés
-       aussitôt (pensé pour le téléphone). */
-    .jeu-rapide {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-      gap: 14px 22px; margin-top: 22px;
-    }
-    .ressource-tete { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
-    .ressource-tete span { font-weight: 700; }
-    .ressource-jauge {
-      position: relative; height: 26px; border: 2px solid var(--bord); border-radius: 13px;
-      background: var(--actif); overflow: hidden; box-shadow: inset 0 2px 4px rgba(139, 94, 60, .2);
-    }
-    .ressource-remplie { position: absolute; inset: 0 auto 0 0; width: 0; transition: width .3s ease; }
-    [data-ressource="hp"] .ressource-remplie { background: linear-gradient(to right, #8b3e3c, #bc5854); }
-    [data-ressource="mana"] .ressource-remplie { background: linear-gradient(to right, #3c5e8b, #5485bc); }
-    .ressource-texte {
-      position: absolute; inset: 0; text-align: center; line-height: 22px; color: var(--sur-accent); font-weight: 700;
-      text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
-    }
-    .ressource-commandes {
-      display: grid; grid-template-columns: 52px minmax(56px, 1fr) auto minmax(48px, 70px) 52px auto;
-      align-items: center; gap: 6px; margin-top: 8px;
-    }
-    .ressource-commandes button {
-      height: 46px; margin: 0; padding: 0 12px; border-radius: 8px; cursor: pointer;
-      font-size: 22px; font-weight: 700; line-height: 1; touch-action: manipulation;
-    }
-    .ressource-commandes [data-delta="-1"] { background: var(--danger-fond); border: 1px solid #8b3e3c; color: var(--danger); }
-    .ressource-commandes [data-delta="1"] { background: #dcebd9; border: 1px solid #3f7d4a; color: #2e5e36; }
-    .ressource-commandes [data-max] { background: var(--panneau); border: 1px solid var(--bord); color: var(--encre-douce); font-size: 15px; }
-    .ressource-commandes input { height: 46px; margin: 0; text-align: center; font-size: 20px; font-weight: 700; }
-    .ressource-commandes .divider-span { margin: 0; height: auto; padding: 0; }
-    .etat-enregistrement { grid-column: 1 / -1; margin: -4px 0 0; min-height: 1.2em; font-size: 13px; color: #2e7d32; text-align: right; }
-    .etat-enregistrement.erreur { color: var(--danger); }
-
-    /* Jets de survie : cases assez grandes pour le doigt. */
-    .survie-ligne { display: flex; align-items: center; }
-    .survie-ligne .divider-span { min-width: 70px; font-size: 20px; }
-    .survie-cases { display: flex; gap: 18px; }
-    .survie-cases input[type="checkbox"] { width: 26px; height: 26px; margin: 0; accent-color: #8b5e3c; cursor: pointer; }
-
-    /* Sorts et attaques : nom, dégâts et niveau d'un coup d'œil ; le
-       détail (durée, action, description) se déplie. */
-    #sorts-contenu { margin-top: 16px; }
-    .sorts-groupe + .sorts-groupe { margin-top: 14px; }
-    .sorts-groupe h3 { margin: 0 0 8px; font-size: 17px; }
-    .sorts-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; }
-    .sort { border: 1px solid var(--bord-clair); border-radius: 8px; background: var(--panneau); }
-    .sort summary {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 9px 10px;
-      cursor: pointer; list-style: none;
-    }
-    .sort summary::-webkit-details-marker { display: none; }
-    .sort summary::after { content: '▾'; margin-left: auto; opacity: .6; }
-    .sort[open] summary::after { content: '▴'; }
-    .sort-nom { font-weight: 700; margin-right: 2px; }
-    .sort-badge { padding: 1px 8px; border-radius: 10px; background: var(--actif); font-size: 13px; white-space: nowrap; }
-    .sort-badge.degats { background: var(--danger-fond); color: var(--danger); font-weight: 700; }
-    .sort-detail { padding: 0 10px 10px; font-size: 14px; }
-    .sort-detail p { margin: 4px 0 0; }
-    .sort-meta { color: var(--encre-douce); font-size: 13px; }
-    .sorts-vide { margin: 0; opacity: .8; }
-
-    /* Équipement et compétences (V2.3) : consultation en jeu, repliable. */
-    #equipement-repli > summary { cursor: pointer; font-weight: 700; margin-top: 12px; }
-    #equipement-contenu { margin-top: 12px; }
-    .equipement-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 9px 10px; }
-    .equipement-texte { margin: 0; white-space: pre-wrap; font-size: 14px; }
-
-    /* Notification : changement fait par le MJ (ou repos). */
-    .notification-jeu {
-      position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 50;
-      width: min(440px, calc(100vw - 24px)); box-sizing: border-box; padding: 12px 40px 12px 14px;
-      background: var(--panneau); border: 2px solid var(--bord); border-left-width: 8px; border-radius: 10px;
-      box-shadow: 0 6px 22px rgba(0, 0, 0, .3); cursor: pointer; animation: notification-entree .25s ease-out;
-    }
-    .notification-jeu[hidden] { display: none; }
-    .notification-jeu.perte { border-left-color: var(--danger); }
-    .notification-jeu.gain { border-left-color: #2e7d32; }
-    .notification-jeu strong { display: block; margin-bottom: 4px; }
-    .notification-jeu ul { margin: 0; padding-left: 18px; }
-    .notification-jeu .fermer { position: absolute; top: 6px; right: 10px; font-size: 20px; opacity: .6; }
-    @keyframes notification-entree { from { opacity: 0; transform: translate(-50%, -12px); } }
-
-    /* V2.7 — Rappel PV / mana en bas de l'écran, sur téléphone seulement. */
-    .barre-ressources {
-      position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 45;
-      display: flex; justify-content: center; gap: 22px; padding: 9px 12px;
-      border: 1px solid var(--bord); border-radius: 10px; background: var(--panneau); color: var(--encre);
-      font: 700 16px 'Segoe UI', system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); cursor: pointer;
-    }
-    .barre-ressources[hidden] { display: none; }
-    @media (min-width: 601px) { .barre-ressources { display: none !important; } }
-
-    /* V2.6 — « À vous de jouer » : reste en haut de l'écran pendant le tour. */
-    .votre-tour {
-      position: sticky; top: 0; z-index: 40; margin: 0 0 10px; padding: 12px 16px;
-      border: 2px solid #9a7410; border-radius: 10px; background: linear-gradient(#fff3c4, #f4d58d);
-      color: var(--encre); text-align: center; font-family: 'Uncial Antiqua', serif; font-size: 1.35rem;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, .25); animation: votre-tour-halo 1.6s ease-in-out infinite;
-    }
-    .votre-tour[hidden] { display: none; }
-    .votre-tour small { display: block; margin-top: 2px; font: 600 .8rem system-ui, sans-serif; opacity: .8; }
-    @keyframes votre-tour-halo { 50% { box-shadow: 0 0 0 5px rgba(212, 175, 55, .45), 0 4px 14px rgba(0, 0, 0, .25); } }
-    @media (prefers-reduced-motion: reduce) { .votre-tour { animation: none; } }
-
-    @media (max-width: 600px) {
-      .legende-champs { text-align: left; margin: 0 0 12px; }
-      /* Le titre de la page porte déjà le nom : seuls classe et race restent. */
-      .identite { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
-      .identite .field:first-child { display: none; }
-      .section .section { padding-left: 10px !important; padding-right: 10px !important; }
-      .section .grid { gap: 14px; }
-      .ressource-commandes { grid-template-columns: 50px minmax(52px, 1fr) auto minmax(44px, 60px) 50px auto; gap: 5px; }
-      .ressource-commandes [data-max] { padding: 0 8px; }
-    }
-  </style>
-  <link rel="stylesheet" href="joueur-mobile.css"/>
+  <link rel="stylesheet" href="jeu.css"/>
   <link rel="stylesheet" href="jets.css"/>
+  <link rel="stylesheet" href="joueur-mobile.css"/>
   <script src="outils-communs.js"></script>
   <script src="jets.js"></script>
 </head>
@@ -208,18 +18,17 @@
   <!-- V2.7 : rappel des PV et du mana sur téléphone, quand on fait défiler. -->
   <div id="barre-ressources" class="barre-ressources" role="button" tabindex="0" hidden
     aria-label="Revenir aux points de vie et au mana">
-    <span>❤️ <b id="barre-hp">–</b></span><span>🔷 <b id="barre-mana">–</b></span>
+    <span>PV <b id="barre-hp">–</b></span><span>Mana <b id="barre-mana">–</b></span>
   </div>
   <!-- V2.6 : bandeau tant que c'est le tour du joueur (initiative). -->
   <div id="votre-tour" class="votre-tour" role="status" aria-live="assertive" hidden>
-    ⚔️ À vous de jouer !<small id="votre-tour-round"></small>
+    À vous de jouer !<small id="votre-tour-round"></small>
   </div>
 
   <h1>Interface de Jeu</h1>
 
 
   <div class="section">
-    <h2>Interface de Jeu</h2>
     <!-- PC : contenu de jeu à gauche, statistiques à droite (voir le CSS
          .jeu-colonnes). Téléphone : les deux blocs s'enchaînent. -->
     <div class="jeu-colonnes">
@@ -237,7 +46,7 @@
     <!-- PV et mana : chaque bouton enregistre aussitôt dans la partie. -->
     <div class="jeu-rapide">
       <div class="ressource" data-ressource="hp">
-        <div class="ressource-tete"><span>❤️ Points de Vie</span></div>
+        <div class="ressource-tete"><span>Points de vie</span></div>
         <div class="ressource-jauge"><div class="ressource-remplie"></div><span class="ressource-texte">0 / 0</span></div>
         <div class="ressource-commandes">
           <button type="button" data-delta="-1" aria-label="Retirer 1 PV">−</button>
@@ -249,7 +58,7 @@
         </div>
       </div>
       <div class="ressource" data-ressource="mana">
-        <div class="ressource-tete"><span>🔷 Mana</span></div>
+        <div class="ressource-tete"><span>Mana</span></div>
         <div class="ressource-jauge"><div class="ressource-remplie"></div><span class="ressource-texte">0 / 0</span></div>
         <div class="ressource-commandes">
           <button type="button" data-delta="-1" aria-label="Retirer 1 point de mana">−</button>
@@ -266,10 +75,10 @@
     <!-- V2.8 : stress du groupe (réglé par le MJ), avantage et désavantage. -->
     <div id="etat-table" class="etat-table" aria-live="polite"></div>
 
-    <div class="grid">
+    <div class="grid jeu-etats">
       <div class="field">
         <label>Jets de survie</label>
-        <div style="display: flex; flex-direction: column; gap: 10px;">
+        <div>
           <!-- Ligne des "Réussi" -->
           <div class="survie-ligne">
             <span class="divider-span">Réussi</span>
@@ -289,7 +98,7 @@
             </div>
           </div>
         </div>
-        <button type="button" id="bouton-agonie" hidden>🎲 Dé d'agonie</button>
+        <button type="button" id="bouton-agonie" hidden>Dé d'agonie</button>
       </div>
 
       <div class="field">
@@ -335,7 +144,7 @@
 
     <!-- V2.8 : jets de toute la table, sauf les jets cachés du MJ. -->
     <section class="section notes-panel" id="jets-panel">
-      <h2>🎲 Jets de la table</h2>
+      <h2>Jets de la table</h2>
       <form class="jets-libre" id="jets-libre">
         <input type="text" id="jets-libre-formule" maxlength="60" placeholder="2d6 + 3" aria-label="Dés à lancer">
         <button type="submit">Lancer ces dés</button>
@@ -347,14 +156,14 @@
     <!-- Sorts et attaques du personnage : choisis sur la fiche, détaillés
          d'après les Données de jeu. -->
     <section class="section notes-panel" id="sorts-panel">
-      <h2>⚔️ Attaques et sorts</h2>
+      <h2>Attaques et sorts</h2>
       <div id="sorts-contenu"><p class="sorts-vide">Chargement...</p></div>
     </section>
 
     <!-- V2.3 : objets équipés et compétences, consultables en jeu sans
          ouvrir la fiche (V2.8 : les armes sont avec les attaques). Lecture seule : ils se modifient sur la fiche. -->
     <section class="section notes-panel" id="equipement-panel">
-      <h2>🎒 Équipement et compétences</h2>
+      <h2>Équipement et compétences</h2>
       <details id="equipement-repli">
         <summary>Objets équipés et compétences</summary>
         <div id="equipement-contenu"><p class="sorts-vide">Chargement...</p></div>
@@ -373,7 +182,7 @@
     </div><!-- fin de .jeu-colonnes -->
 
     <section class="section notes-panel" id="personal-notes-panel">
-      <h2>📝 Mes notes personnelles</h2>
+      <h2>Mes notes personnelles</h2>
       <p>Ces notes sont personnelles à votre personnage. Le MJ peut les consulter et les modifier.</p>
       <textarea id="personal-notes-input" class="notes-textarea" placeholder="Écrire vos notes de partie..."></textarea>
       <div class="notes-actions">
@@ -383,14 +192,14 @@
     </section>
 
     <section class="section notes-panel" id="public-notes-panel">
-      <h2>📢 Notes publiques du MJ</h2>
+      <h2>Notes publiques du MJ</h2>
       <div id="public-notes-list"><p>Chargement...</p></div>
     </section>
 
-  </div><!-- fin de la section h2 -->
-  <div style="text-align: center; margin-top: 30px;">
+  </div><!-- fin de la section -->
+  <div class="jeu-pied">
     <button id="fiche-btn" class="game-button">
-      Voir Fiche de Perso
+      Voir la fiche de personnage
     </button>
   </div>
   <script src="navbar.js"></script>
@@ -461,16 +270,16 @@
       const fini = pleine(joueur.survie?.echec) ? 'Mort' : pleine(joueur.survie?.reussi) ? 'Stabilisé' : '';
       bouton.hidden = (Number(joueur.hp?.current) || 0) > 0 || (Number(joueur.hp?.max) || 0) === 0;
       bouton.disabled = Boolean(fini);
-      bouton.textContent = fini || '🎲 Dé d\'agonie';
+      bouton.textContent = fini || 'Dé d\'agonie';
     }
 
     function setupJets() {
       fenetreJet = ArcaneJets.creerFenetre(() => ({ playerId: params.get('PlayerId'), stats: etatServeur?.stats, stress, jeton }));
       document.getElementById('player-stats').addEventListener('click', event => {
         const stat = event.target.closest('[data-jet-stat]')?.dataset.jetStat;
-        if (stat && etatServeur) fenetreJet.ouvrir({ type: 'caracteristique', stat, titre: `🎲 Jet de ${ArcaneJets.nomStat(stat)}` });
+        if (stat && etatServeur) fenetreJet.ouvrir({ type: 'caracteristique', stat, titre: `Jet de ${ArcaneJets.nomStat(stat)}` });
       });
-      document.getElementById('bouton-agonie').addEventListener('click', () => fenetreJet.ouvrir({ type: 'agonie', titre: '🎲 Dé d\'agonie' }));
+      document.getElementById('bouton-agonie').addEventListener('click', () => fenetreJet.ouvrir({ type: 'agonie', titre: 'Dé d\'agonie' }));
 
       const surAction = event => {
         const bouton = event.target.closest('[data-action]');
@@ -478,14 +287,14 @@
         const entree = sortsAffiches[Number(bouton.dataset.rang)];
         if (!entree) return;
         if (bouton.dataset.action === 'degats') {
-          fenetreJet.ouvrir({ type: 'degats', titre: `🎲 Dégâts : ${entree.nom}`, libelle: entree.nom, formule: entree.formule });
+          fenetreJet.ouvrir({ type: 'degats', titre: `Dégâts : ${entree.nom}`, libelle: entree.nom, formule: entree.formule });
         } else if (bouton.dataset.action === 'sort') {
           fenetreJet.ouvrir({
-            type: 'sort', titre: `✨ ${entree.nom}`, libelle: entree.nom, stat: 'magie', choixStat: true,
+            type: 'sort', titre: entree.nom, libelle: entree.nom, stat: 'magie', choixStat: true,
             sort: entree.sort, cout: entree.cout, note: entree.note
           });
         } else {
-          fenetreJet.ouvrir({ type: 'attaque', titre: `⚔️ ${entree.nom}`, libelle: entree.nom, stat: entree.stat, choixStat: true, formule: entree.formule });
+          fenetreJet.ouvrir({ type: 'attaque', titre: entree.nom, libelle: entree.nom, stat: entree.stat, choixStat: true, formule: entree.formule });
         }
       };
       document.getElementById('sorts-contenu').addEventListener('click', surAction);
@@ -505,8 +314,8 @@
       const rang = sortsAffiches.push(entree) - 1;
       const bouton = (action, texte) => `<button type="button" data-action="${action}" data-rang="${rang}">${texte}</button>`;
       return `<div class="sort-actions">${entree.sort
-        ? bouton('sort', `✨ Lancer${entree.cout ? ` (${entree.cout} mana)` : ''}`)
-        : bouton('attaque', '⚔️ Attaquer')}${entree.sort && !aFormule(entree.formule) ? '' : bouton('degats', '🎲 Dégâts')}</div>`;
+        ? bouton('sort', `Lancer${entree.cout ? ` (${entree.cout} mana)` : ''}`)
+        : bouton('attaque', 'Attaquer')}${entree.sort && !aFormule(entree.formule) ? '' : bouton('degats', 'Dégâts')}</div>`;
     }
 
     // -----------------------------------------------------------------
@@ -557,7 +366,7 @@
             const nom = champ(a.type) || 'Arme';
             return `<div class="sort"><div class="equipement-ligne">
               <span class="sort-nom">${escapeNotesHtml(nom)}</span>
-              ${champ(a.degats) ? `<span class="sort-badge degats">🎲 ${escapeNotesHtml(a.degats)}</span>` : ''}
+              ${champ(a.degats) ? `<span class="sort-badge degats">${escapeNotesHtml(a.degats)}</span>` : ''}
               ${boutonsJet({ nom, formule: champ(a.degats), stat: statArme(nom) })}</div></div>`;
           }).join('')}</div>
         </div>` : '';
@@ -585,11 +394,11 @@
               <details class="sort" data-cle="${escapeNotesHtml(cle)}" ${ouverts.has(cle) ? 'open' : ''}>
                 <summary>
                   <span class="sort-nom">${escapeNotesHtml(nom)}</span>
-                  ${degats ? `<span class="sort-badge degats">🎲 ${escapeNotesHtml(degats)}</span>` : ''}
+                  ${degats ? `<span class="sort-badge degats">${escapeNotesHtml(degats)}</span>` : ''}
                   ${groupe.niveau && entree.niveau && detail?.niveau !== null ? `<span class="sort-badge">Niv. ${escapeNotesHtml(entree.niveau)}</span>` : ''}
                 </summary>
                 <div class="sort-detail">
-                  ${meta.length ? `<p class="sort-meta">${meta.map(escapeNotesHtml).join(' · ')}</p>` : ''}
+                  ${meta.length ? `<p class="sort-meta">${meta.map(escapeNotesHtml).join(", ")}</p>` : ''}
                   <p style="white-space: pre-line">${detail?.description ? escapeNotesHtml(detail.description) : 'Pas de description dans les Données de jeu.'}</p>
                   ${boutonsJet(action)}
                 </div>
@@ -671,8 +480,8 @@
       if (!changements.length) return;
 
       const titre = event.source === 'repos'
-        ? (event.repos === 'long' ? '🛏️ Repos long' : '☕ Repos court')
-        : event.source === 'stress' ? '😰 Le stress du groupe pèse sur vous' : '🎲 Le MJ a modifié votre personnage';
+        ? (event.repos === 'long' ? 'Repos long' : 'Repos court')
+        : event.source === 'stress' ? 'Le stress du groupe pèse sur vous' : 'Le MJ a modifié votre personnage';
       const pv = changements.find(c => c.libelle === 'PV');
       const boite = document.getElementById('notification-jeu');
       boite.className = `notification-jeu${pv ? (pv.b < pv.a ? ' perte' : ' gain') : ''}`;
@@ -700,7 +509,7 @@
         document.getElementById('votre-tour').hidden = !aMoi;
         document.getElementById('votre-tour-round').textContent = aMoi ? `Round ${etat.round}` : '';
         titreOrigine ??= document.title;
-        document.title = aMoi ? `⚔️ À vous ! — ${titreOrigine}` : titreOrigine;
+        document.title = aMoi ? `À vous ! ${titreOrigine}` : titreOrigine;
         // Vibration quand le tour du joueur commence, pas à chaque mise à jour
         // de l'initiative pendant ce tour.
         const tour = aMoi ? String(etat.round) : null;
@@ -760,7 +569,7 @@
         if(!r.ok)throw new Error(x.message||'Impossible de sauvegarder les notes.');
         // Rien de nouveau tapé pendant l'envoi : la saisie est enregistrée.
         if(document.getElementById('personal-notes-input').value===content) notesModifiees=false;
-        status.textContent='✓ Enregistré';
+        status.textContent='Enregistré';
         status.style.color='';
       }catch(e){
         status.textContent=`${e.message} Nouvel essai à la prochaine frappe.`; status.style.color='var(--danger)';
@@ -1101,10 +910,10 @@
         });
         if (!reponse.ok) throw new Error(`Erreur HTTP ${reponse.status}`);
         if (saisiesEnAttente.get(id) === numero) saisiesEnAttente.delete(id);
-        afficherEnregistrement('✓ Enregistré');
+        afficherEnregistrement('Enregistré');
       } catch (erreur) {
         saisiesEnAttente.delete(id);
-        afficherEnregistrement(`⚠️ Non enregistré : ${erreur.message}`, true);
+        afficherEnregistrement(`Non enregistré : ${erreur.message}`, true);
         await refreshSessionFromServer();
       }
     }
@@ -1212,17 +1021,17 @@
         effect = 'Plus aucune protection';
       } else if (duraCurrent >= ((duraMax/3)*2)+1) {
         etat = 'Armure Neuve';
-        couleur = '#2e7d32';
+        couleur = 'var(--reussite)';
         couleurs = 'var(--encre)';
         effect = 'Protection maximale';
       } else if (duraCurrent >= (duraMax/3)+1) {
         etat = 'Armure Abîmée';
-        couleur = '#ff9800';
+        couleur = 'var(--tour)';
         couleurs = 'var(--encre)';
         effect = 'Bonus fixe supprimé';
       } else {
         etat = 'Armure Très Abîmée';
-        couleur = '#d32f2f';
+        couleur = 'var(--danger)';
         couleurs = 'var(--encre)';
         effect = 'Résultat du jet réduite de moitié';
       }

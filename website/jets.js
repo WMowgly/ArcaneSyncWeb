@@ -67,7 +67,7 @@ window.ArcaneJets = (() => {
     if (jet.saisi) details.push('vrais dés');
     const detail = details.filter(Boolean).map(d => `<span>${e(d)}</span>`).join('');
     return `<li class="${jet.cache ? 'jet-cache' : ''}" data-jet="${e(jet.id)}"><time>${heure}</time>
-      <span class="jet-texte"><strong>${e(jet.auteur?.nom)}</strong> ${e(titre)}${jet.cache ? ' 🙈 caché' : ''}
+      <span class="jet-texte"><strong>${e(jet.auteur?.nom)}</strong> ${e(titre)}${jet.cache ? ' (caché)' : ''}
         ${detail ? `<span class="jet-detail">${detail}</span>` : ''}</span>
       <span class="jet-resultat">${e(jet.type === 'degats' ? jet.total : jet.resultat ?? '')}</span><span class="jet-verdict">${etiquetteIssue(jet.issue)}</span>
       ${complement ? complement(jet) : ''}</li>`;
@@ -125,13 +125,13 @@ window.ArcaneJets = (() => {
       if (demande.type === 'agonie') {
         cadre(`<p class="jet-seuil"><strong>50</strong> ou moins</p>${regle({ seuil: 50 })}
           <p class="jet-note">Jet neutre : ni modificateur, ni stress. Un critique compte double.</p>
-          <button type="button" class="jet-principal" data-j="lancer">🎲 Lancer le dé d'agonie</button>
+          <button type="button" class="jet-principal" data-j="lancer">Lancer le dé d'agonie</button>
           ${vraisDes('<input type="number" data-j="de1" min="1" max="100" inputmode="numeric" aria-label="Résultat du dé">', 'Valider')}`);
       } else if (demande.type === 'degats') {
         cadre(`<label>Dés à lancer <input type="text" data-j="formule" maxlength="60" value="${e(demande.formule)}"></label>
           <p class="jet-note">Ajoutez ici vos dés de maîtrise et vos bonus, par exemple 1d8 + 1d6 + 2.</p>
           <label class="case"><input type="checkbox" data-j="maximum" ${demande.maximum ? 'checked' : ''}> Réussite critique : dégâts maximum</label>
-          <button type="button" class="jet-principal" data-j="lancer">🎲 Lancer les dégâts</button>
+          <button type="button" class="jet-principal" data-j="lancer">Lancer les dégâts</button>
           ${vraisDes('<input type="number" data-j="total" min="0" max="9999" inputmode="numeric" aria-label="Total des dés">', 'Valider le total')}
           <p class="jet-note">Le MJ applique ensuite les dégâts à la cible.</p>`);
       } else {
@@ -150,7 +150,7 @@ window.ArcaneJets = (() => {
           ${demande.type === 'sort' ? `<label>Coût en mana <input type="number" data-j="cout" min="0" max="999" value="${Number(demande.cout) || 0}"></label>
             <p class="jet-note">${demande.note ? `${e(demande.note)} ` : ''}Si le sort rate, la moitié du mana est dépensée.</p>
             <label class="case"><input type="checkbox" data-j="sansjet"> Ce sort touche sans jet</label>` : ''}
-          <button type="button" class="jet-principal" data-j="lancer">🎲 Lancer 1d100</button>
+          <button type="button" class="jet-principal" data-j="lancer">Lancer 1d100</button>
           <div data-j="zone-vrais"></div>`);
         $('zone-vrais').innerHTML = vraisDes(`<input type="number" data-j="de1" min="1" max="100" inputmode="numeric" aria-label="Premier dé">
           <input type="number" data-j="de2" min="1" max="100" inputmode="numeric" aria-label="Second dé">`, 'Valider');
@@ -186,7 +186,7 @@ window.ArcaneJets = (() => {
       const sansJet = Boolean($('sansjet')?.checked);
       $('zone-jet').hidden = sansJet;
       $('zone-vrais').hidden = sansJet;
-      $('lancer').textContent = sansJet ? '✨ Lancer le sort' : deuxDes() ? '🎲 Lancer deux d100' : '🎲 Lancer 1d100';
+      $('lancer').textContent = sansJet ? 'Lancer le sort' : deuxDes() ? 'Lancer deux d100' : 'Lancer 1d100';
     }
 
     function corpsDuJet(vrais) {
@@ -241,12 +241,12 @@ window.ArcaneJets = (() => {
           ${nombre !== undefined ? `<span class="jet-nombre">${e(nombre)}</span>` : ''}${etiquetteIssue(jet.issue)}
           ${jet.resultat !== undefined && jet.seuil !== undefined ? regle(jet) : ''}
           ${detail.map(d => `<p class="jet-note">${e(d)}</p>`).join('')}
-          ${jet.mana?.cout ? `<p>🔷 ${jet.mana.depense} mana dépensé</p>` : ''}
+          ${jet.mana?.cout ? `<p>${jet.mana.depense} mana dépensé</p>` : ''}
           ${ETATS_AGONIE[jet.etat] ? `<p><strong>${ETATS_AGONIE[jet.etat]}</strong></p>` : ''}
           ${gain ? `<p>${gain}</p>` : ''}</div>
-        ${suite ? '<button type="button" class="jet-principal" data-j="suite">🎲 Lancer les dégâts</button>' : ''}`);
+        ${suite ? '<button type="button" class="jet-principal" data-j="suite">Lancer les dégâts</button>' : ''}`);
       $('suite')?.addEventListener('click', () => ouvrir({
-        type: 'degats', titre: `🎲 Dégâts : ${jet.libelle}`, libelle: jet.libelle, formule: jet.formule || '', maximum: jet.issue === 'reussite-critique'
+        type: 'degats', titre: `Dégâts : ${jet.libelle}`, libelle: jet.libelle, formule: jet.formule || '', maximum: jet.issue === 'reussite-critique'
       }));
       ($('suite') || $('fermer')).focus();
     }

@@ -4,430 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Fiche de Personnage</title>
-  <link rel="stylesheet" href="polices/polices.css">
   <link rel="stylesheet" href="style.css"/>
-  <link rel="stylesheet" href="police-lisible.css"/>
   <script src="/socket.io/socket.io.js"></script>
   <script src="filtre-groupes.js"></script> 
-  <style>
-    body {
-      font-family: 'Uncial Antiqua', cursive;
-      background-size: cover;
-      background-color: var(--parchemin);
-      color: var(--encre);
-      margin: 0;
-      padding: 40px;
-    }
-
-    h1, h2 {
-      text-align: center;
-      text-shadow: 1px 1px 2px #00000050;
-    }
-
-    .section {
-      position: relative;
-      background: var(--panneau);
-      border: 1px solid var(--bord-clair);
-      border-radius: 10px;
-      padding: 50px 20px 20px 20px;
-      margin-bottom: 30px;
-      box-shadow: 0 1px 4px rgba(59, 47, 30, .14);
-      overflow: hidden;
-    }
-
-    .section h2 {
-      position: absolute;
-      top: -20px;
-      left: 20px;
-      background: var(--panneau);
-      padding: 0 10px;
-      font-size: 20px;
-      color: var(--encre-douce);
-      border: 1px solid var(--bord-clair);
-      border-radius: 8px;
-      z-index: 2;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 15px;
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 15px;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-    }
-    #inventory-editor { overflow-x: auto; }
-    #inventory-table { width: 100%; border-collapse: collapse; min-width: 850px; }
-    #inventory-table th, #inventory-table td { border: 1px solid var(--bord); padding: 6px; vertical-align: top; }
-    #inventory-table input, #inventory-table select, #inventory-table textarea { width: 100%; min-width: 0; box-sizing: border-box; }
-    #inventory-table textarea { min-height: 52px; resize: vertical; }
-    .inventory-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
-    .inventory-equipped { white-space: nowrap; text-align:center; }
-    .inventory-empty { text-align:center; opacity:.75; padding:14px; }
-
-
-    label {
-      font-weight: bold;
-      margin-bottom: 5px;
-      color: var(--encre);
-    }
-
-    input, textarea {
-      font-family: 'Uncial Antiqua', cursive;
-      padding: 6px 10px;
-      font-size: 16px;
-      background: var(--champ);
-      border: 2px solid var(--bord);
-      border-radius: 6px;
-      box-shadow: inset 0 0 4px #8b5e3c44;
-      box-sizing: border-box;
-      width: 100%;
-    }
-
-    textarea {
-      resize: vertical;
-      height: 150px;
-    }
-
-    #save-data-btn {
-      font-family: 'Uncial Antiqua', cursive;
-      padding: 10px 30px;
-      font-size: 18px;
-      background: var(--accent);
-      color: var(--sur-accent);
-      border: 2px solid var(--bord);
-      border-radius: 8px;
-      cursor: pointer;
-      box-shadow: 2px 2px 4px #3b2f1e66;
-      transition: all 0.3s ease;
-      margin: 20px 0;
-    }
-
-    #save-data-btn:hover {
-      background: var(--accent-fonce);
-      transform: translateY(-2px);
-      box-shadow: 3px 3px 6px #3b2f1e88;
-    }
-
-    #save-data-btn:active {
-      transform: translateY(0);
-      box-shadow: 1px 1px 3px #3b2f1e44;
-    }
-
-    .competences-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 15px;
-    }
-
-    .competences-table th, .competences-table td {
-      border: 1px solid var(--bord);
-      padding: 8px;
-      text-align: left;
-    }
-
-    .competences-table th {
-      background-color: rgba(139, 94, 60, 0.2);
-    }
-    .competences-table textarea.comp_effet {
-      height: auto; min-height: 0; resize: none; overflow: hidden;
-      field-sizing: content; line-height: 1.35;
-    }
-
-    .spells-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 15px;
-    }
-
-    .spell-item {
-      display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: 5px;
-      margin-bottom: 10px;
-    }
-
-    .spell-item label {
-      grid-column: 1 / -1;
-      margin-bottom: 0;
-    }
-
-    @media (max-width: 768px) {
-      .grid, .grid-3 {
-        grid-template-columns: repeat(2, 1fr);
-      }
-      .spells-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .grid, .grid-3 {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    select {
-      font-family: 'Uncial Antiqua', cursive;
-      padding: 6px 10px;
-      font-size: 16px;
-      background: var(--champ);
-      border: 2px solid var(--bord);
-      border-radius: 6px;
-      box-shadow: inset 0 0 4px #8b5e3c44;
-      box-sizing: border-box;
-      width: 100%;
-      color: var(--encre);
-      cursor: pointer;
-      appearance: none;
-      -webkit-appearance: none;
-      -moz-appearance: none;
-      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b5e3c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
-      background-repeat: no-repeat;
-      background-position: right 10px center;
-      background-size: 16px;
-      padding-right: 30px;
-    }
-
-    select:hover {
-      border-color: var(--bord);
-      background-color: var(--panneau);
-    }
-
-    select:focus {
-      outline: none;
-      border-color: var(--bord);
-      box-shadow: 0 0 0 2px #8b5e3c33;
-    }
-
-    select option {
-      background: var(--champ);
-      color: var(--encre);
-      padding: 8px;
-    }
-
-    .header-fields {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 15px;
-      margin-bottom: 20px;
-    }
-
-    .niveau-race {
-      display: grid;
-      grid-template-columns: 1fr 2fr;
-      gap: 10px;
-    }
-
-    .double-section-container {
-        display: flex;
-        gap: 30px;
-        margin-bottom: 30px;
-    }
-
-    .double-section-container .section {
-        flex: 1;
-    }
-
-    .sort-row {
-      background: rgba(139, 94, 60, 0.1);
-      padding: 15px;
-      margin-bottom: 10px;
-      border-radius: 8px;
-      display: grid;
-      grid-template-columns: 2fr 1fr 1fr;
-      gap: 10px;
-      align-items: center;
-    }
-
-    .add-btn {
-      font-family: 'Uncial Antiqua', cursive;
-      background: var(--accent);
-      color: var(--sur-accent);
-      border: none;
-      padding: 8px 16px;
-      border-radius: 4px;
-      cursor: pointer;
-      margin-top: 10px;
-    }
-
-    .add-btn:hover {
-      background: var(--accent-fonce);
-    }
-
-    .dual-input {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-  }
-
-  .dual-input input {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .divider-span {
-    color: var(--bord);
-    font-weight: bold;
-    padding: 0 5px;
-  }
-
-  .status-text {
-    margin-top: 5px;
-    font-size: 0.9em;
-    font-style: italic;
-  }
-
-  #player_armor {
-    font-weight: bold;
-  }
-  
-  .sort-row {
-    display: grid;
-    grid-template-columns: 2fr 1fr 1fr auto;  /* Modifié pour ajouter une colonne pour le bouton */
-    gap: 10px;
-    align-items: center;
-  }
-
-  .delete-btn {
-    font-family: 'Uncial Antiqua', cursive;
-    background: #d32f2f;
-    color: var(--sur-accent);
-    border: none;
-    padding: 4px 8px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 14px;
-  }
-
-  .delete-btn:hover {
-    background: #b71c1c;
-  }
-
-  .description-btn {
-    font-family: 'Uncial Antiqua', cursive;
-    background: var(--accent);
-    color: var(--sur-accent);
-    border: none;
-    padding: 2px 6px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 12px;
-    margin-left: 8px;
-  }
-
-  .description-btn:hover {
-    background: var(--accent-fonce);
-  }
-
-  .description-content {
-    display: none;
-    margin-top: 8px;
-    padding: 8px;
-    background: rgba(139, 94, 60, 0.1);
-    border-radius: 4px;
-    font-size: 0.9em;
-    grid-column: 1 / -1;
-  }
-
-  .description-content.visible {
-    display: block;
-  }
-  .description-content { white-space: pre-line; }
-
-  /* Mise en page compacte : sections courtes deux par deux, marges
-     resserrées, zones de texte moins hautes. */
-  /* style.css borne chaque section à 800 px et la centre : on élargit la
-     fiche à 1500 px, et les sections côte à côte remplissent leur colonne. */
-  .section { padding-top: 38px; margin: 0 auto 26px; max-width: 1500px; box-sizing: border-box; }
-  .duo, .double-section-container {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 26px;
-    max-width: 1500px;
-    margin: 0 auto;
-  }
-  .duo > .section, .double-section-container > .section { max-width: none; margin: 0 0 26px; }
-  /* La fiche organise elle-même ce conteneur (paires, puis pleine largeur) :
-     pas de la grille commune de style.css. */
-  .sections-container { display: block; max-width: 1500px; margin: 0 auto; }
-  #sorts-mineurs-container .sort-row { grid-template-columns: 2fr 1fr auto; }
-  .grid.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  textarea { height: 110px; }
-  textarea.textarea-courte { height: 80px; }
-  .weapons-table { width: 100%; }
-  @media (max-width: 900px) { .duo, .double-section-container { grid-template-columns: 1fr; } }
-
-  /* En-têtes des listes de sorts et d'attaques. */
-  .sort-entetes {
-    display: grid;
-    grid-template-columns: 2fr 1fr 1fr auto;
-    gap: 10px;
-    padding: 0 15px 4px;
-    font-size: 13px;
-    color: var(--encre-douce);
-  }
-  .sort-entetes.sans-niveau { grid-template-columns: 2fr 1fr auto; }
-  .filtre-type-ligne { display: flex; justify-content: flex-end; margin: -6px 0 6px; }
-  .filtre-type-ligne label { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 0; }
-  .filtre-type-ligne select { width: auto; font-size: 13px; padding: 3px 26px 3px 8px; }
-  .sort-hors-base { color: var(--danger); }
-
-  .fiche-nav { display: flex; justify-content: center; margin: -20px 0 24px; }
-  .retour-jeu-btn {
-    font-family: 'Uncial Antiqua', cursive;
-    padding: 8px 20px;
-    font-size: 16px;
-    background: var(--champ);
-    color: var(--encre-douce);
-    border: 2px solid var(--bord);
-    border-radius: 8px;
-    cursor: pointer;
-  }
-  .retour-jeu-btn:hover { background: var(--actif); }
-    /* État de la partie (session) : modifiable, enregistré dans la partie en
-       cours. V2.3 : fond bleuté et cadre plein ; le pointillé signifie
-       désormais partout « lecture seule », comme dans l'Interface de Jeu. */
-    .section input.etat-partie {
-      border-color: #3c5e8b;
-      background: var(--champ-partie);
-    }
-    .section input.lecture-seule {
-      background: transparent;
-      border: 2px dashed var(--bord-clair);
-      box-shadow: none;
-      color: var(--encre-douce);
-    }
-    /* Métamorphoses (druides) */
-    .metamorphoses-regles { margin: 0 0 12px; font-size: .9em; white-space: pre-line; }
-    .metamorphoses-liste {
-      display: grid; gap: 12px;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-    }
-    .forme {
-      border: 2px solid var(--bord); border-radius: 8px; padding: 10px 12px;
-      background: var(--champ);
-    }
-    .forme.verrouillee { opacity: .55; border-style: dashed; }
-    .forme h3 { margin: 0 0 4px; font-size: 17px; color: var(--encre-douce); }
-    .forme-meta { font-size: .85em; color: var(--encre-douce); margin: 0 0 6px; }
-    .forme-stats { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-    .forme-stats span { border: 1px solid var(--bord-clair); border-radius: 6px; padding: 2px 8px; font-size: .9em; }
-    .forme p { margin: 4px 0; font-size: .92em; }
-    .note-etat-partie {
-      margin: 0 0 10px;
-      font-size: 0.85em;
-      opacity: 0.8;
-    }
-</style>
+  <link rel="stylesheet" href="fiche.css"/>
   <link rel="stylesheet" href="joueur-mobile.css"/>
   <script src="outils-communs.js"></script>
 </head>
@@ -454,7 +34,7 @@
       <h2>Statistiques</h2>
       <div class="grid">
         <div class="field"><label>Force</label><input type="number" id="stat_force"></div>
-        <div class="field"><label>Dexterite</label><input type="number" id="stat_dexterite"></div>
+        <div class="field"><label>Dextérité</label><input type="number" id="stat_dexterite"></div>
         <div class="field"><label>Magie</label><input type="number" id="stat_magie"></div>
         <div class="field"><label>Constitution</label><input type="number" id="stat_constitution"></div>
         <div class="field"><label>Charisme</label><input type="number" id="stat_charisme"></div>
@@ -465,7 +45,7 @@
     </div>
     <div class="section">
       <h2>Survie et Défense</h2>
-      <p class="note-etat-partie">Les champs sur fond bleuté sont les valeurs de la partie en cours : les modifier ici met aussi la partie à jour à l'enregistrement. Les champs en pointillés sont en lecture seule.</p>
+      <p class="note-etat-partie">Les champs sur fond bleuté sont les valeurs de la partie en cours : les modifier ici met aussi la partie à jour à l'enregistrement. Une valeur sans cadre est en lecture seule.</p>
       <div class="grid grid-2">
           <div class="field">
           <label>Vie</label>
@@ -485,11 +65,11 @@
           </div>
         </div>
 
-          <div style="display: flex; flex-direction: column;">
+          <div class="field">
             <label>Vie bonus</label>
             <input type="number" id="player_vie_bonus" class="etat-partie" title="Valeur de la partie en cours : l'enregistrer met aussi la partie à jour.">
           </div>
-          <div style="display: flex; flex-direction: column;">
+          <div class="field">
             <label>Intox. <small>actuelle / Constitution</small></label>
             <div class="dual-input">
               <input type="number" id="player_intox" class="etat-partie" min="0" title="Valeur de la partie en cours : l'enregistrer met aussi la partie à jour.">
@@ -701,8 +281,8 @@
     </div>
   </div>
 
-  <div style="text-align: center;">
-<button id="save-data-btn" type="button">Sauvegarder</button>
+  <div class="fiche-pied">
+    <button id="save-data-btn" type="button">Sauvegarder</button>
     <button type="button" class="retour-jeu-btn" id="retour-jeu-btn-bas">← Retour à l'interface de jeu</button>
   </div>
 
@@ -1369,15 +949,15 @@ function updateArmorState() {
     effect = 'Plus aucune protection';
   } else if (duraCurrent >= ((duraMax/3)*2)+1) {
     etat = 'Armure Neuve';
-    couleur = '#2e7d32';
+    couleur = 'var(--reussite)';
     effect = 'Protection maximale';
   } else if (duraCurrent >= (duraMax/3)+1) {
     etat = 'Armure Abîmée';
-    couleur = '#ff9800';
+    couleur = 'var(--tour)';
     effect = 'Bonus fixe supprimé';
   } else {
     etat = 'Armure Très Abîmée';
-    couleur = '#d32f2f';
+    couleur = 'var(--danger)';
     effect = 'Résultat du jet réduite de moitié';
   }
   

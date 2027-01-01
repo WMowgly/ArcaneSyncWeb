@@ -114,12 +114,21 @@ console.log('PASS: cartes des mobs — jauges groupées, commandes colorées, bo
 }
 console.log('PASS: création — alignée sur la fiche (filtres, compétences, sans Ceinture/dos)');
 
-// --- Police lisible sur les pages joueur ---------------------------------------------------
+// --- V2.8 : polices du livre des règles, servies par le site --------------------------------
 {
-  for (const page of ['interface_jeu.html', 'fiche_perso.html', 'create_player.html']) {
-    verifier(source('website', page).includes('href="police-lisible.css"'), `${page} doit charger police-lisible.css.`);
+  for (const page of ['index.html', 'selecte_player.html', 'interface_jeu.html', 'fiche_perso.html', 'create_player.html',
+    'mj.html', 'modification.html', 'ecran.html', 'tableau.html', 'map.html']) {
+    const html = source('website', page);
+    verifier(/href="(style|themes)\.css"/.test(html), `${page} doit charger la feuille de style commune.`);
+    verifier(!/Uncial|Segoe UI/.test(html), `${page} garde une ancienne police.`);
   }
-  const css = source('website', 'police-lisible.css');
-  verifier(css.includes("'Segoe UI'") && css.includes("h1, h2, h3, h4, h5"), 'Police lisible : règles attendues absentes.');
+  const themes = source('website', 'themes.css');
+  verifier(/--police:[^;]*Crimson Pro/.test(themes) && /--police-titre:[^;]*Cinzel/.test(themes), 'Polices du livre absentes de themes.css.');
+  const polices = source('website', 'polices', 'polices.css');
+  verifier(!/https?:/.test(polices), 'Les polices doivent être servies par le site, sans Internet.');
+  for (const [, fichier] of polices.matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
+    const nom = fichier.split('/').pop();
+    verifier(fs.existsSync(path.join(__dirname, '..', 'website', 'polices', nom)), `Police absente : ${nom}`);
+  }
 }
-console.log('PASS: police lisible — texte courant lisible, Uncial Antiqua pour les titres');
+console.log('PASS: polices — celles du livre des règles, servies par le site');

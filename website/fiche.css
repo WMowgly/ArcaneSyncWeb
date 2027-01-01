@@ -1,0 +1,79 @@
+/* fiche.css
+   ---------------------------------------------------------------------------
+   V2.8 — Fiche de Personnage et Création : mêmes sections, mêmes champs. Ces
+   règles étaient recopiées dans les deux pages.
+   --------------------------------------------------------------------------- */
+.page-fiche > h1, .page-fiche > .section, .duo, .double-section-container, .sections-container { max-width: 1400px; margin-right: auto; margin-left: auto; }
+.section { max-width: none; }
+.duo, .double-section-container { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 44px; }
+.grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grid.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.section .field + .field { margin-top: 0; }
+.armor-fields, .pile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.section > h3, #competences-container > h3 { margin: 18px 0 8px; }
+textarea.textarea-courte { min-height: 80px; }
+
+/* Valeur de la partie en cours (enregistrée aussi dans la partie). */
+.section input.etat-partie { border-color: var(--mana); background: var(--champ-partie); }
+.section input.lecture-seule { color: var(--encre-douce); }
+.note-etat-partie, .creation-legende { margin: 0 0 12px; color: var(--encre-douce); font-size: 15px; }
+#player_armor { padding-left: 0; font-weight: 650; }
+
+/* Tableaux du livre : un cadre, un en-tête souligné de rouge, des filets. */
+.competences-table, #inventory-table { width: 100%; border-collapse: collapse; border: 1px solid var(--bord-clair); background: var(--panneau); }
+.competences-table th, #inventory-table th { padding: 8px 12px; border-bottom: 2px solid var(--titre); background: var(--actif); text-align: left; }
+.competences-table td, #inventory-table td { padding: 7px 12px; border-top: 1px solid var(--bord-clair); text-align: left; vertical-align: top; }
+.competences-table th:last-child { width: 90px; }
+.competences-table textarea.comp_effet { height: auto; min-height: 0; overflow: hidden; resize: none; field-sizing: content; line-height: 1.35; }
+.competences-vide, .inventory-empty { color: var(--encre-douce); font-style: italic; }
+#inventory-editor { overflow-x: auto; }
+#inventory-table { min-width: 850px; }
+#inventory-table textarea { min-height: 52px; }
+.inventory-actions { margin-top: 12px; }
+.inventory-equipped { text-align: center !important; white-space: nowrap; }
+.weapons-table { width: 100%; border-spacing: 0 6px; margin-top: -6px; }
+.weapons-table th { color: var(--encre-douce); font-size: 15px; font-weight: 600; text-align: left; }
+.weapons-table td { padding: 0; }
+.weapons-table td:first-child { width: 62%; padding-right: 8px; }
+
+/* Listes de sorts et d'attaques. */
+.filtre-type-ligne { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+.filtre-type-ligne label { display: flex; align-items: center; gap: 8px; color: var(--encre-douce); font-size: 15px; font-weight: 400; }
+.filtre-type-ligne select { width: auto; min-height: 34px; font-size: 15px; }
+.sort-entetes, .sort-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 38px; gap: 8px; align-items: center; }
+.sort-entetes.sans-niveau, #sorts-mineurs-container .sort-row { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 38px; }
+.sort-entetes { color: var(--encre-douce); font-size: 15px; }
+.sort-row { padding: 7px 0; border-bottom: 1px solid var(--bord-clair); }
+.sort-nom { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sort-hors-base { color: var(--danger); }
+.description-btn { flex: 0 0 auto; min-width: 34px; margin-left: 6px; padding: 5px 8px; }
+.delete-btn { padding: 5px 8px; border-color: var(--danger); background: transparent; color: var(--danger); }
+.delete-btn:hover:not(:disabled) { border-color: var(--danger); background: var(--danger-fond); }
+.description-content { display: none; grid-column: 1 / -1; margin-top: 2px; padding: 4px 0 4px 12px; border-left: 3px solid var(--titre); font-size: 15px; white-space: pre-line; }
+.description-content.visible { display: block; }
+.add-btn { margin-top: 12px; }
+
+/* Métamorphoses (druides). */
+.metamorphoses-regles { white-space: pre-line; }
+.metamorphoses-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.forme { padding: 12px 16px; border: 1px solid var(--bord-clair); border-top: 3px solid var(--titre); border-radius: 0 0 6px 6px; background: var(--panneau); }
+.forme.verrouillee { border-top-color: var(--bord); opacity: .65; }
+.forme-meta { margin: 2px 0 6px; color: var(--encre-douce); font-size: 15px; }
+.forme-stats { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 6px 0; padding: 6px 0; border: solid var(--bord-clair); border-width: 1px 0; font-size: 15px; }
+.forme p { margin: 4px 0; font-size: 15px; }
+
+/* Création : champs obligatoires et vérification avant l'enregistrement. */
+.requis { color: var(--danger); font-weight: 700; }
+.creation-erreurs { max-width: 560px; margin: 0 auto 14px; padding: 10px 16px; border-left: 3px solid var(--danger); background: var(--danger-fond); color: var(--danger); text-align: left; }
+.creation-erreurs ul { margin: 6px 0 0; padding-left: 20px; }
+.page-fiche .error { border-color: var(--danger) !important; box-shadow: 0 0 0 2px var(--danger-fond); }
+
+.fiche-nav { max-width: 1400px; margin: 0 auto 24px; }
+.fiche-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+#save-data-btn, #save_player_creation {
+  min-height: 46px; padding: 9px 34px; border-color: var(--accent); background: var(--accent); color: var(--sur-accent); font-size: 18px;
+}
+#save-data-btn:hover:not(:disabled), #save_player_creation:hover:not(:disabled) { border-color: var(--accent-fonce); background: var(--accent-fonce); }
+#save_player_creation:disabled { cursor: wait; }
+
+@media (max-width: 900px) { .duo, .double-section-container { grid-template-columns: minmax(0, 1fr); } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const liens = LIENS[iface]
     .map(([href, libelle]) => {
-      const actif = href.split('?')[0] === page ? ' class="actif"' : '';
+      const actif = href.split('?')[0] === page ? ' class="actif" aria-current="page"' : '';
       return `<a href="${href}"${actif}>${libelle}</a>`;
     })
     .join('');
@@ -66,85 +66,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const navbar = document.createElement('div');
   navbar.className = 'navbar-container';
   navbar.innerHTML = `
-    <style>
-      .navbar-container {
-        width: 100%;
-      }
-
-      /* V2.7 : menu ⚙️ Options (thèmes), à droite. */
-      .navbar-options {
-        margin-left: auto;
-      }
-
-      .navbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        padding: 0.5rem 1rem;
-        color: white;
-      }
-
-      .navbar-brand {
-        display: flex;
-        align-items: center;
-        flex-grow: 1;
-      }
-
-      .navbar-toggle {
-        font-size: 1.5rem;
-        cursor: pointer;
-        color: white;
-        display: none;
-      }
-
-      .navbar-links {
-        display: flex;
-        justify-content: center;
-        flex-grow: 8;
-        gap: 1rem;
-      }
-
-
-      .navbar a {
-        color: white;
-        text-decoration: none;
-        padding: 0.5rem;
-      }
-
-      .navbar a:hover,
-      .navbar a.actif {
-        background-color: #575757;
-        border-radius: 4px;
-      }
-
-      /* Responsive Styles */
-      @media (max-width: 768px) {
-        .navbar-toggle {
-          display: block;
-        }
-
-        .navbar-links {
-          display: none;
-          flex-direction: column;
-          width: 100%;
-        }
-
-        .navbar-links.active {
-          display: flex;
-        }
-
-        .navbar a {
-          padding: 1rem;
-          border-top: 1px solid #444;
-        }
-      }
-    </style>
-
     <div class="navbar">
-      <div class="navbar-brand">
-        <span class="navbar-toggle" id="js-navbar-toggle">&#9776;</span>
-      </div>
-      <div class="navbar-links" id="js-menu" data-interface="${iface}">${liens}</div>
+      <button type="button" class="navbar-toggle" id="js-navbar-toggle" aria-label="Menu" aria-controls="js-menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="navbar-links" id="js-menu" data-interface="${iface}" aria-label="Menu">${liens}</nav>
       <div class="navbar-options" id="js-options"></div>
     </div>
   `;
@@ -152,8 +78,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Thème de cet appareil ; le MJ règle aussi celui de l'Écran.
   window.ArcaneOutils?.monterOptions(document.getElementById('js-options'), { themeEcran: iface === 'mj' });
 
-  // Toggle menu on small screens
-  document.getElementById('js-navbar-toggle').addEventListener('click', () => {
-    document.getElementById('js-menu').classList.toggle('active');
+  // Petit écran : le bouton déplie les liens sous la barre (styles : style.css).
+  const bouton = document.getElementById('js-navbar-toggle');
+  bouton.addEventListener('click', () => {
+    bouton.setAttribute('aria-expanded', String(document.getElementById('js-menu').classList.toggle('active')));
   });
 });

@@ -94,20 +94,20 @@
     style.id = 'mjc-style';
     style.textContent = `
       .mjc-fond { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center;
-        justify-content: center; background: rgba(0, 0, 0, .6); padding: 16px; }
-      .mjc-boite { width: 100%; max-width: 360px; box-sizing: border-box; padding: 20px;
-        background: #fffaf0; color: #3b2614; border: 2px solid #8b5e3c; border-radius: 10px;
-        font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
-      .mjc-boite h2 { margin: 0 0 8px; font-size: 20px; }
-      .mjc-boite p { margin: 0 0 12px; line-height: 1.4; }
-      .mjc-boite label { display: block; margin: 0 0 10px; font-weight: 600; }
-      .mjc-boite input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px;
-        font: inherit; border: 1px solid #8b5e3c; border-radius: 6px; background: #fff; color: #222; }
-      .mjc-erreur { color: #a11; min-height: 1.2em; }
+        justify-content: center; background: rgba(20, 12, 6, .6); padding: 16px; }
+      .mjc-boite { width: 100%; max-width: 380px; box-sizing: border-box; padding: 20px 24px 22px;
+        background: var(--parchemin); color: var(--encre); border: 1px solid var(--bord-clair); border-top: 3px solid var(--titre); border-radius: 0 0 8px 8px;
+        font: 16px/1.45 var(--police); text-align: left; box-shadow: var(--ombre); }
+      .mjc-boite h2 { margin: 0 0 8px; font: 700 1.3rem/1.25 var(--police-titre); color: var(--titre); }
+      .mjc-boite p { margin: 0 0 12px; }
+      .mjc-boite label { display: block; margin: 0 0 10px; font-size: 15px; font-weight: 600; opacity: 1; }
+      .mjc-boite input { display: block; width: 100%; min-height: 40px; box-sizing: border-box; margin-top: 4px; padding: 6px 10px;
+        font: inherit; border: 1px solid var(--bord); border-radius: 6px; background: var(--champ); color: var(--encre); }
+      .mjc-erreur { color: var(--danger); min-height: 1.2em; }
       .mjc-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-      .mjc-actions button { font: inherit; padding: 8px 14px; border-radius: 6px; cursor: pointer;
-        border: 1px solid #8b5e3c; background: #f3e3c8; color: #3b2614; width: auto; height: auto; margin: 0; }
-      .mjc-actions button[type="submit"] { background: #8b5e3c; color: #fff; }
+      .mjc-actions button { font: 600 15px var(--police); min-height: 38px; padding: 6px 15px; border-radius: 6px; cursor: pointer;
+        border: 1px solid var(--bord); background: var(--panneau); color: var(--encre); width: auto; height: auto; margin: 0; }
+      .mjc-actions button[type="submit"] { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
     `;
     document.head.appendChild(style);
   }

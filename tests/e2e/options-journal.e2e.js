@@ -36,7 +36,7 @@ module.exports = {
     verifier(await page.evaluer("document.documentElement.dataset.theme === 'nuit' && localStorage.getItem('arcanesync-theme') === 'nuit'"),
       'Options : le thème Nuit s\'applique et est mémorisé');
     const fondNuit = await page.evaluer('getComputedStyle(document.body).backgroundColor');
-    verifier(fondNuit === 'rgb(23, 19, 14)', `Nuit : fond de page sombre (${fondNuit})`);
+    verifier(fondNuit === 'rgb(23, 19, 15)', `Nuit : fond de page sombre (${fondNuit})`);
     await page.capture('theme-nuit-carte.png');
     await page.evaluer("document.querySelector('[data-theme-ecran]').value = 'divin'; document.querySelector('[data-theme-ecran]').dispatchEvent(new Event('change'))");
     await page.attendre('false', 4);

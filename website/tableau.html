@@ -10,14 +10,22 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="mj-code.js"></script>
   <style>
-    /* V2.4 — Même habillage que la carte MJ : panneaux clairs à fin liseré,
-       police système lisible, Uncial Antiqua réservée aux titres. */
+    /* V2.4 — Même habillage que la carte MJ : panneaux clairs à fin liseré. */
     body{
       margin:0; padding:0 0 16px; background:var(--parchemin); color:var(--encre);
-      font-family:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',sans-serif;
+      font-family:var(--police);
       font-size:13px; line-height:1.4;
     }
-    h1,h2,h3{font-family:'Uncial Antiqua',cursive;font-weight:400;margin:0}
+        /* V2.8 — Panneaux denses : on garde les petites tailles de cet écran, à
+       l'intérieur de l'habillage commun (style.css). */
+    button,select,input,textarea{min-height:0}
+    button{font-weight:400}
+    h1{margin:0;padding:0}
+    h1::before,h1::after{display:none}
+    h1,h2,h3{font-weight:700}
+    h2,h3{margin:0}
+    .navbar-container{margin:0 0 8px}
+    .navbar{padding:0 10px}
 
     .scene-container{width:100%;max-width:1900px;margin:0 auto;padding:0 10px;box-sizing:border-box}
     .tableau-tete{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:8px 2px 10px}
@@ -89,14 +97,14 @@
     .entity-item.mob{border-left-color:var(--danger)}
     .entity-item.cache{border-style:dashed;border-left-style:solid;background:var(--panneau)}
     .entity-item.mort{opacity:.62}
-    .entity-item.actif{border-color:#d4af37;border-left-color:#d4af37;background:#fff6d9;box-shadow:0 0 0 2px rgba(212,175,55,.35)}
+    .entity-item.actif{border-color:var(--tour);border-left-color:var(--tour);background:var(--tour-fond);box-shadow:0 0 0 2px color-mix(in srgb,var(--tour) 35%,transparent)}
     .entite-nom{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .entity-item.actif .entite-nom::before{content:'▶ ';color:#9a7410}
+    .entity-item.actif .entite-nom::before{content:'▶ ';color:var(--tour)}
     .jauge{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:5px;margin-top:4px}
     .jauge-nom{font-size:10.5px;font-weight:700;color:var(--encre-douce)}
     .jauge-barre{position:relative;height:15px;border:1px solid var(--bord);border-radius:8px;background:var(--actif);overflow:hidden}
     .jauge-remplie{position:absolute;inset:0 auto 0 0}
-    .jauge-mana .jauge-remplie{background:linear-gradient(to right,#3c5e8b,#5485bc)}
+    .jauge-mana .jauge-remplie{background:var(--mana)}
     .jauge-texte{position:absolute;inset:0;text-align:center;line-height:13px;font-size:11px;font-weight:700;color:var(--sur-accent);
       text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000}
     .entite-etats{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
@@ -110,7 +118,7 @@
     #entity-modal[hidden]{display:none}
     .modal-fond{position:fixed;inset:0;background:rgba(30,24,14,.55);z-index:50;
       display:flex;align-items:center;justify-content:center;padding:16px}
-    .modal{background:var(--panneau);border:2px solid var(--bord);border-radius:10px;
+    .modal{background:var(--panneau);border:1px solid var(--bord-clair);border-top:3px solid var(--titre);border-radius:0 0 8px 8px;
       width:min(430px,100%);max-height:92vh;overflow-y:auto;box-sizing:border-box;
       box-shadow:0 8px 28px rgba(30,24,14,.4);padding:14px 16px 16px;text-align:left}
     .modal h2{font-size:15px;margin-bottom:2px}
@@ -165,7 +173,7 @@
 
   <main class="scene-container">
     <header class="tableau-tete">
-      <h1>📝 Tableau blanc</h1>
+      <h1>Tableau blanc</h1>
       <span id="scene-role" class="role-badge">Mode spectateur</span>
       <div id="choix-ecran" hidden></div>
       <span id="scene-status" class="statut">Connexion au tableau…</span>
@@ -279,7 +287,7 @@
     let selectionId = null;
 
     roleEl.textContent =
-      role === 'mj' ? '🎲 Mode MJ' :
+      role === 'mj' ? 'Mode MJ' :
       role === 'player' ? '👤 Mode joueur' :
       '👁️ Mode spectateur';
     resetButton.hidden = role !== 'mj';
@@ -487,7 +495,7 @@
     function dessinerTrace(trace) {
       if(trace.type==='texte'){
         cctx.fillStyle=trace.color;
-        cctx.font=`${trace.size*5}px Uncial Antiqua`;
+        cctx.font=`${trace.size*5}px Cinzel`;
         cctx.fillText(trace.text,trace.x,trace.y);
         return;
       }

@@ -18,31 +18,31 @@
   const STYLE = `
     .choix-ecran {
       display: inline-flex; align-items: center; white-space: nowrap;
-      border: 2px solid var(--bord); border-radius: 8px; overflow: hidden; background: var(--panneau);
-      font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px;
+      border: 1px solid var(--bord); border-radius: 6px; overflow: hidden; background: var(--panneau);
+      font-family: var(--police); font-size: 15px;
     }
     .choix-ecran span { padding: 0 9px; font-weight: 600; color: var(--encre-douce); }
     .choix-ecran button {
-      margin: 0; padding: 6px 11px; border: 0; border-left: 1px solid var(--bord); border-radius: 0;
+      min-height: 0; margin: 0; padding: 6px 11px; border: 0; border-left: 1px solid var(--bord); border-radius: 0;
       background: transparent; color: var(--encre-douce); font: inherit; cursor: pointer;
     }
     .choix-ecran button:hover { background: var(--actif); }
     .choix-ecran button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); font-weight: 600; }
     .choix-ecran button.choix-rideau { border-left-width: 3px; }
-    .choix-ecran button.choix-rideau[aria-pressed="true"] { background: #3b2f1e; color: #f4d58d; }
+    .choix-ecran button.choix-rideau[aria-pressed="true"] { background: var(--encre); color: var(--parchemin); }
     .choix-ecran button.choix-rideau-message { padding: 6px 9px; }
     /* V2.6 — Menu du message du rideau (posé sur la page, sous le bouton ✎). */
     .rideau-menu {
       position: fixed; z-index: 1000; width: min(330px, calc(100vw - 16px)); box-sizing: border-box;
-      padding: 10px 12px 12px; border: 2px solid var(--bord); border-radius: 9px; background: var(--panneau);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, .28); color: var(--encre);
-      font: 13px 'Segoe UI', system-ui, sans-serif; text-align: left;
+      padding: 12px 14px 14px; border: 1px solid var(--bord); border-top: 3px solid var(--titre); border-radius: 0 0 8px 8px; background: var(--panneau);
+      box-shadow: var(--ombre); color: var(--encre);
+      font: 15px var(--police); text-align: left;
     }
     .rideau-menu[hidden] { display: none; }
     .rideau-menu strong { display: block; margin-bottom: 6px; color: var(--encre-douce); }
     .rideau-modeles { display: grid; gap: 4px; margin-bottom: 8px; }
     .rideau-menu button {
-      margin: 0; padding: 5px 9px; border: 1px solid var(--bord-clair); border-radius: 6px; background: var(--panneau);
+      min-height: 0; margin: 0; padding: 5px 9px; border: 1px solid var(--bord-clair); border-radius: 6px; background: var(--panneau);
       color: var(--encre); font: inherit; text-align: left; cursor: pointer; box-shadow: none;
     }
     .rideau-menu button:hover { background: var(--actif); }
@@ -85,10 +85,10 @@
     conteneur.setAttribute('role', 'group');
     conteneur.setAttribute('aria-label', "Affichage de l'Écran partagé");
     conteneur.title = "Ce qu'affiche l'Écran partagé";
-    conteneur.innerHTML = `<span>🖥️ Écran</span>
+    conteneur.innerHTML = `<span>Écran</span>
       <button type="button" data-ecran-vue="carte" aria-pressed="false">Carte</button>
       <button type="button" data-ecran-vue="tableau" aria-pressed="false">Tableau blanc</button>
-      <button type="button" class="choix-rideau" data-ecran-rideau aria-pressed="false">🎭 Rideau</button>
+      <button type="button" class="choix-rideau" data-ecran-rideau aria-pressed="false">Rideau</button>
       <button type="button" class="choix-rideau-message" data-ecran-rideau-message aria-haspopup="dialog" aria-expanded="false"
         title="Choisir le message affiché sur le rideau">✎</button>`;
 
@@ -104,7 +104,7 @@
       if (typeof baisse === 'boolean') rideauBaisse = baisse;
       if (typeof message === 'string') messageRideau = message;
       boutonRideau.setAttribute('aria-pressed', String(rideauBaisse));
-      boutonRideau.textContent = rideauBaisse ? '🎭 Rideau baissé' : '🎭 Rideau';
+      boutonRideau.textContent = rideauBaisse ? 'Rideau baissé' : 'Rideau';
       boutonRideau.title = `${rideauBaisse ? 'Lever' : 'Baisser'} le rideau : l'Écran n'affiche plus rien `
         + `(préparation d'une carte, créatures à placer). Message : « ${messageRideau || MESSAGE_PAR_DEFAUT} »`;
     };
@@ -134,7 +134,7 @@
     menu.hidden = true;
     menu.setAttribute('role', 'dialog');
     menu.setAttribute('aria-label', 'Message du rideau');
-    menu.innerHTML = `<strong>🎭 Message du rideau</strong>
+    menu.innerHTML = `<strong>Message du rideau</strong>
       <div class="rideau-modeles">${MODELES.map((modele, i) => `<button type="button" data-modele="${i}">${
         echapper(modele || `${MESSAGE_PAR_DEFAUT} (par défaut)`)}</button>`).join('')}</div>
       <input type="text" maxlength="120" placeholder="Ou votre propre message…" aria-label="Message du rideau">

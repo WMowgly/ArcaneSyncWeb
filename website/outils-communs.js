@@ -1,7 +1,7 @@
 // outils-communs.js
 // ---------------------------------------------------------------------------
 // Petites fonctions partagées par toutes les pages (V2.3), et le thème de
-// l'interface avec son menu ⚙️ Options (V2.7).
+// l'interface avec son menu Options (V2.7).
 //
 // L'échappement HTML était recopié à l'identique dans une dizaine de pages.
 // Il est défini ici une fois ; chaque page garde son nom habituel (escapeHtml,
@@ -75,29 +75,28 @@ window.ArcaneOutils = Object.freeze({
       const style = document.createElement('style');
       style.id = 'style-options';
       style.textContent = `
-        .options-bouton { margin: 0; padding: 4px 10px; border: 1px solid var(--sur-accent); border-radius: 6px;
-          background: transparent; color: var(--sur-accent); font: 600 14px 'Segoe UI', system-ui, sans-serif; cursor: pointer; }
-        .options-panneau { position: fixed; z-index: 1000; width: min(300px, calc(100vw - 24px)); box-sizing: border-box;
-          padding: 12px; border: 1px solid var(--bord); border-radius: 9px; background: var(--panneau); color: var(--encre);
-          box-shadow: 0 8px 24px rgba(0, 0, 0, .3); font: 13px 'Segoe UI', system-ui, sans-serif; text-align: left; }
+        .options-bouton { white-space: nowrap; }
+        .options-panneau { position: fixed; z-index: 1000; width: min(310px, calc(100vw - 24px)); padding: 14px 16px 16px;
+          border: 1px solid var(--bord); border-top: 3px solid var(--titre); border-radius: 0 0 8px 8px; background: var(--panneau); color: var(--encre);
+          box-shadow: var(--ombre); font: 15px var(--police); text-align: left; }
         .options-panneau[hidden] { display: none; }
-        .options-panneau strong { display: block; margin: 0 0 6px; }
-        .options-panneau .options-themes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-        .options-panneau button { margin: 0; padding: 6px 8px; font: inherit; font-weight: 600; text-align: left; }
-        .options-panneau button[aria-pressed="true"] { outline: 2px solid var(--bord); background: var(--actif); }
-        .options-panneau .pastille { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 50%;
+        .options-panneau strong { display: block; margin: 0 0 8px; }
+        .options-panneau .options-themes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+        .options-panneau button { margin: 0; padding: 6px 9px; font: 600 15px var(--police); text-align: left; }
+        .options-panneau button[aria-pressed="true"] { border-color: var(--titre); background: var(--actif); box-shadow: inset 0 0 0 1px var(--titre); }
+        .options-panneau .pastille { display: inline-block; width: 13px; height: 13px; margin-right: 7px; border-radius: 50%;
           vertical-align: -1px; border: 1px solid rgba(0, 0, 0, .35); }
-        .options-panneau select { width: 100%; padding: 5px; border: 1px solid var(--bord); border-radius: 6px; font: inherit; }`;
+        .options-panneau select { width: 100%; font: inherit; }`;
       document.head.appendChild(style);
     }
-    const PASTILLES = { parchemin: '#fdf6e3', nuit: '#17130e', divin: '#ffffff', steampunk: '#8c5a2b' };
+    const PASTILLES = { parchemin: '#f4ede0', nuit: '#17130f', divin: '#ffffff', steampunk: '#8c5a2b' };
     let actuel = 'parchemin';
     try { actuel = localStorage.getItem('arcanesync-theme') || 'parchemin'; } catch (_) { /* stockage indisponible */ }
 
     const bouton = document.createElement('button');
     bouton.type = 'button';
     bouton.className = 'options-bouton';
-    bouton.textContent = '⚙️ Options';
+    bouton.textContent = 'Options';
     bouton.setAttribute('aria-expanded', 'false');
     const panneau = document.createElement('div');
     panneau.className = 'options-panneau';

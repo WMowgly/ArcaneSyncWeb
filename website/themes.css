@@ -1,63 +1,93 @@
 /* themes.css
    ---------------------------------------------------------------------------
-   V2.7 — Couleurs de l'interface, par thème. Les pages n'écrivent plus ces
-   couleurs en dur : elles utilisent ces variables. Le thème d'un appareil se
-   choisit dans ⚙️ Options (outils-communs.js) ; celui de l'Écran, par le MJ.
+   Couleurs et polices de l'interface, par thème. Les pages n'écrivent pas de
+   couleur en dur : elles utilisent ces variables. Le thème d'un appareil se
+   choisit dans Options (outils-communs.js) ; celui de l'Écran, par le MJ.
 
-   --sur-accent : texte posé sur l'accent (boutons bruns, barre de navigation,
-   chiffres des jauges) ; il reste clair dans tous les thèmes.
+   V2.8 : « Parchemin » et « Nuit » reprennent le jour et la nuit du livre des
+   règles (parchemin, encre, rouge de rubrique, menu couleur de reliure).
+
+   --sur-accent : texte posé sur l'accent (boutons pleins, jauges) ; il reste
+   clair dans tous les thèmes.
    --------------------------------------------------------------------------- */
 :root {
-  --parchemin: #fdf6e3;     /* fond de page */
-  --panneau: #fffaf0;       /* panneaux, cartes */
-  --champ: #fefae0;         /* champs de saisie */
-  --bord: #8b5e3c;
-  --bord-clair: #d9c8a9;
-  --encre: #3b2f1e;         /* texte */
-  --encre-douce: #5c3b21;   /* texte secondaire */
-  --actif: #e6d9b8;         /* survol, élément choisi */
-  --danger: #9b2c2c;
-  --danger-fond: #f7e2e2;
-  --reussite: #2e6e38;      /* jet réussi */
-  --accent: #8b5e3c;        /* boutons principaux */
-  --accent-fonce: #5c3b21;
-  --sur-accent: #fefae0;
-  --barre: #8b5e3c;         /* barre de navigation */
-  --titre: #3b2f1e;
-  --piste: #e0e0e0;         /* fond vide des jauges */
-  --champ-partie: #eef3fa;  /* fiche : valeur de la partie en cours (bleuté) */
+  --police: 'Crimson Pro', Georgia, 'Times New Roman', serif;
+  --police-titre: Cinzel, 'Crimson Pro', Georgia, serif;
+
+  --parchemin: #f4ede0;     /* fond de page */
+  --panneau: #fbf7ef;       /* panneaux, cartes */
+  --champ: #fffdf8;         /* champs de saisie */
+  --bord: #b8a482;          /* cadre d'un champ ou d'un bouton */
+  --bord-clair: #ddd0bb;    /* filets */
+  --encre: #2b2119;         /* texte */
+  --encre-douce: #6a5b4e;   /* texte secondaire */
+  --actif: #ece3d2;         /* survol, élément choisi */
+  --danger: #9b2a1c;
+  --danger-fond: #f5e2da;
+  --reussite: #2f6b45;      /* jet réussi, soin */
+  --reussite-fond: #e1ebdf;
+  --accent: #7d1d12;        /* boutons principaux */
+  --accent-fonce: #9b2a1c;  /* les mêmes, au survol */
+  --sur-accent: #fffaf3;
+  --titre: #7d1d12;
+  --piste: #e6dac5;         /* fond vide des jauges */
+  --pv: #9b2a1c;
+  --mana: #2f5878;
+  --champ-partie: #e9eff2;  /* fiche : valeur de la partie en cours (bleuté) */
+  --tour: #b08532;          /* combattant dont c'est le tour */
+  --tour-fond: #f6e9c9;
+  /* Le menu : la reliure du livre. */
+  --barre: #e9dfcc;
+  --barre-encre: #2b2119;
+  --barre-douce: #6f6255;
+  --barre-filet: #d6c8b0;
+  --barre-actif: #7d1d12;
+  --barre-sur-actif: #ffffff;
+  --grain: radial-gradient(ellipse at 20% 0%, rgba(255, 255, 255, .55), transparent 60%),
+    radial-gradient(ellipse at 100% 100%, rgba(150, 110, 60, .08), transparent 55%);
+  --ombre: 0 12px 32px -10px rgba(60, 40, 20, .45);
   color-scheme: light;
 }
 
 :root[data-theme="nuit"] {
-  --piste: #3a3128;
-  --champ-partie: #1f2a36;
-  --parchemin: #17130e;
-  --panneau: #221c15;
-  --champ: #2b231a;
-  --bord: #b08a5a;
-  --bord-clair: #4a3c2b;
-  --encre: #eee3cc;
-  --encre-douce: #d2bf9a;
-  --actif: #3a2f22;
-  --danger: #ef8a7d;
-  --danger-fond: #4a2320;
-  --reussite: #8fce97;
-  --accent: #8a6238;
-  --accent-fonce: #6e4c2a;
-  --sur-accent: #fbf3e0;
-  --barre: #2c2218;
-  --titre: #f2dfb3;
+  --parchemin: #17130f;
+  --panneau: #211b16;
+  --champ: #2a231c;
+  --bord: #5d4e3f;
+  --bord-clair: #3a3027;
+  --encre: #ebe2d4;
+  --encre-douce: #b3a593;
+  --actif: #332a22;
+  --danger: #e08a74;
+  --danger-fond: #40211a;
+  --reussite: #7fc49a;
+  --reussite-fond: #20352a;
+  --accent: #7a2417;
+  --accent-fonce: #93301f;
+  --sur-accent: #fbeee6;
+  --titre: #d97f69;
+  --piste: #3a3027;
+  --pv: #b3452f;
+  --mana: #4d7f9f;
+  --champ-partie: #1f2b33;
+  --tour: #d9b062;
+  --tour-fond: #3a2f1a;
+  --barre: #100d0a;
+  --barre-encre: #e6dccd;
+  --barre-douce: #a09280;
+  --barre-filet: #2a231c;
+  --barre-actif: #5e1a10;
+  --barre-sur-actif: #fbeee6;
+  --grain: radial-gradient(ellipse at 20% 0%, rgba(255, 220, 170, .04), transparent 60%);
+  --ombre: 0 14px 36px -10px rgba(0, 0, 0, .8);
   color-scheme: dark;
 }
 
 :root[data-theme="divin"] {
-  --piste: #e9e5da;
-  --champ-partie: #eef3fa;
   --parchemin: #f6f7f9;
   --panneau: #ffffff;
   --champ: #fbfaf5;
-  --bord: #b8964f;
+  --bord: #c6ab6c;
   --bord-clair: #e3d8bd;
   --encre: #3a3428;
   --encre-douce: #6f5d34;
@@ -65,21 +95,32 @@
   --danger: #a63d3d;
   --danger-fond: #f8e4e1;
   --reussite: #2f7040;
-  --accent: #b08d47;
-  --accent-fonce: #8c6d30;
+  --reussite-fond: #e2efe2;
+  --accent: #8c6d30;
+  --accent-fonce: #a5823c;
   --sur-accent: #ffffff;
-  --barre: #b08d47;
-  --titre: #9a7a35;
+  --titre: #86682a;
+  --piste: #e9e5da;
+  --pv: #a63d3d;
+  --mana: #3f6f9c;
+  --champ-partie: #eef3fa;
+  --tour: #b8964f;
+  --tour-fond: #fbf2d9;
+  --barre: #ffffff;
+  --barre-encre: #3a3428;
+  --barre-douce: #6f5d34;
+  --barre-filet: #e3d8bd;
+  --barre-actif: #8c6d30;
+  --barre-sur-actif: #ffffff;
+  --grain: none;
   color-scheme: light;
 }
 
 :root[data-theme="steampunk"] {
-  --piste: #3a3f46;
-  --champ-partie: #243140;
   --parchemin: #1b1f23;
   --panneau: #262a30;
   --champ: #2f343b;
-  --bord: #b07a45;
+  --bord: #85603c;
   --bord-clair: #4b4036;
   --encre: #e8dcc4;
   --encre-douce: #c8b48c;
@@ -87,11 +128,25 @@
   --danger: #f08a75;
   --danger-fond: #4a2a24;
   --reussite: #8fce97;
+  --reussite-fond: #24382b;
   --accent: #8c5a2b;
-  --accent-fonce: #6d4520;
+  --accent-fonce: #a56c36;
   --sur-accent: #f6ead2;
-  --barre: #2e2419;
   --titre: #9ee39e;
+  --piste: #3a3f46;
+  --pv: #b04a38;
+  --mana: #4f7fa0;
+  --champ-partie: #243140;
+  --tour: #d9a45c;
+  --tour-fond: #40331f;
+  --barre: #15181b;
+  --barre-encre: #e8dcc4;
+  --barre-douce: #b09c78;
+  --barre-filet: #33302b;
+  --barre-actif: #8c5a2b;
+  --barre-sur-actif: #f6ead2;
+  --grain: none;
+  --ombre: 0 14px 36px -10px rgba(0, 0, 0, .8);
   color-scheme: dark;
 }
 

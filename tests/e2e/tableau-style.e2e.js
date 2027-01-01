@@ -39,8 +39,8 @@ module.exports = {
       'tableau MJ : combattant actif mis en avant (fiche et anneau doré)');
     verifier(await page.evaluer("[...document.querySelectorAll('.outils .tool-btn')].length === 4 && !!document.getElementById('annuler-dessin') && document.querySelectorAll('#nuancier button').length === 6"),
       'tableau MJ : outils et nuancier au style de la carte MJ');
-    verifier(await page.evaluer("getComputedStyle(document.body).fontFamily.includes('Segoe') && getComputedStyle(document.querySelector('h1')).fontFamily.includes('Uncial')"),
-      'tableau MJ : texte lisible, titres en Uncial Antiqua (comme la carte MJ)');
+    verifier(await page.evaluer("getComputedStyle(document.body).fontFamily.includes('Crimson Pro') && getComputedStyle(document.querySelector('h1')).fontFamily.includes('Cinzel')"),
+      'tableau MJ : texte lisible, titres en Cinzel (comme la carte MJ)');
 
     // Nuancier : la couleur choisie sert au tracé.
     await page.cliquer('#nuancier button[data-couleur="#9b2c2c"]');

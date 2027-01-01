@@ -162,16 +162,16 @@ module.exports = {
     await page.attendre("document.getElementById('player_hp').value !== ''");
     const polices = await page.evaluer(`(() => { const p = e => getComputedStyle(e).fontFamily;
       return { texte: p(document.querySelector('.section label')), titre: p(document.querySelector('h1')) }; })()`);
-    verifier(/Segoe/.test(polices.texte) && /Uncial/.test(polices.titre), 'police : texte lisible, titres en Uncial Antiqua');
+    verifier(/Crimson Pro/.test(polices.texte) && /Cinzel/.test(polices.titre), 'police : texte en Crimson Pro, titres en Cinzel (livre des règles)');
 
     // V2.3 : la police des titres est servie par le serveur de la partie,
     // sans Internet (Google Fonts n'est plus appelé).
     const chargement = await page.evaluer(`document.fonts.ready.then(async () => {
-      await document.fonts.load('20px "Uncial Antiqua"');
+      await document.fonts.load('20px "Cinzel"');
       const sources = performance.getEntriesByType('resource').map(r => r.name);
       return {
-        chargee: document.fonts.check('20px "Uncial Antiqua"'),
-        locale: sources.some(n => n.includes('/polices/uncial-antiqua')),
+        chargee: document.fonts.check('20px "Cinzel"'),
+        locale: sources.some(n => n.includes('/polices/cinzel')),
         externe: sources.some(n => n.includes('googleapis') || n.includes('gstatic'))
       };
     })`);

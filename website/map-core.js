@@ -706,7 +706,7 @@ window.ArcaneMap = (function () {
         const corps = corpsTexte(annotation.size);
 
         ctx.save();
-        ctx.font = `bold ${corps}px 'Uncial Antiqua', serif`;
+        ctx.font = `bold ${corps}px Cinzel, serif`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
 
@@ -865,7 +865,7 @@ window.ArcaneMap = (function () {
 
       // Étiquette sur fond clair : lisible sur un décor sombre comme clair.
       const texte = `${state.aura.cases} case${state.aura.cases > 1 ? 's' : ''}`;
-      ctx.font = `600 ${Math.max(10, g.cellSize * 0.34)}px system-ui, sans-serif`;
+      ctx.font = `600 ${Math.max(10, g.cellSize * 0.34)}px 'Crimson Pro', serif`;
       const largeur = ctx.measureText(texte).width;
       const hauteur = Math.max(14, g.cellSize * 0.46);
       // Sur une grande portée, le haut du cercle sort du canvas et
@@ -921,7 +921,7 @@ window.ArcaneMap = (function () {
       const texte = `${distance.toFixed(1)} cases   Δ ${Math.abs(Math.round(dx))} × ${Math.abs(Math.round(dy))}`;
       const corps = Math.max(11, g.cellSize / 3.2);
 
-      ctx.font = `bold ${corps}px 'Segoe UI', sans-serif`;
+      ctx.font = `bold ${corps}px 'Crimson Pro', serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 

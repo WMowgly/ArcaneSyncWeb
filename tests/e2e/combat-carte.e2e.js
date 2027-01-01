@@ -45,15 +45,15 @@ module.exports = {
     await api('POST', '/api/initiative/suivant', {}, mj);   // son tour
     verifier(await page.attendre(`${bandeau}.hidden === false`, 20)
       && await page.evaluer(`${bandeau}.textContent.includes('À vous de jouer') && document.getElementById('votre-tour-round').textContent === 'Round 1'`),
-    'joueur : bandeau « ⚔️ À vous de jouer ! » (Round 1) quand son tour commence');
-    verifier(await page.evaluer('window.__vibrations.length === 1 && document.title.startsWith("⚔️ À vous !")'), 'joueur : une vibration, et le titre de l\'onglet le signale');
+    'joueur : bandeau « À vous de jouer ! » (Round 1) quand son tour commence');
+    verifier(await page.evaluer('window.__vibrations.length === 1 && document.title.startsWith("À vous !")'), 'joueur : une vibration, et le titre de l\'onglet le signale');
     await page.capture('votre-tour.png');
     // Une mise à jour de l'initiative pendant son tour ne revibre pas.
     await api('POST', '/api/initiative/cacher', { id: `mob:${creature.id}` }, mj);
     await page.attendre('false', 3);
     verifier(await page.evaluer(`${bandeau}.hidden === false && window.__vibrations.length === 1`), 'joueur : pas de nouvelle vibration pendant son tour');
     await api('POST', '/api/initiative/suivant', {}, mj);   // round 2 : le premier
-    verifier(await page.attendre(`${bandeau}.hidden === true`, 20) && await page.evaluer('!document.title.startsWith("⚔️")'),
+    verifier(await page.attendre(`${bandeau}.hidden === true`, 20) && await page.evaluer('!document.title.startsWith("À vous !")'),
       'joueur : le bandeau disparaît quand son tour se termine');
 
     // Une créature cachée qui joue ne révèle rien au joueur.
