@@ -192,12 +192,9 @@
       ['constitution', 'Constitution'], ['charisme', 'Charisme'],
       ['perception', 'Perception'], ['chance', 'Chance'], ['intelligence', 'Intelligence']
     ];
-    const nomStat = cle => STATISTIQUES.find(([c]) => c === cle)?.[1] || '';
 
     /** Caractéristique, stress du groupe déjà retiré. */
     const valeurStat = cle => Math.max(0, nombre(etatServeur?.stats?.[cle]) - (stress?.malus || 0));
-    /** Ce qu'il faut faire au d100 : 1 à 5 réussit toujours, 96 à 100 rate toujours. */
-    const seuil = cle => Math.max(5, Math.min(95, valeurStat(cle)));
 
     // -----------------------------------------------------------------
     // Onglets (téléphone).
@@ -334,6 +331,9 @@
 
     const aFormule = texte => /\d/.test(String(texte || ''));
     /** Armes légères et à distance : Dextérité ; les autres : Force. */
+    // Une arme rangée dans l'inventaire ou écrite dans le sac sert aussi à attaquer.
+    const NOM_ARME = /^(grande?s? |petite?s? |double |vieille |vieil )?([ée]p[ée]e|dague|couteau|poignard|hache|hachette|masse|marteau|lance|hallebarde|pique|b[âa]ton|arc|arbal[èe]te|rapi[èe]re|sabre|cimeterre|faux|fl[ée]au|fouet|fronde|gourdin|javelot|trident|pistolet|fusil|mousquet|katana|claymore)s?(?![-\p{L}])/iu;
+    const estArme = objet => objet?.type === 'Arme' || (!/^(Armure|Potion|Quête)$/.test(objet?.type || '') && NOM_ARME.test(String(objet?.nom || '').trim()));
     const statArme = nom => (/dague|courte|\barc\b|arbal|pistolet|fusil|lég[eè]re/i.test(nom) ? 'dexterite' : 'force');
 
     async function chargerStress() {
@@ -354,7 +354,7 @@
     function renderEtatTable() {
       const e = escapeNotesHtml;
       $('etat-table').innerHTML = [
-        stress?.niveau ? `<span title="${e(stress.effet)}"><b>Stress : ${e(stress.nom)}</b>${stress.malus ? `, −${stress.malus} déjà retiré des seuils` : ''}</span>` : '',
+        stress?.niveau ? `<span title="${e(stress.effet)}"><b>Stress : ${e(stress.nom)}</b>${stress.malus ? `, −${stress.malus} déjà retiré des stats` : ''}</span>` : '',
         stress?.reductions?.hp ? `<span>−${stress.reductions.hp} PV max, −${stress.reductions.mana} mana max</span>` : '',
         jeton.avantage ? '<span>1 avantage à utiliser</span>' : '',
         jeton.desavantage ? `<span>${jeton.impose ? 'Désavantage sur votre prochain jet' : '1 désavantage, au choix du MJ'}</span>` : ''
@@ -411,7 +411,7 @@
       const bouton = (action, texte) => `<button type="button" data-action="${action}" data-rang="${rang}">${texte}</button>`;
       return `<div class="sort-actions">${entree.sort
         ? bouton('sort', `Lancer${entree.cout ? ` (${entree.cout} mana)` : ''}`)
-        : bouton('attaque', 'Attaquer')}${(entree.sort || entree.genre === 'base') && !aFormule(entree.formule) ? '' : bouton('degats', 'Dégâts')}</div>`;
+        : bouton('attaque', 'Attaquer')}${entree.sort && !aFormule(entree.formule) ? '' : bouton('degats', 'Dégâts')}</div>`;
     }
 
     // -----------------------------------------------------------------
@@ -460,14 +460,12 @@
       // Un sort inscrit plusieurs fois sur la fiche n'apparaît qu'une fois.
       const uniques = entrees => entrees.filter((x, i) => entrees.findIndex(y => y.nom === x.nom && y.formule === x.formule && y.cout === x.cout) === i);
       const armes = (Array.isArray(joueur.armes) ? joueur.armes : []).filter(a => a && (texte(a.type) || texte(a.degats)));
+      (Array.isArray(joueur.inventaire) ? joueur.inventaire : []).forEach(o => {
+        if (!o || !texte(o.nom) || !estArme(o) || armes.some(a => normaliserNom(a.type) === normaliserNom(o.nom))) return;
+        armes.push({ type: o.nom, degats: texte(o.description).match(/\d*\s*d\s*\d+(\s*[+-]\s*\d+)?/i)?.[0] || '', description: o.description, objet: true });
+      });
       return [
-        // Sans arme sur la fiche, on peut toujours attaquer : les deux jets du livre (Toucher et critique).
-        !armes.length ? { titre: 'Attaquer', cle: 'armes', liste: [
-          { genre: 'base', nom: 'Attaque au contact', sous: 'À mains nues, arme moyenne ou lourde', stat: 'force',
-            notes: ['Dégâts : ceux de l\'arme en main. À mains nues, voyez avec le MJ.'] },
-          { genre: 'base', nom: 'Arme légère ou à distance', sous: 'Dague, épée courte, arc…', stat: 'dexterite',
-            notes: ['Dégâts : ceux de l\'arme en main.'] }
-        ] } : { titre: 'Armes', cle: 'armes', liste: armes.map(a => ({ genre: 'arme', nom: texte(a.type) || 'Arme', formule: texte(a.degats), description: texte(a.description), stat: statArme(texte(a.type)), notes: [] })) },
+        { titre: 'Armes', cle: 'armes', liste: armes.map(a => ({ genre: 'arme', objet: a.objet, nom: texte(a.type) || 'Arme', formule: texte(a.degats), description: texte(a.description), stat: statArme(texte(a.type)), notes: [] })) },
         { titre: 'Sorts', cle: 'sorts', liste: uniques(nommes(joueur.spells).map(sort('sort'))) },
         { titre: 'Sorts mineurs', cle: 'mineurs', liste: uniques(nommes(joueur.sorts_mineurs).map(sort('mineur'))) },
         { titre: 'Attaques spéciales', cle: 'attaques', liste: nommes(joueur.attaques_speciales).map(a => {
@@ -482,41 +480,34 @@
       const groupes = entreesDe(joueur);
       const mana = actuel('mana');
       sortsAffiches.length = 0;
-      $('sorts-contenu').innerHTML = groupes.map(groupe => `
+      $('sorts-contenu').innerHTML = groupes.length ? groupes.map(groupe => `
         <div class="jeu-groupe" data-groupe="${groupe.cle}">
-          <div class="jeu-titre"><h2 class="avec-picto">${ArcaneOutils.picto(groupe.cle)}${groupe.titre}</h2>${/^(sorts|mineurs)$/.test(groupe.cle) ? `<b>Magie, ${seuil('magie')} ou moins</b>` : ''}</div>
+          <div class="jeu-titre"><h2 class="avec-picto">${ArcaneOutils.picto(groupe.cle)}${groupe.titre}</h2></div>
           ${groupe.liste.map(entree => {
             const rang = sortsAffiches.push(entree) - 1;
             const manque = Math.max(0, (entree.cout || 0) - mana);
             const droite = entree.genre === 'sort' ? (entree.charges ? 'Charges' : entree.cout ? `<span class="cout">${entree.cout} mana</span>` : '')
-              : entree.genre === 'mineur' ? '' : `${seuil(entree.stat)} ou moins`;
-            const sous = manque ? `Il manque ${manque} point${manque > 1 ? 's' : ''} de mana` : entree.sous || entree.formule;
+              : /^\S.{0,15}$/.test(entree.formule) ? e(entree.formule) : '';
+            const sous = manque ? `Il manque ${manque} point${manque > 1 ? 's' : ''} de mana` : entree.genre !== 'sort' && droite ? '' : entree.formule;
             return `<button type="button" class="sort ligne${manque ? ' trop-cher' : ''}" data-ouvrir="${rang}" aria-haspopup="dialog">
               <span class="ligne-nom"><b>${e(entree.nom)}</b>${sous ? `<small class="ligne-effet">${e(sous)}</small>` : ''}</span><span class="ligne-droite">${droite}</span>
               ${entree.description ? `<span class="ligne-description">${e(entree.description)}</span>` : ''}</button>` + boutonsJet(entree, rang);
           }).join('')}
-        </div>`).join('');
+        </div>`).join('') : '<p class="jeu-vide">Les armes, sorts et attaques notés sur la fiche s\'affichent ici.</p>';
     }
 
-    /** Règle de 1 à 100 : critiques aux deux bouts, part retirée par le stress hachurée. */
+    /** Description, dégâts ou effet, coût. Pas de score à faire : il dépend de la situation, le MJ le donne. */
     function ouvrirSort(entree) {
       const e = escapeNotesHtml;
-      const malus = stress?.malus || 0;
-      const brut = nombre(etatServeur.stats?.[entree.stat]);
-      const s = seuil(entree.stat);
       const mana = actuel('mana');
       const manque = Math.max(0, (entree.cout || 0) - mana);
       const rate = Math.floor((entree.cout || 0) / 2);   // comme le serveur (des.js, manaDepense)
       $('sort-contenu').innerHTML = `<h2 id="sort-titre">${e(entree.nom)}</h2>
         ${entree.description ? `<p class="sort-description">${e(entree.description)}</p>` : ''}
-        ${entree.genre === 'base' ? `<p class="feuille-note">${e(entree.sous)}</p>` : `<details class="sort-ecrire"><summary>${entree.description ? 'Modifier la description' : 'Ajouter une description'}</summary>
+        ${entree.objet ? '' : `<details class="sort-ecrire"><summary>${entree.description ? 'Modifier la description' : 'Ajouter une description'}</summary>
           <textarea id="sort-texte" maxlength="1500" rows="3" aria-label="Description">${e(entree.description)}</textarea>
           <button type="button" id="sort-enregistrer">Enregistrer la description</button></details>`}
-        <p class="feuille-note">Lancez 1d100. Il faut faire :</p>
-        <p class="sort-seuil"><b>${s}</b>ou moins</p>
-        ${ArcaneJets.regle({ seuil: s, valeur: brut })}
-        <p class="feuille-note">${nomStat(entree.stat)} ${brut}${malus ? `, moins ${malus} de stress` : ''}. Critique de 1 à 5, échec critique de 96 à 100.</p>
-        ${entree.formule ? `<p class="sort-degats"><span>${aFormule(entree.formule) ? 'Dés à lancer si c\'est réussi' : 'Effet'}</span><b>${e(entree.formule)}</b></p>` : ''}
+        ${entree.formule ? `<p class="sort-degats"><span>${entree.sort || !aFormule(entree.formule) ? 'Effet' : 'Dégâts'}</span><b>${e(entree.formule)}</b></p>` : ''}
         ${entree.notes.map(note => `<p>${e(note)}</p>`).join('')}
         ${entree.faits?.length ? `<p class="feuille-note">${entree.faits.map(e).join(', ')}</p>` : ''}
         <div class="sort-bas">${manque ? `<p class="sort-manque">Il manque ${manque} point${manque > 1 ? 's' : ''} de mana pour ce sort.</p>` : entree.cout ? `

@@ -178,15 +178,17 @@ module.exports = {
       'fiche sur téléphone : inventaire en entier, sans glisser de côté');
     await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: garde }, mj);
 
-    // --- Rien sur la fiche : on peut quand même attaquer ----------------------------------------------------
-    const contenu = { armes: session(PLAYER).armes || [], spells: session(PLAYER).spells || [], sorts_mineurs: session(PLAYER).sorts_mineurs || [], attaques_speciales: session(PLAYER).attaques_speciales || [] };
-    await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: { armes: [], spells: [], sorts_mineurs: [], attaques_speciales: [] } }, mj);
+    // --- Une arme dans l'inventaire ou le sac, sans sort ni attaque : elle s'affiche et sert à attaquer -----
+    const p = session(PLAYER);
+    const contenu = { armes: p.armes || [], spells: p.spells || [], sorts_mineurs: p.sorts_mineurs || [], attaques_speciales: p.attaques_speciales || [], inventaire: p.inventaire || [] };
+    await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: { armes: [], spells: [], sorts_mineurs: [], attaques_speciales: [],
+      inventaire: [{ nom: 'Brise-crâne', type: 'Arme', description: 'Un maillet, 1d8 + 1.' }, { nom: 'Épée courte' }, { nom: 'Arcane du vent' }, { nom: 'Corde' }] } }, mj);
     await page.ouvrir(`interface_jeu.html?PlayerId=${PLAYER}`);
-    verifier(await page.attendre("document.querySelectorAll('[data-groupe=armes] .sort').length === 2 && /\\d+ ou moins/.test(document.querySelector('[data-groupe=armes]').textContent) && !/Ni arme/.test(document.body.innerText)", 30),
-      'attaquer : toujours possible, sans arme, sort ni attaque spéciale');
+    verifier(await page.attendre("[...document.querySelectorAll('[data-groupe=armes] .sort b')].map(b => b.textContent).join() === 'Brise-crâne,Épée courte'", 30)
+      && await page.evaluer("/1d8 \\+ 1/.test(document.querySelector('[data-groupe=armes] .ligne-droite').textContent) && !/ou moins/.test(document.getElementById('sorts-contenu').textContent)"),
+      'armes : celles de l\'inventaire et du sac s\'affichent, prêtes à attaquer');
     await page.evaluer("document.querySelector('[data-groupe=armes] .sort').click()");
-    verifier(await page.evaluer("document.getElementById('feuille-sort').open && /\\d+/.test(document.querySelector('.sort-seuil b').textContent) && !document.getElementById('sort-enregistrer')"),
-      'attaquer : le jet à faire s\'ouvre au toucher');
+    verifier(await page.evaluer("document.getElementById('feuille-sort').open && /1d8/.test(document.querySelector('.sort-degats').textContent) && !/ou moins/.test(document.getElementById('sort-contenu').textContent)"), 'armes : description et dégâts au toucher, sans score à faire');
     await page.evaluer("document.getElementById('feuille-sort').close()");
     await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: contenu }, mj);
 

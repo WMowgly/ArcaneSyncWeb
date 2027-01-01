@@ -167,8 +167,6 @@ details.objet > summary { cursor: pointer; list-style: none; } .objet > summary:
 .clavier-touches button { min-height: min(72px, 9.5dvh); border-color: var(--bord-clair); font: 700 28px var(--police-titre); touch-action: manipulation; }
 .clavier-touches .petit { font: 600 18px var(--police); }
 
-.sort-seuil { text-align: center; font-weight: 700; }
-.sort-seuil b { display: block; font: 700 96px/1 var(--police-titre); }
 .feuille .jet-regle { margin: 12px 0 8px; }
 .feuille .jet-graduations { font-size: 16px; }
 .feuille .sort-degats { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 14px 0; padding: 10px 0; border: solid var(--bord-clair); border-width: 1px 0; }
