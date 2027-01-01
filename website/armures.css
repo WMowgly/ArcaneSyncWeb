@@ -12,3 +12,26 @@
 .ton-moyen { color: var(--moyen); }
 .ton-grave { color: var(--danger); }
 .ton-neutre { color: var(--encre-douce); }
+
+/* Durabilité par état (listeEtats) : une ligne chacun, l'état en cours en couleur. */
+.armure-etats { margin: 0; padding: 0; list-style: none; }
+.armure-etats li { display: flex; justify-content: space-between; gap: .6em; margin: 0; padding-left: .5em; border-left: 4px solid transparent; }
+.armure-etats li:not(.actuel) { color: var(--encre-douce); }
+.armure-etats li.passe { opacity: .85; }
+.armure-etats .actuel { border-color: currentColor; font-weight: 700; }
+.armure-etats b { white-space: nowrap; }
+.armure-note { margin: 0; color: var(--encre-douce); } .armure-note.ton-grave { color: var(--danger); font-weight: 700; }
+
+/* Les états d'une armure (fiche-armure.js) : un dessin, sa durabilité. */
+.paliers-fiche { display: grid; gap: 10px; margin-top: 16px; }
+.palier-fiche { display: flex; gap: 16px; padding: 10px 14px; border: 1px solid var(--bord-clair); background: var(--panneau); }
+.palier-fiche.actuel { border-color: var(--titre); box-shadow: inset 4px 0 0 var(--titre); }
+.palier-fiche > div { flex: 1; min-width: 0; }
+.palier-fiche .armure-dessin { height: 104px; }
+.palier-fiche h3 { margin: 0; }
+.palier-fiche p { margin: 0; color: var(--encre-douce); font-size: 16px; }
+.palier-compte { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0; }
+.palier-compte label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: inherit; }
+.palier-compte input { width: 64px; min-height: 36px; text-align: center; }
+.palier-fiche .palier-reste { color: var(--encre); }
+.palier-fiche button { margin-top: 4px; }

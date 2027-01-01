@@ -135,7 +135,7 @@ async function preparerListes(form) {
 /** Valeurs actuelles bornées à leur maximum pendant la saisie. */
 function bornerRessourcesFormulaire(form) {
   const paires = [['hp_current', 'hp_max'], ['mana_current', 'mana_max'],
-    ['dura_current', 'dura_max'], ['protection_current', 'protection_max']];
+    ['dura_current', 'dura_max']];
   const borner = () => paires.forEach(([actuel, max]) => {
     const champActuel = form.elements[actuel];
     const champMax = form.elements[max];
@@ -225,7 +225,6 @@ function buildEditForm(joueur) {
   const mana = joueur.mana || {};
   const armure = joueur.armure || {};
   const dura = armure.durabilite || {};
-  const protection = armure.protection || {};
   const armes = Array.isArray(joueur.armes) ? joueur.armes : [];
 
   // Cinq emplacements d'armes, en lignes compactes (type | dégâts).
@@ -283,13 +282,12 @@ function buildEditForm(joueur) {
       <section class="mj-edit-section">
         <h3>Armure</h3>
         <div class="mj-edit-grid">
-          <label>Type d'armure<input name="armor_type" value="${escapeHtml(armure.type || '')}"></label>
+          <label>Type d'armure<select name="armor_type">${[...new Set(['', 'Armure légère', 'Armure moyenne', 'Armure lourde', armure.type || ''])]
+            .map(type => `<option value="${escapeHtml(type)}"${type === (armure.type || '') ? ' selected' : ''}>${escapeHtml(type || 'Aucune')}</option>`).join('')}</select></label>
           <label>Résistance<input name="armor_resistance" value="${escapeHtml(armure.resistance || '')}"></label>
-          <label>Durabilité actuelle<input name="dura_current" type="number" min="0" value="${Number(dura.current ?? 0)}"></label>
-          <label>Durabilité maximum<input name="dura_max" type="number" min="0" value="${Number(dura.max ?? 0)}"></label>
-          <label>Protection actuelle<input name="protection_current" type="number" min="0" value="${Number(protection.current ?? 0)}"></label>
-          <label>Protection maximum<input name="protection_max" type="number" min="0" value="${Number(protection.max ?? 0)}"></label>
         </div>
+        <input type="hidden" name="dura_current" value="${Number(dura.current ?? 0)}"><input type="hidden" name="dura_max" value="${Number(dura.max ?? 0)}">
+        <div class="paliers-fiche" data-paliers></div>
       </section>
 
       <section class="mj-edit-section">
@@ -376,13 +374,10 @@ function collectEditData(form) {
     armure: {
       type: textValue(form, 'armor_type'),
       resistance: textValue(form, 'armor_resistance'),
+      paliers: form.ficheArmure.paliers(),
       durabilite: {
         current: Math.max(0, numberValue(form, 'dura_current')),
         max: Math.max(0, numberValue(form, 'dura_max'))
-      },
-      protection: {
-        current: Math.max(0, numberValue(form, 'protection_current')),
-        max: Math.max(0, numberValue(form, 'protection_max'))
       }
     },
     sac: textValue(form, 'sac'),
@@ -410,7 +405,7 @@ export function showMJPopup(joueur) {
       <div class="mj-player-summary">
         <p><strong>PV :</strong> ${joueur.hp?.current ?? 0} / ${joueur.hp?.max ?? 0}</p>
         <p><strong>Mana :</strong> ${joueur.mana?.current ?? 0} / ${joueur.mana?.max ?? 0}</p>
-        <p><strong>Protection :</strong> ${joueur.armure?.protection?.current ?? 0} / ${joueur.armure?.protection?.max ?? 0}</p>
+        <div><strong>Armure ${escapeHtml(ArcaneArmures.libelle(joueur.armure))}</strong>${ArcaneArmures.listeEtats(joueur.armure)}</div>
       </div>
       <div class="mj-popup-actions">
         <button class="edit-player-btn">Modifier le joueur</button>
@@ -459,6 +454,10 @@ export function showMJPopup(joueur) {
     setupMJInventoryEditor(form, joueur.inventaire || []);
     preparerListes(form);
     bornerRessourcesFormulaire(form);
+    // Une case de durabilité par état, comme sur la fiche (fiche-armure.js).
+    form.ficheArmure = ArcaneFicheArmure.creer({ conteneur: form.querySelector('[data-paliers]'), type: form.elements.armor_type,
+      max: form.elements.dura_max, actuel: form.elements.dura_current, enPartie: true });
+    form.ficheArmure.afficher(joueur.armure?.paliers);
     form.querySelector('.mj-cancel-btn').addEventListener('click', () => showMJPopup(joueur));
 
     form.addEventListener('submit', async event => {

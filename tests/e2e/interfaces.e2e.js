@@ -147,7 +147,7 @@ module.exports = {
     verifier(apresTous.groupes > 1 && apresTous.valeur === sortChoisi,
       'création : « Tous les types » remet toutes les écoles, le sort choisi est conservé');
     await page.evaluer(`(() => { const v = (id, x) => { const e = document.getElementById(id); e.value = x; e.dispatchEvent(new Event('input')); };
-      v('player_name', 'Testeur Création'); v('player_hp', '30'); v('player_mana', '12'); v('eq_durabilite', '9'); v('def_protection_max', '4'); })()`);
+      v('player_name', 'Testeur Création'); v('player_hp', '30'); v('player_mana', '12'); v('eq_durabilite', '9'); })()`);
     await page.capture('interfaces-creation.png', '.duo');
     await page.evaluer("document.getElementById('save_player_creation').click()");
     await page.attendre("location.pathname.endsWith('selecte_player.html')", 30);

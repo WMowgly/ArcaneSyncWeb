@@ -50,8 +50,8 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 .tele-armure { display: flex; align-items: center; gap: 1.6rem; height: 16rem; margin-top: 2.2rem; font-size: 2.8rem; line-height: 1.35; }
 .tele-armure .armure-dessin { height: 15.6rem; }
 .tele-armure b { font-weight: 700; }
-.tele-armure .stade { font-weight: 700; font-size: 3.2rem; line-height: 3.8rem; }
-.tele-armure > div { min-width: 0; }
+.tele-armure > div { flex: 1; min-width: 0; }
+.tele-armure .armure-etats { font-size: 2.6rem; white-space: nowrap; }
 .tele-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.8rem; margin: 1.2rem 0 0; font-size: 2.8rem; }
 .tele-stats div { display: flex; justify-content: space-between; gap: .6rem; padding: .4rem 0; border-bottom: 1px solid var(--bord-clair); }
 .tele-stats div:first-child { grid-column: 1 / -1; border-bottom: 2px solid var(--bord); }
@@ -69,7 +69,8 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 .serre .tele-mana { font-size: 2.8rem; } .serre .tele-mana b { font-size: 4.2rem; }
 .serre .tele-armure { gap: 1.2rem; }
 .serre .tele-armure .armure-dessin { height: 13.6rem; }
-.serre .tele-armure .stade { font-size: 2.8rem; line-height: 3.2rem; }
+.serre .tele-armure { height: 17.6rem; }
+.serre .tele-armure .armure-etats { font-size: 2.4rem; line-height: 1.15; white-space: normal; }
 .serre .tele-stats { grid-template-columns: minmax(0, 10fr) minmax(0, 12fr); column-gap: 1.4rem; font-size: 2.45rem; } .serre .tele-stats div { padding: .65rem 0; }
 .tele-note { min-width: 0; overflow: hidden; font-size: 3.4rem; line-height: 1.45; white-space: pre-line; overflow-wrap: break-word; }
 .tele-note h2 { margin-bottom: 2rem; color: var(--titre); font-size: 3.8rem; white-space: normal; }

@@ -58,7 +58,6 @@
       <div class="pile">
       <div class="field"><label for="eq_armure">Type d'armure</label><select id="eq_armure"></select></div>
       <div class="field"><label for="eq_resistance">Résistance</label><input id="eq_resistance" type="text"></div>
-      <div class="field"><label for="def_protection_max">Valeur de Protection (max)</label><input id="def_protection_max" type="number" min="0"></div>
       </div>
       <!-- L'armure est neuve : ces deux champs suivent le type et les états. -->
       <input type="hidden" id="eq_durabilite"><input type="hidden" id="eq_durabilite_actuelle">
@@ -397,7 +396,6 @@
       const hp = nombre('player_hp');
       const mana = nombre('player_mana');
       const durabilite = nombre('eq_durabilite');
-      const protection = nombre('def_protection_max');
 
       const data = {
         nom: valeur('player_name').trim(),
@@ -422,8 +420,7 @@
           type: valeur('eq_armure'),
           resistance: valeur('eq_resistance'),
           paliers: ficheArmure.paliers(),
-          durabilite: { max: durabilite, current: durabilite },
-          protection: { max: protection, current: protection }
+          durabilite: { max: durabilite, current: durabilite }
         },
         hp: { max: hp, current: hp },
         mana: { max: mana, current: mana },

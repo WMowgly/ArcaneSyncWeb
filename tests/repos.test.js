@@ -16,22 +16,22 @@ function verifier(condition, message) {
 // --- Modèle ----------------------------------------------------------------------
 const defaut = repos.normaliserRegles(null);
 verifier(defaut.court.hp.mode === 'pourcent' && defaut.court.hp.valeur === 50, 'Repos court par défaut : 50 % des PV.');
-verifier(defaut.long.hp.mode === 'max' && defaut.long.protection.mode === 'max', 'Repos long par défaut : tout est rendu.');
+verifier(defaut.long.hp.mode === 'max' && defaut.long.mana.mode === 'max', 'Repos long par défaut : tout est rendu.');
 
-const abime = repos.normaliserRegles({ court: { hp: { mode: 'pourcent', valeur: 250 }, mana: { mode: 'magie' }, protection: { mode: 'valeur', valeur: -4 } } });
+const abime = repos.normaliserRegles({ court: { hp: { mode: 'pourcent', valeur: 250 }, mana: { mode: 'magie' } }, long: { mana: { mode: 'valeur', valeur: -4 }, protection: { mode: 'max' } } });
 verifier(abime.court.hp.valeur === 100, 'Un pourcentage est borné à 100.');
 verifier(abime.court.mana.mode === 'pourcent', 'Un mode inconnu reprend la valeur par défaut.');
-verifier(abime.court.protection.valeur === 0, 'Une valeur négative est ramenée à 0.');
+verifier(abime.long.mana.valeur === 0 && !abime.long.protection, 'Une valeur négative est ramenée à 0.');
 
-const joueur = { hp: { max: 30, current: 10 }, mana: { max: 21, current: 20 }, armure: { protection: { max: 6, current: 0 } } };
+const joueur = { hp: { max: 30, current: 10 }, mana: { max: 21, current: 20 } };
 let calcul = repos.calculerRepos(joueur, defaut.court);
 verifier(calcul.apres.hp === 25 && calcul.apres.mana === 21, `Repos court : PV 10 + 15 = 25, mana borné à 21 (obtenu ${JSON.stringify(calcul.apres)}).`);
-verifier(calcul.modifications.hp.current === 25 && !calcul.modifications.armure, 'Seules les ressources qui changent sont envoyées.');
+verifier(calcul.modifications.hp.current === 25, 'Seules les ressources qui changent sont envoyées.');
 calcul = repos.calculerRepos(joueur, defaut.long);
-verifier(calcul.modifications.armure.protection.current === 6 && calcul.apres.hp === 30, 'Repos long : tout au maximum.');
+verifier(calcul.apres.mana === 21 && calcul.apres.hp === 30, 'Repos long : tout au maximum.');
 calcul = repos.calculerRepos({ hp: { max: 30, current: 30 }, mana: { max: 0, current: 0 } }, defaut.long);
 verifier(calcul.modifications === null, 'Un personnage déjà au maximum n\'est pas modifié.');
-calcul = repos.calculerRepos(joueur, { hp: { mode: 'valeur', valeur: 4 }, mana: { mode: 'aucun', valeur: 0 }, protection: { mode: 'aucun', valeur: 0 } });
+calcul = repos.calculerRepos(joueur, { hp: { mode: 'valeur', valeur: 4 }, mana: { mode: 'aucun', valeur: 0 } });
 verifier(calcul.apres.hp === 14 && calcul.apres.mana === 20, 'Mode « points » : rend le nombre de points indiqué.');
 console.log('PASS: repos — règles normalisées, calcul borné au maximum');
 
@@ -73,7 +73,7 @@ async function appel(methode, route, corps, entetes = {}) {
     verifier((await appel('POST', '/api/session/repos/sieste', {}, MJ)).statut === 400, 'Un type de repos inconnu doit être refusé.');
 
     // Repos court sur le premier seulement, avec une règle choisie par le MJ.
-    const regleCourt = { hp: { mode: 'valeur', valeur: 3 }, mana: { mode: 'max', valeur: 0 }, protection: { mode: 'aucun', valeur: 0 } };
+    const regleCourt = { hp: { mode: 'valeur', valeur: 3 }, mana: { mode: 'max', valeur: 0 } };
     let r = await appel('POST', '/api/session/repos/court', { regles: { court: regleCourt }, joueurs: [premier.id] }, MJ);
     verifier(r.statut === 200 && r.donnees.resultats.length === 1, 'Le repos court doit modifier un seul personnage.');
     const resultat = r.donnees.resultats[0];

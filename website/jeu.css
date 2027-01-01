@@ -120,8 +120,7 @@ details.objet > summary { cursor: pointer; list-style: none; } .objet > summary:
 .jeu-armure { display: flex; align-items: center; gap: 22px; padding: 14px 20px; border: 1px solid var(--bord-clair); background: var(--panneau); }
 .jeu-armure .armure-dessin { height: 140px; }
 .jeu-armure div > * { display: block; line-height: 1.35; }
-.jeu-armure span b { display: inline; }
-.jeu-armure small { color: var(--encre-douce); }
+@media (max-width: 720px) { .jeu-armure { gap: 14px; padding: 12px 14px; } .jeu-armure .armure-dessin { height: 110px; } .jeu-armure > div { flex: 1; min-width: 0; } }
 .jeu-valeurs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; margin-top: 10px; }
 .jeu-valeurs b, .jeu-valeurs span { white-space: nowrap; }
 .jeu-valeurs > * { display: flex; align-items: center; gap: 6px; min-height: 54px; border-bottom: 1px solid var(--bord-clair); font-weight: 400; }

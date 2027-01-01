@@ -90,7 +90,6 @@
         <label><span>Vie bonus</span><input type="number" id="player_vie_bonus" min="0" placeholder="0" inputmode="numeric"></label>
         <!-- Intoxication : au plus la Constitution. -->
         <label><span>Intox.</span><input type="number" id="player_intox" min="0" placeholder="0" inputmode="numeric"><span id="player_intox_max"></span></label>
-        <label id="ligne-protection"><span>Protection</span><input type="number" id="player_protection_current" min="0" placeholder="0" inputmode="numeric"><span id="player_protection_max"></span></label>
       </div>
 
       <div id="competences-personnage"></div>
@@ -314,11 +313,8 @@
 
     function renderArmure(joueur) {
       const e = escapeNotesHtml, A = ArcaneArmures, etat = A.etat(joueur.armure);
-      const protection = A.protection(joueur.armure);
-      $('jeu-armure').innerHTML = `${A.dessin(joueur.armure)}<div>${etat.categorie === 'aucune' ? '<b>Sans armure</b>' : `
-        <b>Armure ${e(A.libelle(joueur.armure))}</b><strong class="ton-${etat.ton}">${e(etat.nom)}</strong>
-        ${protection ? `<span>Protège de <b>${e(protection)}</b></span>` : ''}
-        <small>${e(etat.effet)}</small>${etat.usure && etat.stade < 3 ? `<small>Durabilité <b>${etat.reste}/${etat.taille}</b> avant le stade suivant</small>` : ''}`}</div>`;
+      $('jeu-armure').innerHTML = `${A.dessin(joueur.armure)}<div>${etat.categorie === 'aucune' ? '<b>Sans armure</b>'
+        : `<b>Armure ${e(A.libelle(joueur.armure))}</b>${A.listeEtats(joueur.armure)}`}</div>`;
       $('jeu-esquive').textContent = Math.max(5, A.esquive(joueur.stats?.dexterite, joueur.armure, stress?.malus || 0));
     }
 
@@ -630,7 +626,6 @@
     const SUIVIS = [
       ['PV', j => j?.hp?.current], ['PV max', j => j?.hp?.max],
       ['Mana', j => j?.mana?.current], ['Mana max', j => j?.mana?.max],
-      ['Protection', j => j?.armure?.protection?.current],
       ['Vie bonus', j => j?.bonus_vie], ['Intox.', j => j?.intox]
     ];
     let minuterieNotification = null;
@@ -927,11 +922,6 @@
       const constitution = nombre(joueur.stats?.constitution);
       $('player_intox').max = constitution || '';
       $('player_intox_max').textContent = constitution ? `/ ${constitution}` : '';
-      const protection = nombre(joueur.armure?.protection?.max);
-      remplir('player_protection_current', nombre(joueur.armure?.protection?.current));
-      $('player_protection_current').max = protection;
-      $('player_protection_max').textContent = `/ ${protection}`;
-      $('ligne-protection').hidden = !protection;
 
       majTete(joueur);
       renderStats();
@@ -978,7 +968,6 @@
     const saisiesEnAttente = new Map();
     let numeroSaisie = 0;
     const ENVOIS = {
-      player_protection_current: valeur => ({ armure: { protection: { current: valeur } } }),
       player_vie_bonus: valeur => ({ bonus_vie: valeur }),
       player_intox: valeur => ({ intox: valeur })
     };

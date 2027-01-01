@@ -111,19 +111,18 @@
     return { paliers, durabilite: { max: base + somme(paliers), current: somme(reste) } };
   }
 
-  /** Ce que l'armure absorbe à son stade : « 1d4 + 1 » devient « 1d4 », puis « 1d4, divisé par 2 ». */
-  function protection(armure) {
-    const { stade, categorie: cat } = etat(armure);
-    if (cat === 'aucune' || stade === 3) return '';
-    const des = String(armure?.resistance || '').trim();
-    if (/\d\s*d\s*\d/i.test(des)) return stade === 0 ? des : des.replace(/\s*[+-]\s*\d+\s*$/, '');
-    return des;
-  }
-
   const LIBELLES = { legere: 'légère', moyenne: 'moyenne', lourde: 'lourde' };
   function libelle(armure) {
     const cat = categorie(armure);
     return LIBELLES[cat] || (cat === 'aucune' ? 'aucune' : String(armure?.type || 'portée').replace(/^armure\s+/i, ''));
+  }
+
+  /** Durabilité de chacun des trois états, celui en cours mis en avant ; jamais de total. */
+  function listeEtats(armure) {
+    const { categorie: cat, usure, stade, paliers } = etat(armure);
+    if (!usure) return cat === 'legere' ? '<p class="armure-note">Ne s\'use pas</p>' : '';
+    if (stade === 3) return `<p class="armure-note ton-grave">${STADES[3].nom}</p>`;
+    return `<ol class="armure-etats">${paliers.map(p => `<li class="${p.stade === stade ? `actuel ton-${STADES[stade].ton}` : p.stade < stade ? 'passe' : ''}"${p.stade === stade ? ' aria-current="true"' : ''}><span>${p.nom}</span> <b>${p.reste}/${p.taille}</b></li>`).join('')}</ol>`;
   }
 
   /** Esquive : la moitié de la Dextérité, plus ou moins 10 selon le poids. */
@@ -153,5 +152,5 @@
     ? `<path class="armure-fissures" d="${dommages.fissures}"/>${dommages.breches ? `<path class="armure-breches" d="${dommages.breches}"/>` : ''}` : ''}</svg>`;
   }
 
-  return Object.freeze({ STADES, DURABILITE, categorie, etat, appliquer, avecBonus, bonusPaliers, protection, libelle, esquive, dessin });
+  return Object.freeze({ STADES, DURABILITE, categorie, etat, appliquer, avecBonus, bonusPaliers, listeEtats, libelle, esquive, dessin });
 });

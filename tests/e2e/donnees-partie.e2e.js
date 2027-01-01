@@ -18,7 +18,7 @@ module.exports = {
     await page.attendre(`document.getElementById('player_hp_current').value === '${max - 5}'`, 20);
     verifier(await page.evaluer("document.getElementById('player_hp_current').value") === String(max - 5),
       'fiche : PV actuels lus dans la partie');
-    verifier(await page.evaluer("['player_hp_current','player_mana_current','player_dura_current','def_protection','player_vie_bonus','player_intox'].every(id => !document.getElementById(id).readOnly)"),
+    verifier(await page.evaluer("['player_hp_current','player_mana_current','player_dura_current','player_vie_bonus','player_intox'].every(id => !document.getElementById(id).readOnly)"),
       'fiche : champs d\'état de partie modifiables');
     await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: { hp: { current: max - 6 } } });
     verifier(await page.attendre(`document.getElementById('player_hp_current').value === '${max - 6}'`, 20),

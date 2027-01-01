@@ -133,7 +133,7 @@ module.exports = {
     await page.onglet('campement-management');
     await page.attendre("!!document.querySelector('[data-repos=\"court\"]')", 30);
     await page.evaluer("document.querySelector('[data-repos=\"court\"]').click()");
-    verifier(await page.attendre("document.querySelectorAll('#repos-regles tr').length === 3 && document.querySelectorAll('#repos-joueurs input').length > 0", 30),
+    verifier(await page.attendre("document.querySelectorAll('#repos-regles tr').length === 2 && document.querySelectorAll('#repos-joueurs input').length > 0", 30),
       'MJ : panneau du repos court (règles et personnages)');
     // Règle choisie : +2 PV, rien d'autre ; seul le personnage testé est coché.
     await page.evaluer(`(() => {
@@ -146,7 +146,6 @@ module.exports = {
       choisir('hp', 'valeur');
       ligne('hp').querySelector('[data-a="valeur"]').value = 2;
       choisir('mana', 'aucun');
-      choisir('protection', 'aucun');
       document.querySelectorAll('#repos-joueurs input').forEach(c => { c.checked = c.value === ${JSON.stringify(PLAYER)}; });
     })()`);
     await page.capture('repos-mj.png', '#campement-management');
@@ -190,7 +189,14 @@ module.exports = {
     await page.evaluer("document.querySelector('[data-groupe=armes] .sort').click()");
     verifier(await page.evaluer("document.getElementById('feuille-sort').open && /1d8/.test(document.querySelector('.sort-degats').textContent) && !/ou moins/.test(document.getElementById('sort-contenu').textContent)"), 'armes : description et dégâts au toucher, sans score à faire');
     await page.evaluer("document.getElementById('feuille-sort').close()");
-    await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: contenu }, mj);
+    // Sorts mineurs avant les sorts ; un sort montre le texte du livre, sans pouvoir le changer. Armure : trois états, sans total.
+    await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: { spells: [{ nom: 'Trait de feu', niveau: 1 }], sorts_mineurs: [{ nom: 'Alarme magique' }], armure: { type: 'Armure moyenne', durabilite: { max: 12, current: 7 } } } }, mj);
+    verifier(await page.attendre("[...document.querySelectorAll('#sorts-contenu .jeu-groupe')].map(g => g.dataset.groupe).join() === 'armes,mineurs,sorts'", 30), 'sorts : les mineurs au-dessus des autres');
+    await page.evaluer("document.querySelector('[data-groupe=mineurs] .sort').click()");
+    verifier(await page.evaluer("/fil magique/.test(document.querySelector('.sort-description').textContent) && !document.querySelector('#sort-contenu textarea')"), 'sorts : description du livre, non modifiable');
+    await page.evaluer("document.getElementById('feuille-sort').close()");
+    verifier(await page.evaluer("[...document.querySelectorAll('#jeu-armure li b')].map(b => b.textContent).join() === '0/4,3/4,4/4' && /^Moyennement/.test(document.querySelector('#jeu-armure li.actuel').textContent)"), 'armure : durabilité de chaque état, celui en cours en avant');
+    await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: { ...contenu, armure: p.armure } }, mj);
 
     // --- Mise à jour du site pendant que la page est ouverte ---------------------------------------------
     await page.evaluer("sessionStorage.setItem('arcanesync.version', 'ancienne')");

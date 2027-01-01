@@ -1,7 +1,7 @@
 // fiche-armure.js
 // ---------------------------------------------------------------------------
-// V2.8 — Les trois états d'une armure sur la fiche et à la création : dessin,
-// effet et durabilité, remplie avec celle du livre (4 ou 7 points selon le type)
+// V2.8 — Les trois états d'une armure sur la fiche, à la création et dans la
+// fenêtre du MJ : dessin et durabilité, remplie avec celle du livre (4 ou 7 points selon le type)
 // et modifiable à la main. Les calculs sont dans armures.js.
 //
 //   ArcaneFicheArmure.creer({ conteneur, type, max, actuel, enPartie })
@@ -34,7 +34,7 @@
       }
       conteneur.innerHTML = etat.paliers.map((p, i) => `<article class="palier-fiche" data-palier="${i}">
           ${A.dessin(armure(), i)}
-          <div><h3 class="ton-${A.STADES[i].ton}">${p.nom}</h3><p>${p.effet}</p>
+          <div><h3 class="ton-${A.STADES[i].ton}">${p.nom}</h3>
             <div class="palier-compte"><label>Durabilité <input type="number" min="1" max="99" value="${p.taille}" data-durabilite="${i}"></label></div>
             ${enPartie ? '<p class="palier-reste" data-reste></p><button type="button" data-passer>Mettre dans cet état</button>' : ''}</div>
         </article>`).join('');

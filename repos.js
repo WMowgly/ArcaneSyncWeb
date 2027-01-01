@@ -7,7 +7,7 @@
 // partie) ; l'application passe par sauvegarderEtatSession, qui borne déjà
 // chaque valeur entre 0 et son maximum.
 //
-// Règles : { court: { hp, mana, protection }, long: { hp, mana, protection } }
+// Règles : { court: { hp, mana }, long: { hp, mana } }
 // Chaque ressource : { mode, valeur }
 //   aucun     rien n'est rendu ;
 //   max       remise au maximum ;
@@ -16,19 +16,17 @@
 // ---------------------------------------------------------------------------
 
 const TYPES = ['court', 'long'];
-const RESSOURCES = ['hp', 'mana', 'protection'];
+const RESSOURCES = ['hp', 'mana'];
 const MODES = ['aucun', 'max', 'pourcent', 'valeur'];
 
 const REGLES_PAR_DEFAUT = {
   court: {
     hp: { mode: 'pourcent', valeur: 50 },
-    mana: { mode: 'pourcent', valeur: 50 },
-    protection: { mode: 'aucun', valeur: 0 }
+    mana: { mode: 'pourcent', valeur: 50 }
   },
   long: {
     hp: { mode: 'max', valeur: 0 },
-    mana: { mode: 'max', valeur: 0 },
-    protection: { mode: 'max', valeur: 0 }
+    mana: { mode: 'max', valeur: 0 }
   }
 };
 
@@ -53,7 +51,7 @@ function normaliserRegles(regles) {
 }
 
 function lireRessource(joueur, ressource) {
-  const source = ressource === 'protection' ? joueur?.armure?.protection : joueur?.[ressource];
+  const source = joueur?.[ressource];
   const max = Math.max(0, Number(source?.max) || 0);
   const current = Math.min(max, Math.max(0, Number(source?.current) || 0));
   return { max, current };
@@ -82,8 +80,7 @@ function calculerRepos(joueur, regle) {
     avant[ressource] = current;
     apres[ressource] = Math.min(max, current + gain(regle[ressource], max));
     if (apres[ressource] === current) continue;
-    if (ressource === 'protection') modifications.armure = { protection: { current: apres[ressource] } };
-    else modifications[ressource] = { current: apres[ressource] };
+    modifications[ressource] = { current: apres[ressource] };
   }
 
   return { avant, apres, modifications: Object.keys(modifications).length ? modifications : null };

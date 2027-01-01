@@ -5775,6 +5775,10 @@ RETOURS SUR TOUTES LES PAGES
     - Fiche et création : les trois états de l'armure, leur durabilité selon le
       type (4 ou 7 points chacun) en base, à changer sur la fiche (fiche-armure.js,
       `armure.paliers`).
+    - Armure : partout, seulement la durabilité de chacun des trois états, sans
+      total (ArcaneArmures.listeEtats). La valeur de protection n'est plus ni
+      affichée, ni saisie, ni rendue au repos ; celle des anciennes fiches reste
+      dans les données. La fenêtre du MJ reprend les cases de la fiche.
 
 CAMPEMENT EN 3D SUR LA TÉLÉ (website/camp3d, voir son LISEZMOI.txt)
     - Une clairière et un feu ; chaque amélioration achetée y prend sa
@@ -5800,7 +5804,7 @@ DONNÉES DE LA PARTIE (session.json)
 
 VALIDATION
 - npm test : 25 suites                                         : PASS
-- npm run test:e2e : 25 scénarios / 468 contrôles              : PASS
+- npm run test:e2e : 25 scénarios / 472 contrôles              : PASS
     Nouveaux : jets.test.js, table.test.js, e2e/jets, e2e/table.
 ======================================================================
 FIN VERSION V2.8

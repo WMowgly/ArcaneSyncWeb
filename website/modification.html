@@ -322,7 +322,6 @@
         champ('armure_type', 'Armure', saisie('armure_type', m.armure?.type, 'maxlength="120" placeholder="—"')),
         champ('armure_resistance', 'Résistance', saisie('armure_resistance', m.armure?.resistance, 'maxlength="120" placeholder="—"')),
         champ('durabilite', 'Durabilité max', saisie('durabilite', m.armure?.durabilite?.max ?? 0, 'type="number" min="0"')),
-        champ('protection', 'Protection max', saisie('protection', m.armure?.protection?.max ?? 0, 'type="number" min="0"')),
         champ('bonus_vie', 'Vie bonus', saisie('bonus_vie', m.bonus_vie ?? 0, 'type="number" min="0"')),
         champ('intox', 'Intoxication', saisie('intox', m.intox ?? 0, 'type="number" min="0"')),
         champ('armes', 'Armes (une par ligne)', `<textarea name="armes" style="min-height:70px">${escapeHtml(lignes(m.armes))}</textarea>`),
@@ -438,14 +437,15 @@
       }
       if (onglet === 'bestiaire') {
         const hp =Math.max(0, nombre('hp') || 0), mana = Math.max(0, nombre('mana') || 0);
-        const durabilite = Math.max(0, nombre('durabilite') || 0), protection = Math.max(0, nombre('protection') || 0);
+        const durabilite = Math.max(0, nombre('durabilite') || 0), protection = entreeCourante()?.armure?.protection;
         return {
           nom: val('nom').trim(), categorie: val('categorie'), icone: val('icone').trim() || undefined,
           // Un modèle se définit à pleine ressource.
           hp: { max: hp, current: hp }, mana: { max: mana, current: mana },
           armure: {
             type: val('armure_type').trim(), resistance: val('armure_resistance').trim(),
-            durabilite: { max: durabilite, current: durabilite }, protection: { max: protection, current: protection }
+            durabilite: { max: durabilite, current: durabilite },
+            ...(protection ? { protection } : {})   // plus affichée, mais gardée
           },
           bonus_vie: Math.max(0, nombre('bonus_vie') || 0), intox: Math.max(0, nombre('intox') || 0),
           stats: Object.fromEntries(STATS.map(([cle]) => [cle, nombre(`stat_${cle}`) || 0])),

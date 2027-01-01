@@ -29,7 +29,8 @@ function verifier(condition, message) {
   verifier(armures.appliquer({ type: 'Armure légère', durabilite: { max: 12, current: 5 } }, 'coup') === null
     && armures.etat({ type: 'Armure légère', durabilite: { max: 12, current: 5 } }).stade === 0, 'Une armure légère ne s\'use pas.');
   verifier(armures.appliquer({ type: 'Armure lourde', durabilite: { max: 0, current: 0 } }, 'coup').max === 21, 'Durabilité non remplie : celle du livre.');
-  verifier(armures.protection(moyenne) === '1d4 + 1' && armures.protection(abimee) === '1d4', 'Endommagée, elle perd son bonus fixe.');
+  const lu = a => armures.listeEtats(a).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  verifier(lu(abimee) === 'Parfait état 0/4 Moyennement endommagée 4/4 Gravement endommagée 4/4' && /actuel[^>]*><span>Moy/.test(armures.listeEtats(abimee)) && lu({ type: 'Armure légère' }) === 'Ne s\'use pas', 'Affichage : la durabilité de chaque état, sans total ; rien à compter pour une légère.');
   verifier(armures.esquive(50, moyenne) === 25 && armures.esquive(50, lourde, 10) === 5, 'Esquive : moitié de la Dextérité, poids et stress.');
   verifier(armures.etat({}).categorie === 'aucune', 'Sans armure.');
   const tailles = a => armures.etat(a).paliers.map(p => `${p.reste}/${p.taille}`).join(' ');

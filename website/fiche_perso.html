@@ -95,23 +95,9 @@
                   <div class="armor-fields">
                       <div class="field"><label>Type d'armure</label><select id="eq_armure"></select></div>
                       <div class="field"><label>Résistance</label><input type="text" id="eq_resistance"></div>
-                      <div class="field">
-                        <label>Durabilité restante <small>tous états réunis</small></label>
-                        <div class="dual-input">
-                          <input type="number" id="player_dura_current" class="etat-partie" title="Valeur de la partie en cours : l'enregistrer met aussi la partie à jour.">
-                          <span class="divider-span">/</span>
-                          <input type="number" id="player_dura_max" class="lecture-seule" readonly tabindex="-1" aria-label="Durabilité totale">
-                        </div>
-                      </div>
-                      <div class="field">
-                        <label>Valeur de Protection</label>
-                        <div class="dual-input">
-                          <input type="number" id="def_protection" class="etat-partie" title="Valeur de la partie en cours : l'enregistrer met aussi la partie à jour.">
-                          <span class="divider-span">/</span>
-                          <input type="number" id="def_protection_max" placeholder="Max">
-                        </div>
-                      </div>
                     </div>
+                    <!-- Totaux tenus par les cases de chaque état (fiche-armure.js). -->
+                    <input type="hidden" id="player_dura_current" class="etat-partie"><input type="hidden" id="player_dura_max">
                     <div class="paliers-fiche" id="armure-paliers"></div>
               </div>
           </div>
@@ -500,8 +486,6 @@ window.addEventListener('DOMContentLoaded', async () => {
       fillField('stat_intelligence', joueur.stats?.intelligence ?? 0);
 
       // Armure
-      fillField('def_protection_max', joueur.armure?.protection?.max ?? 0);
-      fillField('def_protection', joueur.armure?.protection?.current ?? 0);
       fillField('player_dura_max', joueur.armure?.durabilite?.max ?? 0);
       fillField('player_dura_current', joueur.armure?.durabilite?.current ?? 0);
       fillField('eq_armure', joueur.armure?.type || '');
@@ -568,7 +552,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   window.arcaneLoadAuthoritativePlayerState = loadAuthoritativePlayerState;
 
   // -------------------------------------------------------------------
-  // État de partie : PV, mana, durabilité, protection, bonus de vie et
+  // État de partie : PV, mana, durabilité, bonus de vie et
   // intoxication actuels viennent de la session, source de vérité du jeu.
   // Ils restent modifiables sur la fiche : un champ saisi n'est plus
   // écrasé par les mises à jour en direct, et l'enregistrement l'envoie
@@ -595,7 +579,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (etat.hp) afficher('player_hp_current', etat.hp.current ?? 0);
     if (etat.mana) afficher('player_mana_current', etat.mana.current ?? 0);
     if (etat.armure?.durabilite) afficher('player_dura_current', etat.armure.durabilite.current ?? 0);
-    if (etat.armure?.protection) afficher('def_protection', etat.armure.protection.current ?? 0);
     if (etat.bonus_vie !== undefined) afficher('player_vie_bonus', etat.bonus_vie ?? 0);
     if (etat.intox !== undefined) afficher('player_intox', etat.intox ?? 0);
     updateArmorState();
@@ -610,7 +593,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (estModifie('player_mana_current')) etat.mana = { current: entier('player_mana_current') };
     const armure = {};
     if (estModifie('player_dura_current')) armure.durabilite = { current: entier('player_dura_current') };
-    if (estModifie('def_protection')) armure.protection = { current: entier('def_protection') };
     if (Object.keys(armure).length) etat.armure = armure;
     if (estModifie('player_vie_bonus')) etat.bonus_vie = entier('player_vie_bonus');
     if (estModifie('player_intox')) etat.intox = entier('player_intox');
@@ -712,10 +694,6 @@ window.addEventListener('DOMContentLoaded', async () => {
           durabilite: {
               max: parseInt(document.getElementById('player_dura_max').value) || 0,
               current: parseInt(document.getElementById('player_dura_current').value) || 0
-          },
-          protection: {
-              max: parseInt(document.getElementById('def_protection_max').value) || 0,
-              current: parseInt(document.getElementById('def_protection').value) || 0
           }
       },
       hp: {
@@ -1329,8 +1307,7 @@ async function createAttackElement(attack) {
     const paires = [
       ['player_hp_current', 'player_hp'],
       ['player_mana_current', 'player_mana'],
-      ['player_dura_current', 'player_dura_max'],
-      ['def_protection', 'def_protection_max']
+      ['player_dura_current', 'player_dura_max']
     ];
     function borner() {
       paires.forEach(([idActuel, idMax]) => {

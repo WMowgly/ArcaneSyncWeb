@@ -17,6 +17,7 @@
   <script src="fonctions.js"></script>
   <script src="outils-communs.js"></script>
   <script src="armures.js"></script>
+  <script src="fiche-armure.js"></script>
   <script src="compteur.js"></script>
   <script src="jets.js"></script>
   <script src="choix-ecran.js"></script>
@@ -123,7 +124,7 @@
           <button type="button" data-repos="long" class="principal">Repos long</button>
         </div>
       </div>
-      <!-- Repos : rend PV, mana et protection au groupe selon des règles
+      <!-- Repos : rend PV et mana au groupe selon des règles
            choisies par le MJ, enregistrées dans la partie. -->
       <div id="repos-panneau" class="repos-panneau" hidden>
         <h3 id="repos-titre">Repos</h3>
@@ -189,8 +190,6 @@
         <label>Résistance<input id="mob-armor-resistance" type="text"></label>
         <label>Durabilité max<input id="mob-dura-max" type="number" min="0" value="0"></label>
         <label>Durabilité actuelle<input id="mob-dura-current" type="number" min="0" value="0"></label>
-        <label>Protection max<input id="mob-protection-max" type="number" min="0" value="0"></label>
-        <label>Protection actuelle<input id="mob-protection-current" type="number" min="0" value="0"></label>
         <label>Vie bonus<input id="mob-bonus-hp" type="number" value="0"></label>
         <label>Intoxication<input id="mob-intox" type="number" value="0"></label>
       </div>
@@ -486,15 +485,13 @@
           const compteur = (ressource, bonus = 0) =>
             ArcaneCompteur.html({ cle: card.dataset.cle, ressource, nom: joueur.nom, bonus, ...valeurs(ressource) });
 
-          const armure = ArcaneArmures.etat(joueur.armure);
-
           card.innerHTML = `
             <h3>${escapeHtml(joueur.nom)}</h3>
             <!-- Compteurs : compteur.js ; les envois sont dans mj-table.js. -->
             ${compteur('hp', Number(joueur.bonus_vie) || 0)}${compteur('mana')}
 
             <p>Intoxication : ${escapeHtml(joueur.intox ?? 0)}${Number(joueur?.stats?.constitution) > 0 ? ` sur ${escapeHtml(joueur.stats.constitution)}` : ''}.</p>
-            <p><span>Armure ${escapeHtml(ArcaneArmures.libelle(joueur.armure))}${armure.categorie === 'aucune' ? '' : ` : <span class="ton-${armure.ton}">${escapeHtml(armure.nom.toLowerCase())}${armure.usure ? `, ${armure.reste}/${armure.taille}` : ''}</span>`}</span></p>
+            <p>Armure ${escapeHtml(ArcaneArmures.libelle(joueur.armure))}</p>${ArcaneArmures.listeEtats(joueur.armure)}
 
             <details class="gm-personal-notes">
               <summary>Notes personnelles de ${escapeHtml(joueur.nom)}</summary>
@@ -592,7 +589,7 @@
     // Repos court / long : règles modifiables, personnages au choix.
     // Les règles sont enregistrées dans la partie à chaque application.
     // ---------------------------------------------------------------
-    const REPOS_RESSOURCES = [['hp', 'PV'], ['mana', 'Mana'], ['protection', 'Protection']];
+    const REPOS_RESSOURCES = [['hp', 'PV'], ['mana', 'Mana']];
     const REPOS_MODES = [['aucun', 'Rien'], ['max', 'Tout'], ['pourcent', '% du max'], ['valeur', 'Points']];
     let reposType = null;
 
@@ -666,7 +663,7 @@
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.message || `Erreur HTTP ${response.status}`);
-        const libelles = { hp: 'PV', mana: 'Mana', protection: 'Protection' };
+        const libelles = { hp: 'PV', mana: 'Mana' };
         resultat.innerHTML = data.resultats.length
           ? `<strong>Repos appliqué.</strong><ul>${data.resultats.map(r => `<li>${escapeHtml(r.nom)} : ${
               Object.keys(libelles).filter(c => r.avant[c] !== r.apres[c])
@@ -1270,7 +1267,6 @@
       manaMax: document.getElementById('mob-mana-max'), manaCurrent: document.getElementById('mob-mana-current'),
       armorType: document.getElementById('mob-armor-type'), armorResistance: document.getElementById('mob-armor-resistance'),
       duraMax: document.getElementById('mob-dura-max'), duraCurrent: document.getElementById('mob-dura-current'),
-      protectionMax: document.getElementById('mob-protection-max'), protectionCurrent: document.getElementById('mob-protection-current'),
       bonusHp: document.getElementById('mob-bonus-hp'), intox: document.getElementById('mob-intox'),
       force: document.getElementById('mob-force'), dexterite: document.getElementById('mob-dexterite'),
       magie: document.getElementById('mob-magie'), constitution: document.getElementById('mob-constitution'),
@@ -1300,7 +1296,7 @@
         armure:{
           type:mobForm.armorType.value.trim(), resistance:mobForm.armorResistance.value.trim(),
           durabilite:{max:Number(mobForm.duraMax.value)||0,current:Number(mobForm.duraCurrent.value)||0},
-          protection:{max:Number(mobForm.protectionMax.value)||0,current:Number(mobForm.protectionCurrent.value)||0}
+          ...(mobForm.protection?{protection:mobForm.protection}:{})   // plus affichée, mais gardée
         },
         bonus_vie:Number(mobForm.bonusHp.value)||0, intox:Number(mobForm.intox.value)||0,
         stats:{
@@ -1321,7 +1317,7 @@
       mobForm.manaMax.value=m.mana?.max??0; mobForm.manaCurrent.value=m.mana?.current??m.mana?.max??0;
       mobForm.armorType.value=m.armure?.type||''; mobForm.armorResistance.value=m.armure?.resistance||'';
       mobForm.duraMax.value=m.armure?.durabilite?.max??0; mobForm.duraCurrent.value=m.armure?.durabilite?.current??0;
-      mobForm.protectionMax.value=m.armure?.protection?.max??0; mobForm.protectionCurrent.value=m.armure?.protection?.current??0;
+      mobForm.protection=m.armure?.protection;
       mobForm.bonusHp.value=m.bonus_vie??0; mobForm.intox.value=m.intox??0;
       const st=m.stats||{};
       mobForm.force.value=st.force??0;mobForm.dexterite.value=st.dexterite??0;mobForm.magie.value=st.magie??0;
@@ -1344,7 +1340,7 @@
     // Le formulaire de la page MJ ne sert qu'aux créatures EN JEU ; les
     // modèles du bestiaire se gèrent dans Données de jeu (V2.3).
     function resetMobForm(){
-      fillMobForm({hp:{max:10,current:10},mana:{max:0,current:0},armure:{durabilite:{max:0,current:0},protection:{max:0,current:0}},stats:{}});
+      fillMobForm({hp:{max:10,current:10},mana:{max:0,current:0},armure:{durabilite:{max:0,current:0}},stats:{}});
       mobForm.id.value='';
     }
 
@@ -1499,7 +1495,6 @@
           ${ArcaneCompteur.html({cle:c.dataset.cle,ressource:'hp',nom:m.nom,actuel:cur,max,bonus:Number(m.bonus_vie)||0})}
           ${manaMax?ArcaneCompteur.html({cle:c.dataset.cle,ressource:'mana',nom:m.nom,actuel:manaCur,max:manaMax}):''}
 
-          ${Number(m.armure?.protection?.max)>0?`<p class="active-mob-meta"><strong>Protection :</strong> ${m.armure.protection.current??0} / ${m.armure.protection.max}</p>`:''}
           <div class="active-mob-buttons">
             <button data-a="edit" type="button">Modifier</button>
             <button data-a="duplicate" type="button" title="Ajouter une copie indépendante à la partie">Dupliquer</button>

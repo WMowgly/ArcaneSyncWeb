@@ -47,14 +47,8 @@
       const A = ArcaneArmures;
       const etat = A.etat(joueur.armure);
       if (etat.categorie === 'aucune') return `<div class="tele-armure">${A.dessin(joueur.armure)}<div><p class="doux">Sans armure</p></div></div>`;
-      const protection = A.protection(joueur.armure);
-      const points = joueur.armure?.protection;
-      const ligne = protection ? `Protège de <b>${e(protection)}</b>`
-        : nombre(points?.max) && etat.stade < 3 ? `Protection <b>${nombre(points.current)}</b> sur ${nombre(points.max)}` : '';
-      const detail = etat.usure && etat.stade < 3 ? `Durabilité ${etat.reste}/${etat.taille}` : etat.effet;
       return `<div class="tele-armure">${A.dessin(joueur.armure)}<div>
-        <p><span class="doux">Armure</span> <b>${e(A.libelle(joueur.armure))}</b></p>
-        <p class="stade ton-${etat.ton}">${e(etat.nom)}</p>${ligne ? `<p>${ligne}</p>` : ''}<p class="doux">${e(detail)}</p></div></div>`;
+        <p><span class="doux">Armure</span> <b>${e(A.libelle(joueur.armure))}</b></p>${A.listeEtats(joueur.armure)}</div></div>`;
     }
 
     function colonne(joueur, malus) {

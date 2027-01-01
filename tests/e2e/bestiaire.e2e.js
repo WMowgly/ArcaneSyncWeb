@@ -13,7 +13,7 @@ module.exports = {
       'Données de jeu : le lien #bestiaire ouvre l\'onglet Bestiaire');
     await page.evaluer("document.getElementById('btn-nouveau').click()");
     await page.attendre("!!document.querySelector('#editeur input[name=\"armure_type\"]')", 10);
-    const champs = ['nom', 'hp', 'mana', 'armure_type', 'armure_resistance', 'durabilite', 'protection', 'bonus_vie', 'intox', 'stat_force'];
+    const champs = ['nom', 'hp', 'mana', 'armure_type', 'armure_resistance', 'durabilite', 'bonus_vie', 'intox', 'stat_force'];
     verifier(await page.evaluer(`${JSON.stringify(champs)}.every(n => !!document.querySelector('#editeur [name="' + n + '"]'))`),
       'Données de jeu : le formulaire reprend armure, vie bonus et intoxication');
     verifier(await page.evaluer("document.querySelector('#editeur [name=\"hp\"]').value") === '10',
@@ -22,13 +22,13 @@ module.exports = {
       const f = document.getElementById('editeur');
       const remplir = (n, v) => { f.querySelector('[name="' + n + '"]').value = v; };
       remplir('nom', 'Gobelin cuirassé'); remplir('hp', '14'); remplir('armure_type', 'Cuir');
-      remplir('durabilite', '6'); remplir('protection', '2'); remplir('bonus_vie', '3'); remplir('intox', '1');
+      remplir('durabilite', '6'); remplir('bonus_vie', '3'); remplir('intox', '1');
     })()`);
     await page.evaluer("document.getElementById('btn-enregistrer').click()");
     await page.attendre('false', 6);
     const cree = modeles().find(m => m.nom === 'Gobelin cuirassé');
     verifier(cree && cree.hp.max === 14 && cree.armure.type === 'Cuir' && cree.armure.durabilite.max === 6
-      && cree.armure.protection.max === 2 && cree.bonus_vie === 3 && cree.intox === 1,
+      && cree.bonus_vie === 3 && cree.intox === 1,
     `Données de jeu : modèle enregistré avec son armure (${JSON.stringify(cree?.armure)})`);
 
     // --- Page MJ : utiliser le bestiaire, sans le modifier --------------------------------
