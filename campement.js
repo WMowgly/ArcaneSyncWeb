@@ -9,11 +9,19 @@
 // n'y fonctionnent que là).
 // ---------------------------------------------------------------------------
 const CONFIANCE = Object.freeze([
-  { niveau: 1, chiffre: 'I', nom: 'Compagnon d\'infortune', choix: [] },
-  { niveau: 2, chiffre: 'II', nom: 'Collaboration', choix: [['vigilance', 'Vigilance croisée'], ['prestance', 'Prestance du groupe']] },
-  { niveau: 3, chiffre: 'III', nom: 'Esprit de groupe', choix: [['combat', 'Collaboration en combat'], ['base', 'Base mobile']] },
-  { niveau: 4, chiffre: 'IV', nom: 'Confiance totale', choix: [['aveugle', 'Confiance aveugle'], ['relais', 'Relais du camp']] },
-  { niveau: 5, chiffre: 'V', nom: 'Symbiose', choix: [['heroique', 'Action héroïque'], ['repli', 'Repli sous protection']] }
+  { niveau: 1, chiffre: 'I', nom: 'Compagnon d\'infortune', effet: 'Les améliorations de groupe ne sont pas encore utilisables.', choix: [] },
+  { niveau: 2, chiffre: 'II', nom: 'Collaboration', choix: [
+    ['vigilance', 'Vigilance croisée', 'Une fois par session, relancer le jet de perception raté d\'un allié.'],
+    ['prestance', 'Prestance du groupe', 'Une fois par session, relancer le jet de charisme raté d\'un allié.']] },
+  { niveau: 3, chiffre: 'III', nom: 'Esprit de groupe', choix: [
+    ['combat', 'Collaboration en combat', 'Un joueur donne son action principale en soutien : l\'allié aidé a un avantage à son prochain jet.'],
+    ['base', 'Base mobile', 'Le campement vaut la base des aventuriers. Il faut au moins un cheval pour le transporter.']] },
+  { niveau: 4, chiffre: 'IV', nom: 'Confiance totale', choix: [
+    ['aveugle', 'Confiance aveugle', 'Une fois par session, raisonner un allié charmé ou manipulé : jet de charisme avec avantage.'],
+    ['relais', 'Relais du camp', 'À l\'installation du camp, deux membres reçoivent une action de repos bonus.']] },
+  { niveau: 5, chiffre: 'V', nom: 'Symbiose', choix: [
+    ['heroique', 'Action héroïque', 'Une fois par session, un joueur a un avantage amélioré sur une action.'],
+    ['repli', 'Repli sous protection', 'Une fois par combat de boss, un joueur gagne une action bonus et ne peut être ciblé pendant un tour.']] }
 ]);
 
 // `vie` : points de vie bonus donnés au réveil ; `reveil` : ligne affichée.
@@ -82,7 +90,7 @@ function decrire(etat, classesDuGroupe = []) {
     reposCourtsMax: REPOS_COURTS_MAX,
     niveaux: CONFIANCE.map(n => ({
       ...n, atteint: n.niveau <= e.confiance, actuel: n.niveau === e.confiance,
-      choix: n.choix.map(([id, nom]) => ({ id, nom, pris: e.choix[n.niveau] === id }))
+      choix: n.choix.map(([id, nom, effet]) => ({ id, nom, effet, pris: e.choix[n.niveau] === id }))
     })),
     ameliorations: {
       communes: COMMUNES.map(a => ({ ...a, enPlace: e.communes.includes(a.id) })),
