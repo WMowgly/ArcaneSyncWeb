@@ -4,7 +4,7 @@ rem Textes sans accents : la console Windows les affiche mal selon sa langue.
 title ArcaneSync
 cd /d "%~dp0"
 
-rem Le site tourne peut-etre deja : ouvrir seulement le navigateur.
+rem Un site tourne peut-etre deja : il garderait la place du nouveau.
 curl -s -o nul --max-time 2 http://localhost:3000/api/mj/statut
 if not errorlevel 1 goto deja
 
@@ -32,7 +32,11 @@ pause
 exit /b
 
 :deja
-echo ArcaneSync tourne deja : ouverture du navigateur.
+echo ArcaneSync tourne deja dans une autre fenetre noire, peut-etre dans une ancienne version.
+echo Pour lancer cette version : fermez l'autre fenetre, puis double-cliquez de nouveau ici.
+echo.
+echo Pour ouvrir le site qui tourne deja, appuyez sur une touche.
+pause >nul
 start "" http://localhost:3000
 exit /b
 

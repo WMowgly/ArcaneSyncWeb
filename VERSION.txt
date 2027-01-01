@@ -31,6 +31,8 @@ désavantages, jets cachés du MJ, dégâts appliqués par le MJ, stress du
 groupe de 0 à 5. Les PV des créatures ne sont plus envoyés qu'au MJ.
 L'interface reprend le style du livre des règles. Sous Windows, le site se
 lance en double-cliquant sur « Lancer ArcaneSync.bat ».
+La carte, le tableau blanc et l'Écran sont retirés de l'interface pour le
+moment ; fonctions.js permet de les remettre.
 
 Versions depuis la V2.1 (détail dans ARCANESYNC_MODIFICATION_LOG.txt) :
 V2.2 — Sécurité, Intoxication, Interface de Jeu sur PC

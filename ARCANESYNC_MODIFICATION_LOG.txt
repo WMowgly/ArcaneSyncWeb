@@ -5709,13 +5709,20 @@ LANCEMENT SOUS WINDOWS
     - « Lancer ArcaneSync.bat » : vérifie Node.js, installe les modules au
       premier lancement, ouvre le navigateur et démarre le serveur.
 
+CARTE, TABLEAU BLANC ET ÉCRAN RETIRÉS POUR LE MOMENT (fonctions.js)
+    - Les pages map.html, tableau.html et ecran.html ramènent à l'accueil ;
+      leurs liens et réglages disparaissent des autres pages, ainsi que les
+      rencontres préparées, qui se placent depuis la carte.
+    - Code et données conservés. Pour les remettre : CARTE_ET_TABLEAU à true
+      dans fonctions.js, ou ARCANESYNC_CARTE=1 pour un seul lancement.
+
 DONNÉES DE LA PARTIE (session.json)
     - Nouveaux champs : jets (100 derniers), jetons, stress. Une partie
       antérieure s'ouvre sans conversion.
 
 VALIDATION
 - npm test : 24 suites                                         : PASS
-- npm run test:e2e : 23 scénarios / 422 contrôles              : PASS
+- npm run test:e2e : 24 scénarios / 435 contrôles              : PASS
     Nouveaux : tests/jets.test.js, tests/e2e/jets.e2e.js.
 ======================================================================
 FIN VERSION V2.8

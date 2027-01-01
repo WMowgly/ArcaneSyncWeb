@@ -69,6 +69,7 @@ diffusionCarte.attacherIo(io);
 
 // Middleware
 app.use(express.json());
+require('./fonctions').brancher(app);
 app.use(express.static('website'));
 
 // Routes HTTP, regroupées par domaine dans serveur/ (V1.16).

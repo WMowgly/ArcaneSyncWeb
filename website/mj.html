@@ -10,6 +10,7 @@
   <script src="mj-code.js"></script>
   <link rel="stylesheet" href="mj.css"/>
   <link rel="stylesheet" href="jets.css"/>
+  <script src="fonctions.js"></script>
   <script src="outils-communs.js"></script>
   <script src="jets.js"></script>
   <script src="choix-ecran.js"></script>
@@ -23,8 +24,8 @@
       <!-- V1.13 : accès direct à la table de jeu, pendant du lien
            « Ouvrir ma carte » de l'Interface de Jeu du joueur. -->
       <a class="mj-cta" href="modification.html">Données de jeu</a>
-      <a class="mj-cta" href="map.html">Ouvrir la carte de jeu</a>
-      <div id="choix-ecran"></div>
+      <a class="mj-cta avec-carte" href="map.html">Ouvrir la carte de jeu</a>
+      <div id="choix-ecran" class="avec-carte"></div>
     </header>
 
     <!-- V2.7 : sommaire fixé en haut ; chaque section se replie par son titre. -->
@@ -180,10 +181,10 @@
       <div id="initiative-preparation">
         <p class="initiative-aide">Cochez les combattants et saisissez leur initiative, puis lancez le combat : ils seront
           classés par initiative. Pour imposer un autre ordre, saisissez l'encoche ⠿ d'une ligne et déplacez-la.
-          Une créature « cachée » n'apparaît pas sur l'Écran.</p>
+          <span class="avec-carte">Une créature « cachée » n'apparaît pas sur l'Écran.</span></p>
         <div class="initiative-table-wrap">
           <table class="initiative-table">
-            <thead><tr><th aria-label="Déplacer"></th><th>Participe</th><th>Combattant</th><th>Initiative</th><th>Cachée</th></tr></thead>
+            <thead><tr><th aria-label="Déplacer"></th><th>Participe</th><th>Combattant</th><th>Initiative</th><th class="avec-carte">Cachée</th></tr></thead>
             <tbody id="initiative-preparation-liste"></tbody>
           </table>
         </div>
@@ -862,7 +863,7 @@
             <td><input type="checkbox" data-a="participe" checked aria-label="${escapeHtml(l.nom)} participe"></td>
             <td class="${l.kind === 'mob' ? 'initiative-mob' : ''}">${l.kind === 'mob' ? '👹' : '👤'} ${escapeHtml(l.nom)}${l.kind === 'mob' ? etiquetteRencontre(l.entityId) : ''}</td>
             <td><input type="number" data-a="valeur" min="-99" max="999" step="1" placeholder="0"${l.valeur !== null && l.valeur !== undefined ? ` value="${l.valeur}"` : ''} aria-label="Initiative de ${escapeHtml(l.nom)}"></td>
-            <td>${l.kind === 'mob' ? `<input type="checkbox" data-a="cache" aria-label="Cacher ${escapeHtml(l.nom)}">` : ''}</td>
+            <td class="avec-carte">${l.kind === 'mob' ? `<input type="checkbox" data-a="cache" aria-label="Cacher ${escapeHtml(l.nom)}">` : ''}</td>
           </tr>`).join('')
         : '<tr><td colspan="5">Aucun combattant disponible.</td></tr>';
 
@@ -973,7 +974,7 @@
           </span>
           <span class="valeur">${e.valeur}</span>
           <span class="nom">${e.horsJeu ? '💀' : e.kind === 'mob' ? '👹' : '👤'} ${escapeHtml(e.nom)}${e.kind === 'mob' ? etiquetteRencontre(e.entityId) : ''}${e.cache ? ' <span class="cache">(cachée)</span>' : ''}</span>
-          ${e.kind === 'mob' ? `<button type="button" data-a="cacher" title="${e.cache ? 'Montrer sur l’Écran' : 'Cacher de l’Écran'}">${e.cache ? 'Montrer' : 'Cacher'}</button>` : ''}
+          ${e.kind === 'mob' ? `<button type="button" class="avec-carte" data-a="cacher" title="${e.cache ? 'Montrer sur l’Écran' : 'Cacher de l’Écran'}">${e.cache ? 'Montrer' : 'Cacher'}</button>` : ''}
           <button type="button" data-a="retirer" title="Retirer du combat">✖</button>
         </li>`).join('');
     }
@@ -1534,7 +1535,7 @@
         const bloc=nouveauBloc(groupe.cle,'',true,`<span class="mobs-rencontre-nom">⚔️ ${escapeHtml(titre)}</span>
           <span class="mobs-rencontre-compte">${groupe.liste.length} créature(s)${tombees?` · ${tombees} morte(s)`:''}</span>
           <span class="mobs-rencontre-actions">
-            <button type="button" data-rencontre-act="visibilite" data-deploiement="${cle}" data-visible="false"
+            <button type="button" class="avec-carte" data-rencontre-act="visibilite" data-deploiement="${cle}" data-visible="false"
               title="Cacher toutes les créatures de cette rencontre aux joueurs et à l'Écran (carte active et tableau blanc)">Cacher</button>
             <button type="button" data-rencontre-act="supprimer" data-deploiement="${cle}" data-titre="${escapeHtml(titre)}" data-nombre="${total}"
               class="danger" title="Retirer de la partie toutes les créatures de cette rencontre">Supprimer</button>
@@ -1760,6 +1761,8 @@
 
     // V2.6 — Boutons des blocs : cacher / montrer une rencontre partout, la
     // retirer de la partie, ou retirer toutes les créatures mortes.
+    const LIEUX_CREATURES=window.ArcaneFonctions?.carteEtTableau===false
+      ?"de la partie et de l'initiative":"de la carte, du tableau blanc et de l'initiative";
     async function actionBlocMobs(bouton){
       const appel=async(methode,url,corps)=>{
         const r=await fetch(url,{method:methode,headers:{'Content-Type':'application/json'},...(corps?{body:JSON.stringify(corps)}:{})});
@@ -1775,12 +1778,12 @@
         return;
       }
       if(act==='retirer-mortes'){
-        if(!confirm(`Retirer de la partie les ${bouton.dataset.nombre} créature(s) morte(s) ?\n\nElles disparaissent de la carte, du tableau blanc et de l'initiative.`)) return;
+        if(!confirm(`Retirer de la partie les ${bouton.dataset.nombre} créature(s) morte(s) ?\n\nElles disparaissent ${LIEUX_CREATURES}.`)) return;
         setMobStatus((await appel('POST','/api/mobs/retirer-mortes')).message);
       }
       if(act==='supprimer'){
         if(!confirm(`Retirer de la partie les ${bouton.dataset.nombre} créature(s) de « ${bouton.dataset.titre} » ?\n\n`
-          +'Elles disparaissent de la carte, du tableau blanc et de l\'initiative. La rencontre préparée reste dans Données de jeu.')) return;
+          +`Elles disparaissent ${LIEUX_CREATURES}. La rencontre préparée n'est pas supprimée.`)) return;
         setMobStatus((await appel('DELETE',`/api/rencontres/deploiements/${deploiement}`)).message);
       }
       await loadActiveMobs();

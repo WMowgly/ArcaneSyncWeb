@@ -54,6 +54,7 @@
     @media (max-width: 900px) { .modif-grille { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
     @media (max-width: 480px) { .formulaire { grid-template-columns: minmax(0, 1fr); } .formulaire .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   </style>
+  <script src="fonctions.js"></script>
   <script src="outils-communs.js"></script>
 </head>
 <body>
@@ -69,7 +70,7 @@
       <button type="button" data-onglet="attaques">Attaques spéciales <span class="compte"></span></button>
       <button type="button" data-onglet="metamorphoses">Métamorphoses <span class="compte"></span></button>
       <button type="button" data-onglet="bestiaire">Bestiaire <span class="compte"></span></button>
-      <button type="button" data-onglet="rencontres">Rencontres <span class="compte"></span></button>
+      <button type="button" class="avec-carte" data-onglet="rencontres">Rencontres <span class="compte"></span></button>
     </nav>
 
     <div class="modif-grille">
@@ -366,7 +367,7 @@
       attaques: 'Référence des attaques spéciales (sorts.json). Le niveau peut rester vide. ✨ = affinité magique.',
       metamorphoses: 'Formes animales des druides (sorts.json). En forme animale, le druide prend la FOR, la DEX et la CONST de la forme ; ses PV s\'ajoutent en PV bonus.',
       rencontres: "Groupes de créatures du bestiaire, prêts à déployer depuis la carte MJ (onglet « Rencontres ») : un clic sur la carte les place. L'initiative, facultative, range les créatures dans un combat en cours ; sinon elle pré-remplit la préparation du combat.",
-      bestiaire: "Modèles de créatures réutilisables. C'est le seul endroit où les créer, les modifier ou les supprimer ; la page MJ et la carte s'en servent pour ajouter des créatures à la partie. Les créatures déjà en jeu ne sont pas modifiées."
+      bestiaire: "Modèles de créatures réutilisables. C'est le seul endroit où les créer, les modifier ou les supprimer ; la page MJ s'en sert pour ajouter des créatures à la partie. Les créatures déjà en jeu ne sont pas modifiées."
     };
 
     function ouvrir(id) {
@@ -573,7 +574,8 @@
         // Lien direct vers un onglet (ex. modification.html#bestiaire depuis
         // la page MJ ou la carte).
         const demande = window.location.hash.slice(1);
-        if (demande && ONGLETS[demande]) changerOnglet(demande);
+        const retire = demande === 'rencontres' && window.ArcaneFonctions?.carteEtTableau === false;
+        if (demande && ONGLETS[demande] && !retire) changerOnglet(demande);
         $('editeur-aide').textContent = AIDES[onglet];
       })
       .catch(erreur => setStatut(`Chargement impossible : ${erreur.message}`, true));

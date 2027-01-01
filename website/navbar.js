@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // (création de personnage, tableau blanc sans contexte), on reprend le
   // choix fait sur l'accueil, mémorisé dans ce navigateur.
   // -------------------------------------------------------------------------
+  const avecCarte = window.ArcaneFonctions?.carteEtTableau !== false;   // fonctions.js
   const page = window.location.pathname.split('/').pop() || 'index.html';
   const playerId = params.get('PlayerId');
   const PAGES_MJ = ['mj.html', 'map.html', 'modification.html'];
@@ -23,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let iface;
   if (PAGES_MJ.includes(page) || (page === 'tableau.html' && params.get('role') === 'mj')) iface = 'mj';
   else if (PAGES_JOUEUR.includes(page) || playerId) iface = 'joueur';
-  else iface = ['mj', 'joueur', 'ecran'].includes(choixMemorise) ? choixMemorise : 'joueur';
+  else iface = ['mj', 'joueur', ...(avecCarte ? ['ecran'] : [])].includes(choixMemorise) ? choixMemorise : 'joueur';
 
   try { localStorage.setItem('arcanesync-interface', iface); } catch (_) {}
 
@@ -56,7 +57,9 @@ document.addEventListener('DOMContentLoaded', () => {
     ]
   };
 
+  const PAGES_CARTE = ['map.html', 'tableau.html', 'ecran.html'];
   const liens = LIENS[iface]
+    .filter(([href]) => avecCarte || !PAGES_CARTE.includes(href.split('?')[0]))
     .map(([href, libelle]) => {
       const actif = href.split('?')[0] === page ? ' class="actif" aria-current="page"' : '';
       return `<a href="${href}"${actif}>${libelle}</a>`;
@@ -76,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
   `;
   document.body.insertBefore(navbar, document.body.firstChild);
   // Thème de cet appareil ; le MJ règle aussi celui de l'Écran.
-  window.ArcaneOutils?.monterOptions(document.getElementById('js-options'), { themeEcran: iface === 'mj' });
+  window.ArcaneOutils?.monterOptions(document.getElementById('js-options'), { themeEcran: iface === 'mj' && avecCarte });
 
   // Petit écran : le bouton déplie les liens sous la barre (styles : style.css).
   const bouton = document.getElementById('js-navbar-toggle');

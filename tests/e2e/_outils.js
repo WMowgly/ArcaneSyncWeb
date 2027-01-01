@@ -39,8 +39,9 @@ function creerBac() {
 }
 
 // --- Serveur -----------------------------------------------------------------------
-async function demarrerServeur(dossierDonnees) {
-  const env = { ...process.env, PORT: String(PORT), ARCANESYNC_DATA_DIR: dossierDonnees };
+async function demarrerServeur(dossierDonnees, { sansCarte = false } = {}) {
+  // Les scénarios de la carte la remettent ; `sansCarte` : l'application telle que livrée.
+  const env = { ...process.env, ARCANESYNC_CARTE: sansCarte ? '' : '1', PORT: String(PORT), ARCANESYNC_DATA_DIR: dossierDonnees };
   delete env.ARCANESYNC_MJ_CODE;
   const processus = spawn(process.execPath, ['server.js'], { cwd: RACINE, env, stdio: ['ignore', 'ignore', 'pipe'] });
   let erreurs = '';
