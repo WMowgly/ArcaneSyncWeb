@@ -1745,9 +1745,10 @@ function entiteAffichable(entities, token, pourMj) {
 
   const base = {
     id: source.id,
-    nom: source.nom || (token.kind === 'mob' ? 'Créature' : 'Personnage'),
-    hp: source.hp || { current: 0, max: 0 }
+    nom: source.nom || (token.kind === 'mob' ? 'Créature' : 'Personnage')
   };
+  // V2.8 : les PV d'une créature sont réservés au MJ.
+  if (pourMj || token.kind === 'player') base.hp = source.hp || { current: 0, max: 0 };
 
   if (token.kind === 'player') {
     base.statuts = source.statuts || [];

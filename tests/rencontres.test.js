@@ -113,6 +113,14 @@ async function main() {
       && !instances.some(m => lienDe(sceneTable.entities.mobs, m.id))
       && !JSON.stringify(sceneTable).includes('Embuscade gobeline') && !JSON.stringify(carteTable).includes('Embuscade gobeline'),
     'Joueurs et Écran : le nom de la rencontre ne leur est jamais transmis.');
+    // V2.8 : les PV des créatures sont un secret du MJ (ceux des personnages restent publics).
+    const pvDe = (entites, id) => entites.find(e => e.id === id)?.hp;
+    verifier(instances.every(m => pvDe(sceneMj.entities.mobs, m.id)?.max > 0 && carteMj.tokens[`mob:${m.id}`].entity.hp?.max > 0),
+      'MJ : les PV des créatures sont transmis.');
+    verifier(!sceneTable.entities.mobs.some(e => 'hp' in e)
+      && !Object.values(carteTable.tokens).some(t => t.kind === 'mob' && t.entity && 'hp' in t.entity),
+    'Joueurs et Écran : les PV des créatures ne leur sont jamais transmis.');
+    verifier(sceneTable.entities.players.every(e => e.hp), 'Joueurs : les PV des personnages restent transmis.');
     const modele = (await appel('POST', `/api/mob-templates/from-mob/${encodeURIComponent(instances[0].id)}`, { nom: 'Gobelin vétéran' }, { mj: true })).donnees;
     verifier(modele?.template && modele.template.rencontre === null, `Créature promue en modèle : sans rencontre (${JSON.stringify(modele)}).`);
     console.log('PASS: rencontres — sous-liste : rencontre gardée sur chaque créature, transmise au MJ seulement');

@@ -179,10 +179,10 @@ function getSceneState(viewerRole='viewer', viewerPlayerId=null) {
         .map(mob => ({
           id: mob.id,
           nom: mob.nom || 'Mob',
-          hp: mob.hp || {current:0,max:0},
           // V2.4 : la rencontre d'origine (sous-liste des participants) est
-          // un secret du MJ, comme le mana.
-          ...(isMj ? { mana: mob.mana || {current:0,max:0}, rencontre: mob.rencontre || null } : {}),
+          // un secret du MJ, comme le mana. V2.8 : les PV d'une créature
+          // aussi ; les joueurs ne voient que les leurs.
+          ...(isMj ? { hp: mob.hp || {current:0,max:0}, mana: mob.mana || {current:0,max:0}, rencontre: mob.rencontre || null } : {}),
           statut: mob.statut || 'vivant',
           // V2.7 : statuts (et leur durée) d'une créature visible, comme sur la carte.
           statuts: normaliserStatutsJoueur(mob.statuts)

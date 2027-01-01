@@ -560,7 +560,7 @@
         const classes=['entity-item',isMob?'mob':'pj',masque?'cache':'',mort?'mort':'',actifId===token.id?'actif':'',selectionId===token.id?'selection':''].filter(Boolean).join(' ');
         return `<div class="${classes}" data-id="${escapeHtml(token.id)}">
           <span class="entite-nom" title="${escapeHtml(entity?.nom||'')}">${isMob?'👹':'👤'} ${escapeHtml(entity?.nom || (isMob?'Mob':'Joueur'))}</span>
-          ${jauge('jauge-pv','PV',entity?.hp)}
+          ${entity?.hp ? jauge('jauge-pv','PV',entity.hp) : ''}
           ${entity?.mana ? jauge('jauge-mana','Mana',entity.mana) : ''}
           ${etats.length ? `<div class="entite-etats">${etats.join('')}</div>` : ''}
           ${visibilityButton}
