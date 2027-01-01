@@ -30,8 +30,7 @@ module.exports = {
     await clic(`${fenetre} [data-j="fermer"]`);
 
     // --- Attaque critique puis dégâts maximum -------------------------------------------------------
-    await page.evaluer("document.getElementById('equipement-repli').open = true");
-    await clic('#equipement-contenu [data-action="attaque"]');
+    await clic('#sorts-contenu [data-action="attaque"]');
     await poser('de1', 2);
     await clic(`${fenetre} [data-j="valider"]`);
     verifier(await contient(`${fenetre} .jet-bilan`, 'Vous gagnez un avantage'), 'joueur : un critique donne un avantage');
@@ -86,6 +85,8 @@ module.exports = {
     verifier(await page.evaluer('document.documentElement.scrollWidth <= window.innerWidth'), 'téléphone : aucun défilement horizontal');
     await clic('[data-jet-stat="magie"]');
     await page.capture('jet-telephone.png');
+    await page.evaluer("document.documentElement.dataset.theme = 'nuit'");
+    await page.capture('jet-telephone-nuit.png');
     verifier(await page.evaluer(`(() => { const b = document.querySelector('${fenetre}').getBoundingClientRect(); return b.left >= 0 && b.right <= window.innerWidth; })()`), 'téléphone : la fenêtre de jet tient dans l\'écran');
     await page.largeur(1500);
 
@@ -118,6 +119,11 @@ module.exports = {
     await clic(`[data-joueur="${ID}"][data-jeton="impose"]`);
     await page.attendre('false', 3);
     verifier((await api('GET', '/api/jets')).donnees.jetons[ID].impose === true, 'MJ : désavantage imposé au prochain jet');
+    await page.largeur(390);
+    verifier(await page.evaluer('document.documentElement.scrollWidth <= window.innerWidth'), 'MJ sur téléphone : aucun défilement horizontal');
+    await page.evaluer("document.documentElement.dataset.theme = 'nuit'");
+    await page.capture('jets-mj-telephone-nuit.png', '#jets-management');
+    await page.largeur(1500);
     verifier(session(ID).hp.max === 30, 'le maximum de la fiche n\'a jamais été modifié par le stress');
   }
 };

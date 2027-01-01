@@ -23,11 +23,28 @@ window.ArcaneJets = (() => {
 
   const etiquetteIssue = issue => (ISSUES[issue] ? `<span class="jet-issue ${ISSUES[issue][1]}">${ISSUES[issue][0]}</span>` : '');
 
-  /** « 60 + 10 − 5 (stress) » ; vide si le seuil n'est pas transmis. */
+  /** « seuil 65, soit 60 + 10 − 5 de stress » ; vide si le seuil n'est pas transmis. */
   function detailSeuil(jet) {
     if (jet.seuil === undefined) return '';
-    const calcul = [jet.valeur, jet.modificateur ? signe(jet.modificateur) : '', jet.stress ? `− ${jet.stress} (stress)` : ''].filter(v => v !== '' && v !== undefined);
-    return calcul.length > 1 ? `seuil ${jet.seuil} = ${calcul.join(' ')}` : `seuil ${jet.seuil}`;
+    const calcul = [jet.valeur, jet.modificateur ? signe(jet.modificateur) : '', jet.stress ? `− ${jet.stress} de stress` : ''].filter(v => v !== '' && v !== undefined);
+    return calcul.length > 1 ? `seuil ${jet.seuil}, soit ${calcul.join(' ')}` : `seuil ${jet.seuil}`;
+  }
+
+  /**
+   * Règle de 1 à 100 : la zone réussie, ce que le stress ou un malus en a
+   * retiré (hachuré), les critiques aux deux bouts, et le dé une fois lancé.
+   */
+  function regle({ seuil, valeur = seuil, resultat, issue }) {
+    const borner = n => Math.max(5, Math.min(95, Number(n) || 0));
+    const reussi = borner(seuil);
+    const perdu = Math.max(0, borner(valeur) - reussi);
+    const texte = `Réussite de 1 à ${reussi}${resultat === undefined ? '' : `, dé à ${resultat}`}`;
+    return `<div class="jet-regle" role="img" aria-label="${texte}">
+      <div class="jet-piste"><span class="zone" style="width:${reussi}%"></span>
+        ${perdu ? `<span class="perdu" style="left:${reussi}%;width:${perdu}%"></span>` : ''}
+        <span class="bout bon"></span><span class="bout mauvais"></span></div>
+      ${resultat === undefined ? '' : `<span class="de ${estReussite(issue) ? 'reussite' : 'echec'}" style="left:${resultat - 0.5}%"></span>`}
+      <div class="jet-graduations"><span>1</span><span>100</span></div></div>`;
   }
 
   function detailDes(jet) {
@@ -38,7 +55,8 @@ window.ArcaneJets = (() => {
   /** Une ligne de la liste. `complement(jet)` : HTML ajouté par la page MJ. */
   function ligne(jet, complement) {
     const heure = new Date(jet.le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    const titre = [jet.libelle, nomStat(jet.stat)].filter(Boolean).join(' · ') || (jet.type === 'degats' ? 'Dés' : 'Jet');
+    const stat = nomStat(jet.stat);
+    const titre = jet.libelle ? `${jet.libelle}${stat ? ` (${stat})` : jet.type === 'degats' ? ', dégâts' : ''}` : stat || (jet.type === 'degats' ? 'Dés' : 'Jet');
     const details = jet.type === 'degats' ? [detailDes(jet)] : [
       detailSeuil(jet),
       jet.mode === 'avantage' ? `avantage : ${jet.tirages.join(' et ')}` : jet.mode === 'desavantage' ? `désavantage : ${jet.tirages.join(' et ')}` : '',
@@ -47,11 +65,11 @@ window.ArcaneJets = (() => {
       ETATS_AGONIE[jet.etat] || ''
     ];
     if (jet.saisi) details.push('vrais dés');
-    const detail = details.filter(Boolean).join(' · ');
+    const detail = details.filter(Boolean).map(d => `<span>${e(d)}</span>`).join('');
     return `<li class="${jet.cache ? 'jet-cache' : ''}" data-jet="${e(jet.id)}"><time>${heure}</time>
       <span class="jet-texte"><strong>${e(jet.auteur?.nom)}</strong> ${e(titre)}${jet.cache ? ' 🙈 caché' : ''}
-        ${detail ? `<span class="jet-detail">${e(detail)}</span>` : ''}</span>
-      <span class="jet-resultat">${e(jet.type === 'degats' ? jet.total : jet.resultat ?? '')}</span>${etiquetteIssue(jet.issue)}
+        ${detail ? `<span class="jet-detail">${detail}</span>` : ''}</span>
+      <span class="jet-resultat">${e(jet.type === 'degats' ? jet.total : jet.resultat ?? '')}</span><span class="jet-verdict">${etiquetteIssue(jet.issue)}</span>
       ${complement ? complement(jet) : ''}</li>`;
   }
 
@@ -105,7 +123,7 @@ window.ArcaneJets = (() => {
     function afficherFormulaire() {
       const { jeton } = contexte();
       if (demande.type === 'agonie') {
-        cadre(`<p class="jet-seuil"><strong>50</strong> ou moins : une réussite</p>
+        cadre(`<p class="jet-seuil"><strong>50</strong> ou moins</p>${regle({ seuil: 50 })}
           <p class="jet-note">Jet neutre : ni modificateur, ni stress. Un critique compte double.</p>
           <button type="button" class="jet-principal" data-j="lancer">🎲 Lancer le dé d'agonie</button>
           ${vraisDes('<input type="number" data-j="de1" min="1" max="100" inputmode="numeric" aria-label="Résultat du dé">', 'Valider')}`);
@@ -120,8 +138,10 @@ window.ArcaneJets = (() => {
         cadre(`${demande.choixStat ? `<label>Caractéristique <select data-j="stat">${STATS.map(([cle, nom]) =>
             `<option value="${cle}" ${cle === demande.stat ? 'selected' : ''}>${nom}</option>`).join('')}</select></label>` : ''}
           <div data-j="zone-jet">
-            <p class="jet-seuil" data-j="seuil"></p>
-            <label>Modificateur <input type="number" data-j="modificateur" min="-100" max="100" step="5" value="0"></label>
+            <div data-j="seuil"></div>
+            <label>Modificateur <span class="jet-pas"><button type="button" data-pas="-5" aria-label="Retirer 5">−5</button>
+              <input type="number" data-j="modificateur" min="-100" max="100" step="5" value="0">
+              <button type="button" data-pas="5" aria-label="Ajouter 5">+5</button></span></label>
             <label>Situation <select data-j="situation"><option value="normale">Normale</option><option value="avantage">Avantage</option>
               <option value="desavantage">Désavantage</option></select></label>
             ${jeton.impose ? '<p class="jet-alerte">Le MJ utilise votre désavantage sur ce jet.</p>' : ''}
@@ -135,6 +155,10 @@ window.ArcaneJets = (() => {
         $('zone-vrais').innerHTML = vraisDes(`<input type="number" data-j="de1" min="1" max="100" inputmode="numeric" aria-label="Premier dé">
           <input type="number" data-j="de2" min="1" max="100" inputmode="numeric" aria-label="Second dé">`, 'Valider');
         fenetre.querySelectorAll('input, select').forEach(champ => champ.addEventListener('input', actualiser));
+        fenetre.querySelectorAll('[data-pas]').forEach(bouton => bouton.addEventListener('click', () => {
+          $('modificateur').value = Math.max(-100, Math.min(100, entier('modificateur') + Number(bouton.dataset.pas)));
+          actualiser();
+        }));
         actualiser();
       }
       $('lancer').addEventListener('click', () => envoyerJet(false));
@@ -155,8 +179,9 @@ window.ArcaneJets = (() => {
       const valeur = Number(stats?.[stat]) || 0;
       const modificateur = entier('modificateur');
       const malus = stress?.malus || 0;
-      const calcul = [`${nomStat(stat)} ${valeur}`, modificateur ? signe(modificateur) : '', malus ? `− ${malus} (stress)` : ''].filter(Boolean).join(' ');
-      $('seuil').innerHTML = `<strong>${Math.max(0, valeur + modificateur - malus)}</strong> ou moins <small>· ${e(calcul)}</small>`;
+      const calcul = [`${nomStat(stat)} ${valeur}`, modificateur ? signe(modificateur) : '', malus ? `− ${malus} de stress` : ''].filter(Boolean).join(' ');
+      const seuil = Math.max(0, valeur + modificateur - malus);
+      $('seuil').innerHTML = `<p class="jet-seuil"><strong>${seuil}</strong> ou moins <small>${e(calcul)}</small></p>${regle({ seuil, valeur })}`;
       $('de2').hidden = !deuxDes();
       const sansJet = Boolean($('sansjet')?.checked);
       $('zone-jet').hidden = sansJet;
@@ -209,12 +234,13 @@ window.ArcaneJets = (() => {
     function afficherResultat(jet) {
       const suite = (jet.type === 'attaque' || jet.type === 'sort') && estReussite(jet.issue) && (jet.type === 'attaque' || /\d/.test(jet.formule || ''));
       const nombre = jet.type === 'degats' ? jet.total : jet.resultat;
-      const detail = jet.type === 'degats' ? detailDes(jet) : [detailSeuil(jet), jet.tirages?.length > 1 ? `dés : ${jet.tirages.join(' et ')}` : ''].filter(Boolean).join(' · ');
+      const detail = (jet.type === 'degats' ? [detailDes(jet)] : [detailSeuil(jet), jet.tirages?.length > 1 ? `dés : ${jet.tirages.join(' et ')}` : '']).filter(Boolean);
       const gain = jet.issue === 'reussite-critique' && surD100() && !jet.sansJet ? 'Vous gagnez un avantage.'
         : jet.issue === 'echec-critique' && surD100() ? 'Vous recevez un désavantage : le MJ choisira quand l\'utiliser.' : '';
       cadre(`<div class="jet-bilan" role="status">
           ${nombre !== undefined ? `<span class="jet-nombre">${e(nombre)}</span>` : ''}${etiquetteIssue(jet.issue)}
-          ${detail ? `<p class="jet-note">${e(detail)}</p>` : ''}
+          ${jet.resultat !== undefined && jet.seuil !== undefined ? regle(jet) : ''}
+          ${detail.map(d => `<p class="jet-note">${e(d)}</p>`).join('')}
           ${jet.mana?.cout ? `<p>🔷 ${jet.mana.depense} mana dépensé</p>` : ''}
           ${ETATS_AGONIE[jet.etat] ? `<p><strong>${ETATS_AGONIE[jet.etat]}</strong></p>` : ''}
           ${gain ? `<p>${gain}</p>` : ''}</div>

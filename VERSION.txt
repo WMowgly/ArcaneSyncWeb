@@ -1,6 +1,6 @@
 ArcaneSync
-Version: V2.6
-Name: Créatures Mortes à Part, Combat depuis la Carte et « À vous de jouer »
+Version: V2.8
+Name: Jets de Dés, Mana et Stress du Groupe
 
 Objectif :
 Organiser l'application autour de trois interfaces choisies depuis
@@ -24,11 +24,18 @@ l'Écran ; ajoute « Suivant » / « Précédent » sur la carte MJ pendant un
 combat, et le bandeau « À vous de jouer » (avec vibration) sur
 l'Interface de Jeu du joueur dont c'est le tour.
 
+V2.8 fait appliquer par l'application les dés, la mana et le stress : jets
+de caractéristique, d'attaque et de sort depuis l'Interface de Jeu (ou
+saisie de vrais dés), coût en mana des sorts, dé d'agonie, avantages et
+désavantages, jets cachés du MJ, dégâts appliqués par le MJ, stress du
+groupe de 0 à 5. Les PV des créatures ne sont plus envoyés qu'au MJ.
+
 Versions depuis la V2.1 (détail dans ARCANESYNC_MODIFICATION_LOG.txt) :
 V2.2 — Sécurité, Intoxication, Interface de Jeu sur PC
 V2.3 — Fiabilité des Données, Bestiaire Unique, Nettoyage
 V2.4 — Écran Enrichi, Tableau Blanc au Style de la Carte
 V2.5 — Rideau, Ping, Rencontres Préparées, Annuler
+V2.6 — Créatures Mortes à Part, Combat depuis la Carte et « À vous de jouer »
 
 Version précédente :
-V2.5 — Rideau, Ping, Rencontres Préparées, Annuler
+V2.7

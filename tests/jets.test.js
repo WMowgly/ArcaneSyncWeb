@@ -125,7 +125,7 @@ async function appel(methode, route, corps, entetes = {}) {
     verifier(vuMj.jets.some(j => j.auteur.nom === 'Piège secret') && vuMj.jets.some(j => j.libelle === 'Guet discret'), 'Le MJ voit ses jets cachés.');
     verifier(!/Piège secret|Guet discret|cache/.test(JSON.stringify(table)), 'Les joueurs ne reçoivent rien des jets cachés.');
     const ogreTable = table.jets.find(j => j.auteur.id === ogre.id);
-    verifier(ogreTable?.issue === 'reussite' && !('seuil' in ogreTable) && !('valeur' in ogreTable) && !JSON.stringify(ogreTable).includes('77'),
+    verifier(ogreTable?.issue === 'reussite' && !('seuil' in ogreTable) && !('valeur' in ogreTable) && !('stress' in ogreTable),
       `Les caractéristiques d'une créature restent secrètes (${JSON.stringify(ogreTable)}).`);
     r = await jet({ type: 'caracteristique', playerId: id, stat: 'force', cache: true, libelle: 'Triche' });
     verifier(r.donnees.jet && (await appel('GET', '/api/jets')).donnees.jets.some(j => j.libelle === 'Triche'), 'Un joueur ne peut pas cacher son jet.');

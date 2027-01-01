@@ -347,16 +347,16 @@
     <!-- Sorts et attaques du personnage : choisis sur la fiche, détaillés
          d'après les Données de jeu. -->
     <section class="section notes-panel" id="sorts-panel">
-      <h2>✨ Sorts et attaques</h2>
+      <h2>⚔️ Attaques et sorts</h2>
       <div id="sorts-contenu"><p class="sorts-vide">Chargement...</p></div>
     </section>
 
-    <!-- V2.3 : armes, objets équipés et compétences, consultables en jeu
-         sans ouvrir la fiche. Lecture seule : ils se modifient sur la fiche. -->
+    <!-- V2.3 : objets équipés et compétences, consultables en jeu sans
+         ouvrir la fiche (V2.8 : les armes sont avec les attaques). Lecture seule : ils se modifient sur la fiche. -->
     <section class="section notes-panel" id="equipement-panel">
       <h2>🎒 Équipement et compétences</h2>
       <details id="equipement-repli">
-        <summary>Armes, objets équipés et compétences</summary>
+        <summary>Objets équipés et compétences</summary>
         <div id="equipement-contenu"><p class="sorts-vide">Chargement...</p></div>
       </details>
     </section>
@@ -367,6 +367,7 @@
          côté joueur. -->
     <aside class="player-stats-section">
       <h3>Statistiques</h3>
+      <p class="stats-aide">Choisissez-en une pour la lancer.</p>
       <div id="player-stats" class="stats-grid"></div>
     </aside>
     </div><!-- fin de .jeu-colonnes -->
@@ -488,7 +489,6 @@
         }
       };
       document.getElementById('sorts-contenu').addEventListener('click', surAction);
-      document.getElementById('equipement-contenu').addEventListener('click', surAction);
 
       document.getElementById('jets-libre').addEventListener('submit', async event => {
         event.preventDefault();
@@ -543,12 +543,26 @@
       // Les sorts dépliés le restent : la liste est refaite à chaque mana dépensé.
       const ouverts = new Set([...conteneur.querySelectorAll('details.sort[open]')].map(d => d.dataset.cle));
       sortsAffiches.length = 0;
-      if (!groupes.length) {
-        conteneur.innerHTML = '<p class="sorts-vide">Aucun sort ni attaque spéciale : ils se choisissent sur la fiche.</p>';
+      // V2.8 : les armes d'abord, prêtes à servir sans rien déplier.
+      const champ = valeur => String(valeur ?? '').trim();
+      const armes = (Array.isArray(joueur.armes) ? joueur.armes : []).filter(a => a && (champ(a.type) || champ(a.degats)));
+      if (!groupes.length && !armes.length) {
+        conteneur.innerHTML = '<p class="sorts-vide">Ni arme, ni sort, ni attaque spéciale : ils se choisissent sur la fiche.</p>';
         return;
       }
+      const blocArmes = armes.length ? `
+        <div class="sorts-groupe">
+          <h3>Armes</h3>
+          <div class="sorts-liste">${armes.map(a => {
+            const nom = champ(a.type) || 'Arme';
+            return `<div class="sort"><div class="equipement-ligne">
+              <span class="sort-nom">${escapeNotesHtml(nom)}</span>
+              ${champ(a.degats) ? `<span class="sort-badge degats">🎲 ${escapeNotesHtml(a.degats)}</span>` : ''}
+              ${boutonsJet({ nom, formule: champ(a.degats), stat: statArme(nom) })}</div></div>`;
+          }).join('')}</div>
+        </div>` : '';
 
-      conteneur.innerHTML = groupes.map(groupe => `
+      conteneur.innerHTML = blocArmes + groupes.map(groupe => `
         <div class="sorts-groupe">
           <h3>${groupe.titre}</h3>
           <div class="sorts-liste">${groupe.liste.map(entree => {
@@ -601,7 +615,6 @@
       const e = escapeNotesHtml;
       const texte = valeur => String(valeur ?? '').trim();
       const liste = valeur => (Array.isArray(valeur) ? valeur : []).filter(Boolean);
-      const armes = liste(joueur.armes).filter(a => texte(a.type) || texte(a.degats));
       const equipes = liste(joueur.inventaire).filter(o => o.equipe && texte(o.nom));
       const competences = liste(joueur.competences).filter(c => texte(c.nom));
       const speciales = texte(joueur.skills_speciales);
@@ -609,14 +622,6 @@
 
       const groupe = (titre, contenu) => `<div class="sorts-groupe"><h3>${titre}</h3>${contenu}</div>`;
       const blocs = [];
-      if (armes.length) {
-        blocs.push(groupe('Armes', `<div class="sorts-liste">${armes.map(a => `
-          <div class="sort"><div class="equipement-ligne">
-            <span class="sort-nom">${e(texte(a.type) || 'Arme')}</span>
-            ${texte(a.degats) ? `<span class="sort-badge degats">🎲 ${e(a.degats)}</span>` : ''}
-            ${boutonsJet({ nom: texte(a.type) || 'Arme', formule: texte(a.degats), stat: statArme(texte(a.type)) })}
-          </div></div>`).join('')}</div>`));
-      }
       if (equipes.length) {
         blocs.push(groupe('Objets équipés', `<div class="sorts-liste">${equipes.map(o => {
           const entete = `<span class="sort-nom">${e(o.nom)}</span>
@@ -642,7 +647,7 @@
 
       document.getElementById('equipement-contenu').innerHTML = blocs.length
         ? blocs.join('')
-        : '<p class="sorts-vide">Ni arme, ni objet équipé, ni compétence : ils se renseignent sur la fiche.</p>';
+        : '<p class="sorts-vide">Ni objet équipé, ni compétence : ils se renseignent sur la fiche.</p>';
     }
 
     // -----------------------------------------------------------------

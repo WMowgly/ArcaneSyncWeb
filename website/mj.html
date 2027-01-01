@@ -713,6 +713,9 @@
       <h3>Lancer les dés</h3>
       <div class="jet-mj">
         <label>Qui lance <select id="jet-qui"></select></label>
+        <label class="case"><input type="checkbox" id="jet-cache"> Jet caché aux joueurs</label>
+      </div>
+      <div class="jet-mj">
         <label>Caractéristique <select id="jet-stat"></select></label>
         <label>Seuil <input type="number" id="jet-seuil" min="0" max="200" value="50"></label>
         <label>Modificateur <input type="number" id="jet-modificateur" min="-100" max="100" step="5" value="0"></label>
@@ -724,7 +727,6 @@
       <div class="jet-mj">
         <label>Dégâts ou autres dés <input type="text" id="jet-formule" maxlength="60" placeholder="2d6 + 3"></label>
         <button type="button" id="jet-degats">🎲 Lancer ces dés</button>
-        <label class="case"><input type="checkbox" id="jet-cache"> 🙈 Jet caché aux joueurs</label>
       </div>
       <p id="jet-statut" class="initiative-statut" role="alert"></p>
 
@@ -1626,7 +1628,7 @@
 
       const renderStress = () => {
         $('stress-niveaux').innerHTML = NOMS_STRESS.map((nom, i) =>
-          `<button type="button" data-niveau="${i}" aria-pressed="${stress?.niveau === i}">${i} · ${nom}</button>`).join('');
+          `<button type="button" data-niveau="${i}" class="${i && i <= (stress?.niveau || 0) ? 'atteint' : ''}" aria-pressed="${stress?.niveau === i}"><b>${i}</b>${nom}</button>`).join('');
         $('stress-effet').textContent = stress?.effet || '';
       };
       $('stress-niveaux').addEventListener('click', event => {
@@ -1641,7 +1643,7 @@
           const jeton = jetons[j.id] || {};
           return `<li><strong>${escapeHtml(j.nom)}</strong>${case_(j.id, 'avantage', 'Avantage', jeton.avantage)}
             ${case_(j.id, 'desavantage', 'Désavantage', jeton.desavantage)}
-            ${case_(j.id, 'impose', 'L\'utiliser au prochain jet', jeton.impose, !jeton.desavantage)}</li>`;
+            ${case_(j.id, 'impose', 'L\'imposer au prochain jet', jeton.impose, !jeton.desavantage)}</li>`;
         }).join('') || '<li>Aucun joueur enregistré.</li>';
       };
       $('jetons-liste').addEventListener('change', event => {
@@ -1695,12 +1697,12 @@
       const complement = jet => {
         if (jet.type !== 'degats') return '';
         const faits = (jet.applications || []).map(a => `${a.nom} ${a.sens === 'soin' ? '+' : '−'}${a.montant}`).join(', ');
-        const fait = faits ? `<span class="jet-detail">Appliqué : ${escapeHtml(faits)}</span>` : '';
+        const fait = faits ? `<span class="jet-applique jet-detail">Appliqué : ${escapeHtml(faits)}</span>` : '';
         if (application?.id !== jet.id) return `${fait}<button type="button" data-appliquer="${escapeHtml(jet.id)}">Appliquer…</button>`;
         return `${fait}<div class="jet-appliquer"><select data-a-cible aria-label="Cible">${options(false)}</select>
           <input type="number" data-a-montant min="0" max="9999" value="${Number(application.montant) || 0}" aria-label="Montant, après l'armure">
           <button type="button" data-sens="degats">− Retirer des PV</button><button type="button" data-sens="soin">+ Soigner</button>
-          <button type="button" data-a-fermer>Fermer</button></div>`;
+          <button type="button" data-a-fermer>Annuler</button></div>`;
       };
       const renderJets = () => {
         ArcaneJets.afficher($('jets-liste'), jets, { nombre: 50, complement });

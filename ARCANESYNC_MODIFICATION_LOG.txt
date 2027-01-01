@@ -5645,3 +5645,57 @@ VALIDATION
 ======================================================================
 FIN VERSION V2.6
 ======================================================================
+
+======================================================================
+VERSION V2.8 — JETS DE DÉS, MANA ET STRESS DU GROUPE
+Date : 1er janvier 2027
+(La V2.7 n'a pas de section dans ce journal.)
+======================================================================
+
+SECRETS DU MJ
+    - Les PV des créatures ne sont plus envoyés aux joueurs ni à l'Écran
+      (GET /api/session/scene, projection de la carte). Seul le MJ les reçoit.
+
+JETS DE DÉS (des.js, serveur/routes-jets.js, website/jets.js, jets.css)
+    - Jet de caractéristique, d'attaque ou de sort : 1d100, réussi si le
+      résultat est inférieur OU ÉGAL à la caractéristique, après modificateur
+      et stress ; 1 à 5 réussite critique, 96 à 100 échec critique.
+    - Les dés sont lancés par le serveur, ou saisis (vrais dés).
+    - Avantage / désavantage : deux dés ; un de chaque au plus par joueur ;
+      un critique en donne un ; le MJ les donne, les retire, et impose le
+      désavantage au prochain jet, qu'un avantage annule.
+    - Jets visibles de toute la table. Le MJ peut cacher les siens : rien
+      n'est transmis, pas même le signal. Le seuil d'une créature reste secret.
+    - Dégâts : formule modifiable (« 2d6 + 3 »), maximum après un critique.
+      Rien n'est retiré d'office : le MJ choisit la cible et le montant.
+    - Dé d'agonie : coche les cases de survie ; elles se vident quand le
+      personnage se relève.
+
+MANA
+    - Un sort coûte 10 mana par niveau, la moitié s'il rate ; sorts mineurs
+      gratuits ; coût modifiable au moment du jet ; refus si le mana manque.
+      La dépense est au journal du MJ, qui peut l'annuler.
+
+STRESS DU GROUPE (stress.js)
+    - Niveau 0 à 5, réglé par le MJ : -5, -10, -15, -20, -20 points aux jets
+      des joueurs. À partir de 3, PV max -3 et mana max -5 : la fiche n'est
+      pas réécrite, les maximums reviennent quand le stress retombe.
+
+INTERFACE
+    - Interface de Jeu : statistiques, armes et sorts se lancent d'un clic ;
+      les armes passent dans « Attaques et sorts » ; liste des jets de la table.
+    - Fenêtre de jet : règle de 1 à 100 (zone réussie, part retirée par le
+      stress, critiques, position du dé).
+    - Page MJ : section « 🎲 Jets et stress ».
+
+DONNÉES DE LA PARTIE (session.json)
+    - Nouveaux champs : jets (100 derniers), jetons, stress. Une partie
+      antérieure s'ouvre sans conversion.
+
+VALIDATION
+- npm test : 24 suites                                         : PASS
+- npm run test:e2e : 23 scénarios / 418 contrôles              : PASS
+    Nouveaux : tests/jets.test.js, tests/e2e/jets.e2e.js.
+======================================================================
+FIN VERSION V2.8
+======================================================================

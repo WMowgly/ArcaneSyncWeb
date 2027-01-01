@@ -25,7 +25,9 @@ module.exports = {
     verifier(await page.evaluer("document.getElementById('equipement-repli').open === false"), 'bloc replié par défaut');
 
     const contenu = await texte();
-    verifier(contenu.includes('Épée courte') && contenu.includes('1d6+1'), 'armes : nom et dégâts');
+    // V2.8 : les armes sont dans « Attaques et sorts », avec leurs boutons de jet.
+    const armes = await page.evaluer("document.getElementById('sorts-contenu').textContent");
+    verifier(armes.includes('Épée courte') && armes.includes('1d6+1') && !contenu.includes('Épée courte'), 'armes : nom et dégâts, avec les attaques');
     verifier(contenu.includes('Bouclier rond') && contenu.includes('Bras gauche') && !contenu.includes('Torche'),
       'objets : seulement les objets équipés');
     verifier(contenu.includes('Vigilance') && contenu.includes('Niv. 2') && contenu.includes('Race'), 'compétences : nom, niveau, origine');
@@ -42,7 +44,7 @@ module.exports = {
 
     // La fiche change (MJ) : le bloc suit en direct.
     await api('POST', '/api/session/player', { id: PLAYER, nouvellesDonnees: { armes: [{ type: 'Hache', degats: '1d8' }] } }, mj);
-    verifier(await page.attendre("document.getElementById('equipement-contenu').textContent.includes('Hache')", 20),
+    verifier(await page.attendre("document.getElementById('sorts-contenu').textContent.includes('Hache')", 20),
       'mise à jour en direct quand la fiche change');
 
     await page.largeur(390);
