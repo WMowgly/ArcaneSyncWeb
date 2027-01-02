@@ -110,7 +110,7 @@ module.exports = {
     await api('PUT', '/api/tele', { zone: 'confiance' }, mj);
     verifier(await page.attendre("/relancer le jet de perception/.test(document.getElementById('camp-confiance')?.textContent)", 20), 'télé : le MJ montre la confiance et ses avantages');
 
-    // --- Base principale : une vieille maison, pièce par pièce ------------------------------------------
+    // --- Base principale : un vieux logement, pièce par pièce ------------------------------------------
     await api('PUT', '/api/tele', { vue: 'base', zone: null }, mj);
     verifier(await page.attendre("lieux.base.scene && lieux.base.scene.then(s => s && !document.getElementById('base-scene').hidden && document.getElementById('camp-scene').hidden)", 60)
       && await page.evaluer("[...document.querySelectorAll('.camp-etiquette strong')].map(x => x.textContent).join()") === 'Salle commune,Chambre,Stockage,Cuisine,Atelier', 'télé : la base principale montre ses cinq pièces');

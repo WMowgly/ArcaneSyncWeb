@@ -1,9 +1,11 @@
 // base-principale.js
 // ---------------------------------------------------------------------------
-// V2.8 — La base principale : une vieille maison en bois, cinq pièces.
+// V2.8 — La base principale : un vieux logement en bois, cinq pièces.
 // Lucas (2027-01-02, 14 h 26) : mêmes principes que le campement, niveaux 0 à 3,
 // de nuit. « Chaque amélioration améliorera l'état de la pièce, pour le moment
 // j'ai juste les pièces, pas encore les upgrades ».
+// Puis (15 h 29) : « Plus grande chambre, et on vois pas l'extérieur, ca put etre une mlaison, un
+// appartement, en ville ou en campagne. Ils sont 4 ». Aucun texte ne doit donc dire où il est.
 //
 // Ajouter une amélioration : une ligne de plus dans `niveaux`, comme dans
 // campement.js (POSTES) : [description, effet, prix en PO, { court: [effet, quand] }].
@@ -15,8 +17,8 @@
 // ---------------------------------------------------------------------------
 const NIVEAU_MAX = 3;
 const PIECES = Object.freeze([
-  { id: 'commune', nom: 'Salle commune', niveaux: [['Un toit percé, une poutre tombée, et une cheminée qui tient encore debout.']] },
-  { id: 'chambre', nom: 'Chambre', niveaux: [['Un lit grinçant, une paillasse à même le sol, et des courants d\'air.']] },
+  { id: 'commune', nom: 'Salle commune', niveaux: [['Une poutre tombée, un plancher troué, et une cheminée qui tient encore debout.']] },
+  { id: 'chambre', nom: 'Chambre', niveaux: [['Quatre lits grinçants, des matelas usés et des courants d\'air.']] },
   { id: 'stockage', nom: 'Stockage', niveaux: [['Une étagère affaissée, quelques caisses et de vieux tonneaux.']] },
   { id: 'cuisine', nom: 'Cuisine', niveaux: [['Un âtre noirci, des dalles descellées et de la vaisselle cassée.']] },
   { id: 'atelier', nom: 'Atelier', niveaux: [['Un établi abandonné et des outils rouillés.']] }

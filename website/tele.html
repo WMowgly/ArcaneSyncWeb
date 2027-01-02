@@ -18,7 +18,7 @@
   <!-- Affichage seul : la vue (joueurs, campement, base, rideau) est choisie par le MJ. -->
   <main class="tele" id="tele">
     <header class="tele-tete" id="tele-tete">
-      <div class="tele-vues"><span id="vue-joueurs" data-picto="groupe">Joueurs</span><span id="vue-campement" data-picto="camp">Campement</span><span id="vue-base" data-picto="maison">Base principale</span></div>
+      <div class="tele-vues"><span id="vue-joueurs" data-picto="groupe">Joueurs</span><span id="vue-campement" data-picto="camp">Campement</span><span id="vue-base" data-picto="porte">Base principale</span></div>
       <div class="tele-stress" id="tele-stress"></div>
     </header>
     <!-- Campement et base : l'image reste en place, les étiquettes et les fiches passent devant. -->
@@ -94,7 +94,7 @@
     const nouveauLieu = (cadre, dossier, tout, ici) => ({ cadre, dossier, tout, ici, scene: null, vue: null, vu: null, dit: null, zoneMj: null, zone: null, travaux: Promise.resolve(), enTravaux: 0 });
     const lieux = {
       campement: nouveauLieu('camp-scene', 'camp', 'Tout le campement', 'Installé au campement'),
-      base: nouveauLieu('base-scene', 'base', 'Toute la maison', 'Installé à la base')
+      base: nouveauLieu('base-scene', 'base', 'Toute la base', 'Installé à la base')
     };
     let lieu = lieux.campement;
     function ouvrirScene(l) {

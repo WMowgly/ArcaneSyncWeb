@@ -5816,9 +5816,10 @@ CAMPEMENT SUR LA TÉLÉ (website/camp, voir son LISEZMOI.txt)
       arrête les animations (télé peu puissante).
 
 BASE PRINCIPALE SUR LA TÉLÉ (website/base, voir son LISEZMOI.txt)
-    - Nouvel onglet à côté de Joueurs et Campement : une vieille maison en bois,
-      de nuit, vue isométrique, cinq pièces (salle commune, chambre, stockage,
-      cuisine, atelier). Même fonctionnement que le campement : étiquettes, gros
+    - Nouvel onglet à côté de Joueurs et Campement : un vieux logement en
+      bois, de nuit, vue isométrique, cinq pièces (salle commune, chambre à
+      quatre lits, stockage, cuisine, atelier). Rien ne montre l'extérieur : ce
+      peut être une maison ou un appartement, en ville ou à la campagne. Même fonctionnement que le campement : étiquettes, gros
       plan avec sa fiche, niveaux 0 à 3.
     - Seul le niveau 0 existe : les améliorations ne sont pas encore écrites. Les
       ajouter dans base-principale.js (PIECES) ; en attendant, la télé affiche
