@@ -355,7 +355,7 @@ function dessinerCampement(c) {
   $('camp-contenu').innerHTML = `
     <div><h3>Campement</h3>${c.postes.map(poste).join('')}
       ${c.ameliorations.classes.length ? `<h3>Améliorations de classe</h3>${cases('classes', c.ameliorations.classes)}` : ''}</div>
-    <div><h3>Confiance du groupe</h3>${c.niveaux.map(n => `<div class="camp-rang${n.atteint ? '' : ' a-venir'}${n.actuel ? ' actuel' : ''}"><b class="camp-chiffre">${n.chiffre}</b><div><b>${e(n.nom)}</b>
+    <div><h3>Confiance du groupe</h3><div class="camp-actions">${montrer('confiance', 'Confiance du groupe')}</div>${c.niveaux.map(n => `<div class="camp-rang${n.atteint ? '' : ' a-venir'}${n.actuel ? ' actuel' : ''}"><b class="camp-chiffre">${n.chiffre}</b><div><b>${e(n.nom)}</b>
         ${n.choix.length ? `<div class="camp-choix">${n.choix.map(x => `<button type="button" data-niveau="${n.niveau}" data-choix="${x.id}" aria-pressed="${x.pris}" ${n.atteint ? '' : 'disabled'}>${e(x.nom)}<small>${e(x.effet)}</small></button>`).join('')}</div>`
           : '<span class="doux">Pas encore d\'amélioration de groupe</span>'}</div></div>`).join('')}
       <div class="camp-niveaux">${suivant ? `<button type="button" data-confiance="${suivant.niveau}">Passer au niveau ${suivant.chiffre}</button>` : ''}

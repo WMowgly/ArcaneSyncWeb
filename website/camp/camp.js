@@ -4,7 +4,8 @@
 // l'avance (rendu photoréaliste, voir LISEZMOI.txt) : la page ne fait que les
 // poser les unes sur les autres, donc une télé peu puissante suffit.
 //
-//   const camp = await ouvrir(conteneur, { marges, fixe });
+//   const camp = await ouvrir(conteneur, { marges, surVue, fixe });
+//       `marges(zone)` : ce qui cache l'image de près ; `surVue()` : la vue a changé.
 //   camp.mettreAJour({ postes: { atelier: 1, repos: 2, … }, enPlace: ['forge'], classes: ['gemme', 'forge'] });
 //       `postes` : niveau de chaque poste ; `enPlace` : améliorations de classe
 //       achetées ; `classes` : les possibles, dans un ordre stable (leur place).
@@ -39,19 +40,17 @@ function halo(couleur) {
   return c;
 }
 
-export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 }), fixe = false } = {}) {
-  const plan = await (await fetch(`${ICI}images.json`)).json(), [L, H] = plan.taille, E = plan.echelle;      // E pixels d'image par point
+export async function ouvrir(conteneur, { marges = () => ({}), surVue = () => {}, fixe = false } = {}) {
+  const plan = await (await fetch(`${ICI}images.json`)).json(), [L, H] = plan.taille, E = plan.echelle, K = plan.toile || E;      // pixels par point : E pour les images, K pour les toiles
   const photos = new Map();
   const photo = nom => { if (!photos.has(nom)) photos.set(nom, attendre(`${ICI}images/${nom}.webp`)); return photos.get(nom); };
-  const lieu = document.createElement('div'), lumiere = document.createElement('div');
+  const lieu = document.createElement('div');
   lieu.className = 'camp-plan';
   lieu.style.width = `${L}px`;
   lieu.style.height = `${H}px`;
-  lumiere.className = 'camp-lumiere';
   const papier = (l, h) => { const c = document.createElement('canvas'); c.width = l; c.height = h; return c; };
-  const toile = () => { const c = papier(L * E, H * E), d = c.getContext('2d'); d.scale(E, E); lieu.append(c); return d; };
+  const toile = () => { const c = papier(Math.round(L * K), Math.round(H * K)), d = c.getContext('2d'); d.scale(K, K); lieu.append(c); return d; };
   const fond = toile(), vif = toile();
-  lieu.append(lumiere);
   const [clairiere, flammes] = await Promise.all([photo('base'), photo('flammes')]);
   fond.drawImage(clairiere, 0, 0, L, H);
   conteneur.prepend(lieu);
@@ -69,7 +68,8 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
       const c = plan.classes[id], [x, y] = id === 'cheval' ? plan.charrette : placeDe(id);
       return { nom: id, cadre: [x - c.pied[0], y - c.pied[1], c.taille[0], c.taille[1]], fond: y, boucles: c.boucles || [], effets: c.effets || [] };
     });
-    const postes = ORDRE.map(id => nomDe(id, etat.postes[id] || 0)).filter(nom => plan.couches[nom]).map(nom => ({ boucles: [], effets: [], ...plan.couches[nom], nom }));
+    // Un poste peut avoir un second morceau ailleurs dans le camp (« securiteb » : l'autre côté).
+    const postes = ORDRE.flatMap(id => [id, `${id}b`].map(p => nomDe(p, etat.postes[id] || 0))).filter(nom => plan.couches[nom]).map(nom => ({ boucles: [], effets: [], ...plan.couches[nom], nom }));
     return [...postes, ...classes].sort((a, b) => a.fond - b.fond);
   }
   async function composer() {
@@ -82,8 +82,10 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
     voulues.forEach((c, i) => fond.drawImage(images[i], ...c.cadre));
     boucs.forEach((b, i) => {          // le décor sous chaque boucle, gardé à part
       b.lp = Math.round(b.l * E); b.hp = Math.round(b.h * E); b.retard = voulues.some(c => c.effets.some(f => f.e === 'etincelles' && f.duree === b.duree)) ? 0 : i * 1.37;      // le marteau et ses étincelles ensemble
-      b.relais = papier(b.lp, b.hp); b.socle = papier(b.lp, b.hp);
-      b.socle.getContext('2d').drawImage(fond.canvas, Math.round(b.x * E), Math.round(b.y * E), b.lp, b.hp, 0, 0, b.lp, b.hp);
+      b.relais = papier(b.lp, b.hp);
+      const sx = Math.floor(b.x * K), sy = Math.floor(b.y * K), sl = Math.ceil((b.x + b.l) * K) - sx, sh = Math.ceil((b.y + b.h) * K) - sy;      // pixels entiers : le décor reste net
+      b.socle = papier(sl, sh); b.sol = [sx / K, sy / K, sl / K, sh / K];
+      b.socle.getContext('2d').drawImage(fond.canvas, -sx, -sy);
     });
     boucs.forEach(b => fond.drawImage(b.image, 0, 0, b.lp, b.hp, b.x, b.y, b.l, b.h));
     couches = voulues.map(c => c.nom);
@@ -110,12 +112,14 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
       const L2 = l * g, H2 = h * g;
       vif.globalAlpha = 1;
       vif.drawImage(flammes, (i % 8) * l, Math.floor(i / 8) * h, l, h, f.x - L2 / 2, f.y - H2 * plan.flammes.pied, L2, H2);
+      poser(teintes.braise, f.x, f.y - 10, 980, 600, .15 + .05 * vent(t * .8));      // la clairière s'éclaire et s'assombrit
       poser(teintes.braise, f.x, f.y - 20, 300, 190, .2 + .05 * vent(t));
       for (let n = 0; n < 12; n++) {
         const p = (t * .32 + n * .618) % 1, a = n * 2.4;
         poser(teintes.or, f.x + Math.sin(a + p * 7) * (8 + 34 * p), f.y - 40 - p * 210 * g, 9 - 5 * p, 9 - 5 * p, (1 - p) * .9);
       }
-      zoneDe(f.x - 170, f.y - H2 - 130, 340, H2 + 250);
+      zoneDe(f.x - 490, f.y - 310, 980, 600);
+      zoneDe(f.x - 170, f.y - H2 - 130, 340, H2 + 130);
     },
     fumee(f, t) {
       const h = f.h || 190, n = f.n || 6;
@@ -173,7 +177,7 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
     // Une boucle : son décor d'abord (sans la chose qui bouge), puis deux images voisines
     // fondues. Seize images suffisent à un mouvement lent.
     const visibles = boucles.filter(dansLaVue);
-    visibles.forEach(b => { vif.drawImage(b.socle, b.x, b.y, b.l, b.h); zoneDe(b.x, b.y, b.l, b.h); });
+    visibles.forEach(b => { vif.drawImage(b.socle, ...b.sol); zoneDe(...b.sol); });
     visibles.forEach(b => {
       const k = (((t + b.retard) / b.duree) % 1) * b.n, i = Math.floor(k), reste = k - i;
       const d = b.relais.getContext('2d'), image = (j, force, mode) => { d.globalCompositeOperation = mode; d.globalAlpha = force; d.drawImage(b.image, (j % b.col) * b.lp, Math.floor(j / b.col) * b.hp, b.lp, b.hp, 0, 0, b.lp, b.hp); };
@@ -194,7 +198,6 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
       zoneDe(q.x - q.l * .6, q.y - q.h * .6 - 100, q.l * 1.2, q.h * 1.2 + 110);
     }
     vif.globalAlpha = 1;
-    lumiere.style.opacity = (.5 + .16 * vent(t * .8)).toFixed(3);
   }
 
   // --- La vue : d'ensemble, ou approchée d'une zone ------------------------------------------------
@@ -205,16 +208,20 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
     const [x, y] = placeDe(id);
     return [x - 260, y - 300, 520, 400];
   }
+  let pose = [0, 0, 1];
   function cadrer(anime = true) {
-    const { droite, bas } = marges(), l = Math.max(1, conteneur.clientWidth - droite), h = Math.max(1, conteneur.clientHeight - bas), cadre = zone && cadreDe(zone);
+    const l = Math.max(1, conteneur.clientWidth), h = Math.max(1, conteneur.clientHeight), cadre = zone && cadreDe(zone);
+    const { gauche = 0, droite = 0, haut = 0, bas = 0 } = cadre ? marges(zone) : {};      // ce que cachent l'en-tête et la fiche
     let e, x, y;
     if (cadre) {
       const [cx, cy, cl, ch] = cadre;
-      e = Math.min(l / cl, h / ch);
-      x = cx + cl / 2; y = cy + ch / 2;
+      e = Math.max(l / L, h / H, Math.min((l - gauche - droite) / cl, (h - haut - bas) / ch));
+      x = cx + cl / 2 - (gauche - droite) / 2 / e; y = cy + ch / 2 - (haut - bas) / 2 / e;
     } else { e = Math.max(l / L, h / H); x = L / 2; y = H / 2; }
     // Jamais de bord visible.
     const dx = Math.min(0, Math.max(l - L * e, l / 2 - x * e)), dy = Math.min(0, Math.max(h - H * e, h / 2 - y * e));
+    pose = [dx, dy, e];
+    surVue();
     lieu.style.transition = anime && !fixe ? '' : 'none';
     vue = null;
     clearTimeout(minuterieVue);
@@ -242,6 +249,13 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
     },
     voir(id) { zone = id || null; cadrer(); },
     cadrer,
+    /** Point que désigne l'étiquette d'une zone, en pixels dans le conteneur, une fois la vue posée. */
+    point(id) {
+      const q = plan.etiquettes[id] || (plan.classes[id] && etat.classes.includes(id) ? placeDe(id).map((v, i) => v - (i ? 200 : 0)) : null);
+      return q && [pose[0] + q[0] * pose[2], pose[1] + q[1] * pose[2]];
+    },
+    /** Côté de l'image où se trouve une zone : la fiche se met de l'autre. */
+    aGauche(id) { const c = cadreDe(id); return !c || c[0] + c[2] / 2 < L / 2; },
     /** Zone dont le centre est le plus proche d'un point de l'écran. */
     sous(px, py) {
       const r = lieu.getBoundingClientRect(), x = (px - r.left) * L / r.width, y = (py - r.top) * H / r.height;

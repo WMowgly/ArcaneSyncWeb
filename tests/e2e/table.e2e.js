@@ -85,8 +85,8 @@ module.exports = {
     await page.ouvrir('tele.html');
     verifier(await page.attendre("document.getElementById('tele-corps').classList.contains('tele-campement')", 20), 'télé : vue Campement');
     const camp = await page.evaluer("document.getElementById('tele-corps').textContent");
-    verifier(/relancer le jet de perception/.test(camp) && /Coin détente et lecture/.test(camp) && !/prochain réveil/i.test(camp),
-      'télé : avantages de la confiance, postes du campement, plus de « prochain réveil »');
+    verifier(/Confiance [IV]+/.test(camp) && /Coin détente et lecture/.test(camp) && !/prochain réveil/i.test(camp),
+      'télé : une étiquette par poste, la confiance résumée, plus de « prochain réveil »');
     await page.capture('table-campement.png');
     // L'image du campement suit les achats en direct.
     const enPlace = async () => page.evaluer("scene.then(s => s ? s.etat().couches.sort().join() : 'sans image')");
@@ -96,12 +96,14 @@ module.exports = {
     await api('PUT', '/api/campement', { postes: { repos: 2 } }, mj);
     verifier(await page.attendre("!document.getElementById('camp-annonce').hidden && document.getElementById('camp-annonce').textContent.includes('Niveau 2 atteint')", 20)
       && await attendu('atelier0,detente0,feu0,repos2,securite0'), 'télé : un niveau gagné est annoncé et apparaît dans l\'image');
-    const fiche = "document.querySelector('#camp-achats.zone')?.textContent || ''";
+    const fiche = "document.querySelector('#camp-fiche')?.textContent || ''";
     verifier(await page.attendre(`(t => t.includes('Chacun a une tente') && t.includes('+4 PV bonus') && t.includes('Prochain stade') && t.includes('+7 PV bonus'))(${fiche})`, 20), 'télé : la vue s\'approche de la zone, avec son bonus et le prochain stade');
     await api('PUT', '/api/tele', { zone: 'feu' }, mj);
     verifier(await page.attendre(`(t => t.includes('Feu de camp') && t.includes('10 PO'))(${fiche})`, 20) && await page.evaluer("scene.then(s => s.etat().zone)") === 'feu', 'télé : le MJ montre une zone, avec le prix du prochain stade');
     await clic('[data-ensemble]');
-    verifier(await page.attendre("document.querySelectorAll('.camp-poste').length === 5 && !!document.getElementById('camp-confiance')", 20), 'télé : retour à tout le campement');
+    verifier(await page.attendre("document.querySelectorAll('.camp-etiquette').length === 5 && document.getElementById('camp-bilan').textContent.includes('+4 PV')", 20), 'télé : retour à tout le campement, bonus résumés en bas');
+    await api('PUT', '/api/tele', { zone: 'confiance' }, mj);
+    verifier(await page.attendre("/relancer le jet de perception/.test(document.getElementById('camp-confiance')?.textContent)", 20), 'télé : le MJ montre la confiance et ses avantages');
     await api('PUT', '/api/tele', { vue: 'rideau', message: 'On reprend dans dix minutes' }, mj);
     verifier(await page.attendre("!document.getElementById('tele-rideau').hidden && document.getElementById('tele-message').textContent.includes('dix minutes')", 20), 'télé : rideau et message');
 

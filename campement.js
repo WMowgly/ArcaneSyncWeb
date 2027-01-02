@@ -29,35 +29,36 @@ const CONFIANCE = Object.freeze([
 ]);
 
 // `vie` : points de vie bonus donnés au réveil ; `reveil` : ligne affichée.
+// `court` : l'effet en deux mots, et quand il joue (ligne du bas de la télé).
 // Un niveau : [description, effet, prix en PO, reste]. Sans prix, il ne s'achète
 // pas : le MJ le débloque. `cumul` : chaque niveau garde les effets d'avant.
 const AU_CAMP = 'lors de l\'apprentissage de compétences, ou de compréhension en lecture/étude au camp';
 const POSTES = Object.freeze([
   { id: 'atelier', nom: 'Atelier de fabrication', cumul: 'Permet à qui en a la compétence', niveaux: [
     ['Quelques vieux outils, rien de bien utilisable.'],
-    ['Petit atelier de réparation', 'de réparer de 2 une armure endommagée gratuitement', 10],
-    ['Petit atelier d\'alchimie', 'de préparer des potions basiques', 20],
-    ['Petit atelier d\'ingénierie', 'de réparer ou préparer des objets techniques']] },
+    ['Petit atelier de réparation', 'de réparer de 2 une armure endommagée gratuitement', 10, { court: ['Armure +2', 'avec la compétence'] }],
+    ['Petit atelier d\'alchimie', 'de préparer des potions basiques', 20, { court: ['Armure +2, potions', 'avec la compétence'] }],
+    ['Petit atelier d\'ingénierie', 'de réparer ou préparer des objets techniques', null, { court: ['Atelier complet', 'armure +2, potions, objets'] }]] },
   { id: 'repos', nom: 'Zone de repos', niveaux: [
     ['De vieux sacs de couchage, remplis de trous et quelque peu humides.'],
-    ['Des sacs de couchage neufs, et un large drap faisant office de tente commune.', '+2 PV bonus au réveil', 10, { vie: 2, reveil: '+2 PV bonus' }],
-    ['Chacun a une tente, et de quoi s\'occuper dans celle-ci avant le sommeil.', '+4 PV bonus au réveil', 15, { vie: 4, reveil: '+4 PV bonus' }],
-    ['Un épais tissu de grande qualité et très facilement transportable, se plaçant sous le sac de couchage et faisant office de matelas de fortune.', '+7 PV bonus au réveil', null, { vie: 7, reveil: '+7 PV bonus' }]] },
+    ['Des sacs de couchage neufs, et un large drap faisant office de tente commune.', '+2 PV bonus au réveil', 10, { vie: 2, reveil: '+2 PV bonus', court: ['+2 PV', 'au réveil'] }],
+    ['Chacun a une tente, et de quoi s\'occuper dans celle-ci avant le sommeil.', '+4 PV bonus au réveil', 15, { vie: 4, reveil: '+4 PV bonus', court: ['+4 PV', 'au réveil'] }],
+    ['Un épais tissu de grande qualité et très facilement transportable, se plaçant sous le sac de couchage et faisant office de matelas de fortune.', '+7 PV bonus au réveil', null, { vie: 7, reveil: '+7 PV bonus', court: ['+7 PV', 'au réveil'] }]] },
   { id: 'feu', nom: 'Feu de camp et cuisine', niveaux: [
     ['Un feu de camp improvisé.'],
-    ['Quelques pierres permettant de conserver le feu de manière plus durable, et deux pics en bois permettant d\'y accrocher une grille pour faire cuire de la nourriture.', '+1 CONST pendant la journée (si nourriture consommée)', 10, { reveil: '+1 CONST si nourriture consommée' }],
-    ['Un allume-feu, de l\'alcool gélifié, et une marmite pour y préparer de délicieux ragoûts.', '+2 CONST pendant la journée (si nourriture consommée)', 15, { reveil: '+2 CONST si nourriture consommée' }],
-    ['Un livre de cuisine, avec divers ustensiles elfiques, permettant de préparer de délicieux plats très nutritifs, avec peu.', '+3 CONST pendant la journée (si nourriture consommée), nécessite deux fois moins de rations', null, { reveil: '+3 CONST si nourriture consommée' }]] },
+    ['Quelques pierres permettant de conserver le feu de manière plus durable, et deux pics en bois permettant d\'y accrocher une grille pour faire cuire de la nourriture.', '+1 CONST pendant la journée (si nourriture consommée)', 10, { reveil: '+1 CONST si nourriture consommée', court: ['+1 CONST', 'après un repas'] }],
+    ['Un allume-feu, de l\'alcool gélifié, et une marmite pour y préparer de délicieux ragoûts.', '+2 CONST pendant la journée (si nourriture consommée)', 15, { reveil: '+2 CONST si nourriture consommée', court: ['+2 CONST', 'après un repas'] }],
+    ['Un livre de cuisine, avec divers ustensiles elfiques, permettant de préparer de délicieux plats très nutritifs, avec peu.', '+3 CONST pendant la journée (si nourriture consommée), nécessite deux fois moins de rations', null, { reveil: '+3 CONST si nourriture consommée', court: ['+3 CONST', 'et moitié moins de rations'] }]] },
   { id: 'securite', nom: 'Sécurité', niveaux: [
     ['Rien que la vigilance de l\'un d\'entre nous.'],
-    ['Des pièges sonores composés de fils et de clochettes permettant, avec un peu de chance, de détecter un ennemi en approche.', '+1 Initiative en cas d\'attaque du camp', 5],
-    ['Des filets adaptés, permettant de camoufler en partie le campement.', '+2 Initiative en cas d\'attaque du camp', 10],
-    ['De petits dispositifs sonores, assourdissant tout adversaire marchant dessus : tous se déclenchent si un seul d\'eux est activé.', 'Le groupe prend l\'initiative en cas d\'attaque du camp']] },
+    ['Des pièges sonores composés de fils et de clochettes permettant, avec un peu de chance, de détecter un ennemi en approche.', '+1 Initiative en cas d\'attaque du camp', 5, { court: ['+1 Initiative', 'si le camp est attaqué'] }],
+    ['Des filets adaptés, permettant de camoufler en partie le campement.', '+2 Initiative en cas d\'attaque du camp', 10, { court: ['+2 Initiative', 'si le camp est attaqué'] }],
+    ['De petits dispositifs sonores, assourdissant tout adversaire marchant dessus : tous se déclenchent si un seul d\'eux est activé.', 'Le groupe prend l\'initiative en cas d\'attaque du camp', null, { court: ['Initiative gagnée', 'si le camp est attaqué'] }]] },
   { id: 'detente', nom: 'Coin détente et lecture', niveaux: [
     ['Rien de bien accueillant.'],
-    ['Un sac avec quelques livres, ainsi que des manuels sur divers sujets communs.', `+5 ${AU_CAMP}`, 10],
-    ['Des chaises facilement transportables, accompagnées de petits coussins confortables.', `+10 ${AU_CAMP}`, 20],
-    ['', `Réussite critique à 10 max ${AU_CAMP}`]] }
+    ['Un sac avec quelques livres, ainsi que des manuels sur divers sujets communs.', `+5 ${AU_CAMP}`, 10, { court: ['+5 en étude', 'lecture, apprentissage'] }],
+    ['Des chaises facilement transportables, accompagnées de petits coussins confortables.', `+10 ${AU_CAMP}`, 20, { court: ['+10 en étude', 'lecture, apprentissage'] }],
+    ['', `Réussite critique à 10 max ${AU_CAMP}`, null, { court: ['Critique à 10 max', 'en étude au camp'] }]] }
 ].map(p => Object.freeze({ ...p, niveaux: p.niveaux.map(([texte, effet = '', prix = null, reste = {}], niveau) => ({ niveau, texte, effet: effet && p.cumul ? `${p.cumul} ${effet}` : effet, apport: effet, prix, ...reste })) })));
 // Achats d'avant les postes (V2.8 du 2027-01-01) : le niveau qui leur ressemble le plus.
 const ANCIENS_ACHATS = { tentes: ['repos', 2], piege: ['securite', 1], cantine: ['feu', 2], atelier: ['atelier', 2] };
@@ -125,7 +126,7 @@ function effetDuPoste(p, niveau) {
   return `${p.cumul} ${apports.slice(0, -1).join(', ')} et ${apports.at(-1)}`;
 }
 const decrirePoste = (p, niveau) => ({
-  id: p.id, nom: p.nom, niveau, texte: p.niveaux[niveau].texte, effet: effetDuPoste(p, niveau),
+  id: p.id, nom: p.nom, niveau, texte: p.niveaux[niveau].texte, effet: effetDuPoste(p, niveau), court: p.niveaux[niveau].court || null,
   niveaux: p.niveaux.map(({ niveau: n, texte, effet, prix }) => ({ niveau: n, texte, effet, prix, achetable: prix !== null })),
   suivant: niveau < 3 ? niveau + 1 : null
 });

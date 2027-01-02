@@ -76,60 +76,58 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 .tele-note h2 { margin-bottom: 2rem; color: var(--titre); font-size: 3.8rem; white-space: normal; }
 .tele-vide { font-size: 3.6rem; }
 
-/* --- Campement : la clairière en 3D sous l'en-tête, les panneaux devant ------------- */
-.camp-scene { position: absolute; inset: 12.4rem 0 0; overflow: hidden; background: #0a0f17 url('camp/images/fond.webp') 50% / cover; cursor: pointer; }
-/* L'image entière (2560 × 1280), déplacée et agrandie d'un bloc (camp.js). */
+/* --- Campement : la clairière sur tout l'écran, étiquettes et fiches devant ------------- */
+.camp-scene { position: fixed; inset: 0; overflow: hidden; background: #0a0f17 url('camp/images/fond.webp') 50% / cover; cursor: pointer; }
+/* L'image entière, déplacée et agrandie d'un bloc (camp.js). */
 .camp-plan { position: absolute; top: 0; left: 0; transform-origin: 0 0; transition: transform 1.5s cubic-bezier(.5, 0, .15, 1); will-change: transform; }
-.camp-plan canvas, .camp-lumiere { position: absolute; inset: 0; width: 100%; height: 100%; }
-.camp-lumiere { background: radial-gradient(ellipse 30% 42% at 50% 54%, #ff9a3c 0%, #c8561840 46%, transparent 100%); mix-blend-mode: soft-light; opacity: .5; }
-.camp-annonce { position: absolute; z-index: 1; top: 3rem; left: 71rem; padding: 1.6rem 4rem 1.8rem; transform: translateX(-50%); background: var(--reussite); color: var(--parchemin); font-size: 3rem; font-weight: 600; line-height: 1.2; text-align: center;
+.camp-plan canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Haut et bas assombris, pour lire sans encadrer l'image. */
+.camp-scene::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#0b0907e0, #0b090700 17rem), linear-gradient(#0b090700 calc(100% - 24rem), #0b0907d9 calc(100% - 9rem), #0b0907f2); }
+.plein-ecran .tele-tete { position: relative; z-index: 2; pointer-events: none; text-shadow: 0 .2rem 1.2rem #000; }
+.camp-annonce { position: absolute; z-index: 2; top: 15rem; left: 50%; padding: 1.6rem 4rem 1.8rem; transform: translateX(-50%); background: var(--reussite); color: var(--parchemin); font-size: 3rem; font-weight: 600; line-height: 1.2; text-align: center;
   box-shadow: 0 1rem 4rem #000a; animation: annonce .7s cubic-bezier(.2, .9, .3, 1); }
 .camp-annonce[hidden] { display: none; }
 .camp-annonce b { display: block; font: 700 4.4rem/1.15 var(--police-titre); }
 @keyframes annonce { from { opacity: 0; transform: translate(-50%, -3rem); } }
 
-.tele-campement { position: absolute; inset: 12.4rem 0 0; font-size: 2.35rem; line-height: 1.16; pointer-events: none; }
-.tele-campement section { position: absolute; background: color-mix(in srgb, var(--parchemin) 93%, transparent); pointer-events: auto; }
-.tele-campement h2 { display: flex; align-items: center; gap: 1rem; margin: 0 0 1.4rem; font-size: 3rem; }
-#camp-achats { top: 0; right: 0; bottom: 0; width: 50rem; padding: 2.4rem 2.8rem; overflow: hidden; }
-#camp-confiance { left: 0; right: 50rem; bottom: 0; padding: 1.4rem 2.4rem 1.6rem 3rem; border-right: 1px solid var(--bord-clair); }
+.tele-campement { position: fixed; z-index: 1; inset: 0; font-size: 2.7rem; line-height: 1.22; pointer-events: none; }
+.tele-campement button { border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; pointer-events: auto; }
+.camp-pips { display: inline-flex; gap: .6rem; } .camp-pips i { width: 1.5rem; height: 1.5rem; transform: rotate(45deg); border: .25rem solid var(--encre-douce); } .camp-pips .plein { border-color: var(--reussite); background: var(--reussite); }
+/* Une étiquette : plantée au-dessus de sa zone par un trait. */
+.tele-campement .camp-etiquette { position: absolute; display: flex; align-items: center; gap: 1.6rem; padding: .7rem 1.8rem .8rem; transform: translate(-50%, calc(-100% - 2.6rem)); background: #14100ccc; color: var(--encre); white-space: nowrap; animation: zone .5s .5s both; }
+.camp-etiquette::after { content: ''; position: absolute; top: 100%; left: 50%; width: .25rem; height: 2.6rem; background: #ebe2d480; }
+.camp-etiquette strong { font-size: 2.7rem; font-weight: 600; line-height: 1.2; } .camp-etiquette.en-place { box-shadow: inset 0 -.35rem var(--reussite); }
+/* En bas : les bonus en cours, en deux mots. */
+.camp-bilan { position: absolute; right: 6rem; bottom: 2.6rem; left: 6rem; display: flex; justify-content: space-between; align-items: flex-end; gap: 3.2rem; white-space: nowrap; text-shadow: 0 .2rem 1rem #000; }
+.tele-campement .camp-bilan button { min-width: 0; padding: 0; line-height: 1.2; }
+.camp-bilan b { display: block; color: var(--reussite); font-size: 3rem; font-weight: 700; } .camp-bilan span { font-size: 2.5rem; }
+.camp-bilan button:last-child b { color: var(--moyen); }
+/* La fiche d'une zone, à côté d'elle. */
+@keyframes zone { from { opacity: 0; } }
+#camp-fiche { position: absolute; top: calc(50% + 6rem); width: 56rem; max-height: 91rem; display: flex; flex-direction: column; gap: 2.6rem; padding: 3rem 3.6rem 3.2rem; overflow: hidden; transform: translateY(-50%); background: #14100ce0; box-shadow: 0 1rem 6rem #0009; font-size: 2.9rem; line-height: 1.28; pointer-events: auto; animation: zone .5s .7s both; }
+#camp-fiche.a-droite { right: 6rem; } #camp-fiche.a-gauche { left: 6rem; }
+#camp-fiche h2 { font-size: 4.2rem; }
+.zone-stade { padding: .2rem 0 .2rem 2.2rem; border-left: .6rem solid var(--bord); }
+.zone-stade.atteint { border-color: var(--reussite); }
+.zone-stade h3 { display: flex; align-items: center; justify-content: space-between; gap: 1.6rem; margin: 0 0 .8rem; font: 700 3rem/1.2 var(--police-titre); white-space: nowrap; }
+.zone-stade + .zone-stade h3 { color: var(--encre-douce); }
+.zone-bonus { margin-top: .8rem; font-weight: 700; } .atteint .zone-bonus { color: var(--reussite); }
+.zone-prix { flex: none; color: var(--encre); font: 600 2.5rem/1 var(--police); } .zone-prix b { font: 700 4.4rem/1 var(--police-titre); }
+.tele-campement .zone-retour { align-self: flex-start; padding: 1rem 2rem 1.1rem; border: .2rem solid var(--encre-douce); font: 600 2.7rem/1.2 var(--police); }
+/* La confiance, palier par palier. */
+#camp-confiance { position: absolute; right: 6rem; bottom: 4rem; left: 6rem; padding: 2.6rem 3.6rem 3.2rem; background: #14100ce6; box-shadow: 0 1rem 6rem #0009; pointer-events: auto; animation: zone .4s both; }
+#camp-confiance h2 { display: flex; align-items: center; gap: 1.2rem; margin-bottom: 2rem; } #camp-confiance .zone-retour { margin-left: auto; }
 .camp-niveaux { display: flex; gap: 3.2rem; }
-.camp-niveau { flex: 1 1 0; min-width: 0; padding-top: .7rem; border-top: .5rem solid var(--bord-clair); }
-.camp-niveau.pris { flex-grow: 1.55; } .camp-niveau.detail { flex-grow: 2.5; }
-.camp-niveau h3 { margin: 0 0 .3rem; font-size: 2.5rem; line-height: 1.15; }
+.camp-niveau { flex: 1 1 0; min-width: 0; padding-top: 1rem; border-top: .5rem solid var(--bord); }
+.camp-niveau.pris { flex-grow: 1.4; } .camp-niveau.detail { flex-grow: 2; }
+.camp-niveau h3 { margin: 0 0 .5rem; font-size: 2.8rem; line-height: 1.15; }
 .camp-niveau h3 b { font-family: var(--police-titre); }
-.camp-niveau p { margin: 0; } .camp-niveau p + p { margin-top: .9rem; }
+.camp-niveau p + p { margin-top: .9rem; }
 .camp-niveau em { display: block; color: var(--moyen); font-weight: 600; font-style: normal; }
 .camp-niveau.atteint { border-color: var(--reussite); } .camp-niveau.atteint p b { color: var(--reussite); }
 .camp-niveau.a-venir { color: var(--encre-douce); } .camp-niveau.a-venir h3 { color: inherit; }
 .camp-niveau.actuel { border-color: var(--tour); }
-.camp-poste { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .2rem 1.4rem; width: 100%; margin: 0 0 1.9rem; padding: 1.1rem 1.6rem 1.2rem; border: 0; border-left: .6rem solid var(--bord-clair); border-radius: 0;
-  background: none; color: var(--encre); font: inherit; text-align: left; cursor: pointer; }
-.camp-poste.en-place { border-color: var(--reussite); background: var(--reussite-fond); }
-.camp-poste strong { font-size: 2.65rem; line-height: 1.15; } .camp-poste.en-place strong { color: var(--reussite); }
-.camp-poste .camp-effet, .camp-poste .camp-suite { grid-column: 1 / -1; } .camp-poste .camp-suite { color: var(--encre-douce); }
-.camp-pips { display: flex; gap: .6rem; } .camp-pips i { width: 1.7rem; height: 1.7rem; transform: rotate(45deg); border: .25rem solid var(--encre-douce); } .camp-pips .plein { border-color: var(--reussite); background: var(--reussite); }
-#camp-achats.serre { padding-top: 1.4rem; font-size: 2.1rem; line-height: 1.1; } #camp-achats.serre strong { font-size: 2.35rem; } #camp-achats.serre h2 { margin-block: .9rem .5rem; font-size: 2.6rem; }
-#camp-achats.serre button { margin-bottom: .45rem; padding-block: .45rem; }
-.camp-amelioration { display: flex; align-items: center; gap: 1.4rem; width: 100%; margin: 0 0 .6rem; padding: .75rem 1.2rem; border: 0; border-left: .6rem solid var(--bord-clair); border-radius: 0; background: none;
-  color: var(--encre-douce); font: inherit; text-align: left; cursor: pointer; }
-.camp-amelioration > span { flex: 1; min-width: 0; } .camp-amelioration strong { display: block; font-size: 2.55rem; line-height: 1.15; }
-.camp-amelioration > b { white-space: nowrap; } .camp-amelioration i { font-size: 3.4rem; font-style: normal; }
-.camp-amelioration.en-place { border-color: var(--reussite); background: var(--reussite-fond); color: var(--encre); }
-.camp-amelioration.en-place strong, .camp-amelioration.en-place > b { color: var(--reussite); }
-.camp-poste + h2 { margin-top: 1.8rem; }
-/* Une zone de près : ce qu'elle apporte, puis le prochain stade. */
-#camp-achats.zone { display: flex; flex-direction: column; gap: 2.8rem; padding: 3.2rem 3.2rem 2.8rem; font-size: 2.9rem; line-height: 1.26; animation: zone .5s .25s both; }
-@keyframes zone { from { opacity: 0; transform: translateX(3rem); } }
-#camp-achats.zone h2 { margin: 0; font-size: 4.4rem; }
-.zone-stade { padding: 1.8rem 0 0 2.2rem; border-left: .6rem solid var(--bord-clair); padding-block: .2rem; }
-.zone-stade.atteint { border-color: var(--reussite); }
-.zone-stade h3 { display: flex; align-items: center; justify-content: space-between; gap: 1.6rem; margin: 0 0 .8rem; font: 700 3rem/1.2 var(--police-titre); white-space: nowrap; }
-.zone-stade + .zone-stade h3 { color: var(--encre-douce); }
-.zone-bonus { margin-top: 1rem; font-weight: 700; } .atteint .zone-bonus { color: var(--reussite); }
-.zone-prix { flex: none; color: var(--encre); font: 600 2.3rem/1 var(--police); } .zone-prix b { font: 700 4.6rem/1 var(--police-titre); }
-.zone-retour { margin-top: auto; padding: 1.4rem 2rem; border: .2rem solid var(--encre); border-radius: 0; background: none; color: var(--encre); font: inherit; font-weight: 600; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { .camp-plan { transition: none; } #camp-achats.zone, .camp-annonce { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .camp-plan { transition: none; } .camp-etiquette, #camp-fiche, #camp-confiance, .camp-annonce { animation: none !important; } }
 
 /* --- Rideau ------------------------------------------------------------------------- */
 .tele-rideau { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3rem; padding: 0 12rem; text-align: center;

@@ -1,9 +1,11 @@
 Campement de la télé (tele.html, vue Campement).
 
   camp.js       pose les images, joue les animations, déplace la vue
-  images.json   place de chaque image, gros plans, lueurs, durées (en points : 2560 x 1280)
+  images.json   place de chaque image, gros plans, lueurs, durées (en points : 3072 x 1728) ;
+                toile : pixels par point à l'écran (4096 de large au plus, limite de certaines télés)
   images/       base.webp : la clairière vide, de nuit ; fond.webp : la même, floue
                 <poste><niveau>.webp : ce qu'on voit à ce niveau (campement.js, POSTES)
+                securiteb<niveau>.webp : les mêmes protections, de l'autre côté du camp
                 <amélioration>.webp : améliorations de classe (campement.js, CLASSES ; masquées tant que CLASSES_AU_CAMP est à false) ; cheval : base mobile
                 <nom>-<n>.webp : les images d'une boucle, côte à côte
                 flammes.webp : la boucle du feu
@@ -12,7 +14,7 @@ Images calculées avec Blender (Cycles) à partir de modèles et de photos de Po
 (https://polyhaven.com, licence CC0) et d'objets modelés pour ce jeu. Les scripts ne
 sont pas dans le dépôt : ils sont dans les fichiers du projet, dossier
 arcanesyncweb-v2.8/blender (lieu.py : la clairière ; postes.py et classes.py : les
-décors ; postes_final.py et classes_final.py : le calcul ; sortir.py : ces fichiers).
+décors ; postes_final.py et classes_final.py : le calcul ; marges.py : les bords de la forêt ; sortir.py : ces fichiers).
 
 Tout est servi par le site : rien ne vient d'Internet pendant la partie.
 tele.html?leger arrête les animations (télé peu puissante).

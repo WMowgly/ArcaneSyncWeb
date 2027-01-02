@@ -5796,12 +5796,15 @@ CAMPEMENT SUR LA TÉLÉ (website/camp, voir son LISEZMOI.txt)
       Il s'ouvre en touchant l'image ou la liste, depuis la page du MJ
       (« Montrer sur la télé », champ `zone` de PUT /api/tele), et tout seul
       quand un niveau est gagné, avant de revenir à la vue choisie.
+    - L'image occupe tout l'écran : une étiquette par zone, une fiche à côté de
+      la zone approchée, et en bas les bonus en deux mots (`court` dans
+      campement.js). « Confiance du groupe » s'ouvre par-dessus, aussi depuis la
+      page du MJ (`zone: 'confiance'`). Cette vue est toujours en thème Nuit.
     - Page du MJ : « Améliorer pour … PO » sur chaque poste. L'or n'est pas retiré
       des sacs, à faire à la table.
     - Améliorations de classe retirées du campement (télé, page du MJ, réveil),
       sans perdre le code, les images ni les achats notés : CLASSES_AU_CAMP à
       true dans campement.js les remet.
-    - Confiance : avantages choisis, choix à faire et prochain palier détaillés.
     - Tout est servi par le site : aucun accès à Internet. tele.html?leger
       arrête les animations (télé peu puissante).
 
@@ -5815,7 +5818,7 @@ DONNÉES DE LA PARTIE (session.json)
 
 VALIDATION
 - npm test : 25 suites                                         : PASS
-- npm run test:e2e : 25 scénarios / 474 contrôles              : PASS
+- npm run test:e2e : 25 scénarios / 475 contrôles              : PASS
     Nouveaux : jets.test.js, table.test.js, e2e/jets, e2e/table.
 ======================================================================
 FIN VERSION V2.8
