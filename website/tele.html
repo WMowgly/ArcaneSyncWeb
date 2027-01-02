@@ -95,8 +95,7 @@
         const large = f.offsetWidth * 1.08, haut = hauteur('tele-tete');
         return f.classList.contains('a-droite') ? { haut, droite: large } : { haut, gauche: large };
       };
-      const fixe = new URLSearchParams(location.search).has('leger') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-      return import('./camp/camp.js').then(m => m.ouvrir($('camp-scene'), { marges, surVue: placerEtiquettes, fixe }))
+      return import('./camp/camp.js').then(m => m.ouvrir($('camp-scene'), { marges, surVue: placerEtiquettes, fixe: IMAGE_FIXE }))
         .then(s => { vueCamp = s; placerEtiquettes(); return s; })
         .catch(erreur => { console.error('Campement sans image :', erreur); return null; });
     }
@@ -105,11 +104,32 @@
       annonce.innerHTML = `<b>${e(z.nom)}</b><span>${z.niveau ? `Niveau ${z.niveau} atteint` : 'Installé au campement'}</span>`;
       annonce.hidden = false;
       clearTimeout(annoncer.fin);
-      annoncer.fin = setTimeout(() => { annonce.hidden = true; }, 7000);
+      annoncer.fin = setTimeout(() => { annonce.hidden = true; }, RETOUR);
     }
     const zoneDe = id => campDit?.postes.find(x => x.id === id) || campDit?.ameliorations.classes.find(a => a.id === id) || (id === 'confiance' ? campDit : null);
+    /**
+     * Une amélioration : gros plan, construction, annonce, puis retour à tout le campement
+     * trois secondes après la fin. Plusieurs à la suite : chacune son tour.
+     */
+    const IMAGE_FIXE = new URLSearchParams(location.search).has('leger') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const APPROCHE = 1400, RETOUR = 3000;
+    const patienter = ms => new Promise(fini => setTimeout(fini, ms));
+    let travaux = Promise.resolve(), enTravaux = 0;
+    function construire(id, etat) {
+      enTravaux++;
+      travaux = travaux.then(async () => {
+        const s = await scene;
+        voir(id);
+        if (!IMAGE_FIXE) await patienter(APPROCHE);
+        await s?.mettreAJour(etat, { batir: id });
+        annoncer(id);
+        await patienter(RETOUR);
+      }).catch(erreur => console.error('Campement :', erreur)).then(() => {
+        if (--enTravaux) return;
+        if (zone === id) voir(zoneMj);      // le MJ ou la table a pu choisir une autre zone entre-temps
+      });
+    }
     function voir(id) {
-      clearTimeout(voir.retour);
       zone = id && zoneDe(id) ? id : null;
       dessinerPanneaux();
       scene?.then(s => s?.voir(zone === 'confiance' ? null : zone));
@@ -176,12 +196,16 @@
       zoneMj = choisie;
       scene ||= ouvrirScene();
       const mobile = c.niveaux.some(n => n.atteint && n.choix.some(x => x.id === 'base' && x.pris));      // la charrette
-      scene.then(s => s?.mettreAJour({ postes: c.niveauxPostes, enPlace: mobile ? [...enPlace, 'cheval'] : enPlace, classes: classes.map(a => a.id) }));
-      // Un niveau gagné ou une amélioration achetée : la vue s'en approche, l'annonce, puis revient.
-      const nouveau = avant && Object.keys(campVu).filter(id => campVu[id] > (avant[id] || 0)).pop();
-      if (nouveau) annoncer(nouveau);
-      if (change) voir(zoneMj);
-      else if (nouveau) { voir(nouveau); voir.retour = setTimeout(() => voir(zoneMj), 16000); }
+      const etat = { postes: c.niveauxPostes, enPlace: mobile ? [...enPlace, 'cheval'] : enPlace, classes: classes.map(a => a.id) };
+      // Un niveau gagné ou une amélioration achetée : la vue s'en approche, l'objet se construit.
+      const nouveaux = avant ? Object.keys(campVu).filter(id => campVu[id] > (avant[id] || 0)) : [];
+      if (nouveaux.length) nouveaux.forEach((id, i) => {
+        const apres = nouveaux.slice(i + 1);      // plusieurs à la fois : l'un après l'autre
+        construire(id, { ...etat, postes: Object.fromEntries(Object.entries(etat.postes).map(([p, n]) => [p, apres.includes(p) ? avant[p] || 0 : n])) });
+      });
+      else scene.then(s => travaux = travaux.then(() => s?.mettreAJour(etat)));
+      if (change && (zoneMj || !enTravaux)) voir(zoneMj);
+      else if (nouveaux.length) dessinerPanneaux();
       else if (zone && !zoneDe(zone)) voir(null);
       else dessinerPanneaux();
     }

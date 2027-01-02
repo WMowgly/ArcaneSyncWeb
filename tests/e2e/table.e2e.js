@@ -93,11 +93,16 @@ module.exports = {
     const attendu = async liste => { for (let i = 0; i < 40; i++) { const vu = await enPlace(); if (vu === liste) return true; await page.attendre('false', 3); } return false; };
     await api('PUT', '/api/campement', { confiance: 2, postes: { atelier: 0, repos: 0, feu: 0, securite: 0, detente: 0 }, classes: [] }, mj);
     verifier(await attendu('atelier0,detente0,feu0,repos0,securite0'), 'télé : au départ, chaque poste montre son niveau 0');
+    await api('PUT', '/api/tele', { zone: 'feu' }, mj);
+    verifier(await page.attendre("scene.then(s => s.etat().zone === 'feu')", 20), 'télé : gros plan choisi par le MJ');
     await api('PUT', '/api/campement', { postes: { repos: 2 } }, mj);
-    verifier(await page.attendre("!document.getElementById('camp-annonce').hidden && document.getElementById('camp-annonce').textContent.includes('Niveau 2 atteint')", 20)
+    verifier(await page.attendre("scene.then(s => s.etat().zone === 'repos' && s.etat().chantier)", 60), 'télé : un niveau gagné se construit en gros plan');
+    verifier(await page.attendre("!document.getElementById('camp-annonce').hidden && document.getElementById('camp-annonce').textContent.includes('Niveau 2 atteint')", 80)
       && await attendu('atelier0,detente0,feu0,repos2,securite0'), 'télé : un niveau gagné est annoncé et apparaît dans l\'image');
     const fiche = "document.querySelector('#camp-fiche')?.textContent || ''";
     verifier(await page.attendre(`(t => t.includes('Chacun a une tente') && t.includes('+4 PV bonus') && t.includes('Prochain stade') && t.includes('+7 PV bonus'))(${fiche})`, 20), 'télé : la vue s\'approche de la zone, avec son bonus et le prochain stade');
+    verifier(await page.evaluer("scene.then(s => s.etat().zone)") === 'repos' && await page.attendre("scene.then(s => !s.etat().zone && !document.querySelector('#camp-fiche'))", 60), 'télé : trois secondes après la construction, retour à tout le campement');
+    verifier((await api('GET', '/api/tele', undefined, mj)).donnees?.zone === null, 'télé : le MJ ne garde pas un gros plan qui n\'est plus affiché');
     await api('PUT', '/api/tele', { zone: 'feu' }, mj);
     verifier(await page.attendre(`(t => t.includes('Feu de camp') && t.includes('10 PO'))(${fiche})`, 20) && await page.evaluer("scene.then(s => s.etat().zone)") === 'feu', 'télé : le MJ montre une zone, avec le prix du prochain stade');
     await clic('[data-ensemble]');

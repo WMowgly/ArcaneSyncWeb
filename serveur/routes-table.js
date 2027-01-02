@@ -61,9 +61,13 @@ app.put('/api/campement', (req, res) => {
   ['confiance', 'choix', 'postes', 'classes', 'reposCourts'].forEach(cle => {
     if (req.body?.[cle] !== undefined) partiel[cle] = req.body[cle];
   });
+  const avant = session.getCampement().postes;
   const resultat = session.setCampement(partiel);
   if (!resultat.success) return res.status(500).json({ message: resultat.message });
   io.emit('campementUpdated');
+  // Un poste amélioré : la télé s'en approche puis revient d'elle-même à tout le camp.
+  const apres = session.getCampement().postes;
+  if (session.getTele().zone && Object.keys(apres).some(id => apres[id] > avant[id]) && session.setTele({ zone: null }).success) io.emit('teleUpdated');
   res.json(session.decrireCampement());
 });
 

@@ -5795,7 +5795,14 @@ CAMPEMENT SUR LA TÉLÉ (website/camp, voir son LISEZMOI.txt)
     - Gros plan sur une zone : ce qu'elle apporte, le prochain stade et son prix.
       Il s'ouvre en touchant l'image ou la liste, depuis la page du MJ
       (« Montrer sur la télé », champ `zone` de PUT /api/tele), et tout seul
-      quand un niveau est gagné, avant de revenir à la vue choisie.
+      quand un niveau est gagné.
+    - Un niveau gagné se construit sous les yeux : gros plan, l'ancien s'efface,
+      les nouveaux objets se posent un par un, puis l'annonce. Trois secondes
+      après la fin, retour à tout le campement. Plusieurs achats à la suite :
+      chacun son tour. `zone` est alors remis à zéro côté serveur.
+    - Sécurité 3 : les dispositifs sonores sont des mines, posées devant les
+      filets et les clochettes. Feu : les flammes passent derrière la grille et la
+      marmite. Atelier : le marteau ne bouge plus.
     - L'image occupe tout l'écran : une étiquette par zone, une fiche à côté de
       la zone approchée, et en bas les bonus en deux mots (`court` dans
       campement.js). « Confiance du groupe » s'ouvre par-dessus, aussi depuis la
@@ -5818,7 +5825,7 @@ DONNÉES DE LA PARTIE (session.json)
 
 VALIDATION
 - npm test : 25 suites                                         : PASS
-- npm run test:e2e : 25 scénarios / 475 contrôles              : PASS
+- npm run test:e2e : 25 scénarios / 479 contrôles              : PASS
     Nouveaux : jets.test.js, table.test.js, e2e/jets, e2e/table.
 ======================================================================
 FIN VERSION V2.8

@@ -8,12 +8,15 @@ Campement de la télé (tele.html, vue Campement).
                 securiteb<niveau>.webp : les mêmes protections, de l'autre côté du camp
                 <amélioration>.webp : améliorations de classe (campement.js, CLASSES ; masquées tant que CLASSES_AU_CAMP est à false) ; cheval : base mobile
                 <nom>-<n>.webp : les images d'une boucle, côte à côte
+                <poste><niveau>-p.webp : les objets qu'apporte ce niveau, numérotés (20, 40, 60…) ;
+                                        la télé les pose un par un quand le niveau est gagné
+                feu<niveau>-a.webp : la grille ou la marmite, reposée devant les flammes
                 flammes.webp : la boucle du feu
 
 Images calculées avec Blender (Cycles) à partir de modèles et de photos de Poly Haven
 (https://polyhaven.com, licence CC0) et d'objets modelés pour ce jeu. Les scripts ne
 sont pas dans le dépôt : ils sont dans les fichiers du projet, dossier
-arcanesyncweb-v2.8/blender (lieu.py : la clairière ; postes.py et classes.py : les
+arcanesyncweb-v2.8/blender (avant.py : contour de la marmite et de la grille ; lieu.py : la clairière ; postes.py et classes.py : les
 décors ; postes_final.py et classes_final.py : le calcul ; marges.py : les bords de la forêt ; sortir.py : ces fichiers).
 
 Tout est servi par le site : rien ne vient d'Internet pendant la partie.

@@ -72,10 +72,13 @@ console.log('PASS: campement — confiance, cinq postes, améliorations, réveil
   });
   campement.CLASSES.forEach(a => verifier(plan.classes[a.id], `Campement : « ${a.nom} » n'a pas d'image.`));
   [...couches, ...classes].forEach(([nom, c]) => verifier(c.boucles.length + c.effets.length, `Campement : ${nom} ne bouge pas.`));
+  // Chaque niveau gagné se construit objet par objet ; rien de ce qui pend au-dessus du feu ne passe derrière les flammes.
+  campement.POSTES.forEach(p => [1, 2, 3].forEach(n => verifier(plan.couches[`${p.id}${n}`].pieces?.n > 0, `Campement : ${p.nom}, niveau ${n}, ne se construit pas.`)));
+  [1, 2, 3].forEach(n => verifier(plan.couches[`feu${n}`].boucles.some(b => b.devant), `Feu, niveau ${n} : les flammes cachent la marmite.`));
   const connus = [...code.matchAll(/^ {4}(\w+)\(f, t\) \{/gm)].map(m => m[1]);
   const inconnus = [...couches, ...classes].flatMap(([, c]) => c.effets.map(f => f.e)).filter(e => !connus.includes(e));
   verifier(connus.length > 5 && !inconnus.length, `Effets inconnus : ${inconnus}`);
-  const utiles = new Set(['base', 'flammes', 'fond', ...[...couches, ...classes].flatMap(([nom, c]) => [nom, ...c.boucles.map(b => b.nom)])].map(n => `${n}.webp`));
+  const utiles = new Set(['base', 'flammes', 'fond', ...[...couches, ...classes].flatMap(([nom, c]) => [nom, ...c.boucles.map(b => b.nom), ...(c.pieces ? [c.pieces.nom] : [])])].map(n => `${n}.webp`));
   const presents = fs.readdirSync(path.join(dossier, 'images'));
   verifier([...utiles].every(f => presents.includes(f)), `Images absentes : ${[...utiles].filter(f => !presents.includes(f))}`);
   verifier(presents.every(f => utiles.has(f)), `Images inutilisées : ${presents.filter(f => !utiles.has(f))}`);
