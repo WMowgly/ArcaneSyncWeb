@@ -4,6 +4,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const armures = require('../website/armures');
 const campement = require('../campement');
+const base = require('../base-principale');
 
 // ---------------------------------------------------------------------------
 // V2.8 — Télé, campement, usure des armures, sorts lancés avec de vrais dés,
@@ -61,30 +62,49 @@ console.log('PASS: armures — coups comptés jusqu\'au premier dommage, puis st
 }
 console.log('PASS: campement — confiance, cinq postes, améliorations, réveil');
 
-// --- Images du campement : chaque achat a la sienne, et rien ne vient d'Internet ------------
+// --- Base principale : cinq pièces, niveaux 0 à 3, améliorations encore à écrire --------------
 {
-  const fs = require('fs'), dossier = path.join(__dirname, '..', 'website', 'camp');
-  const code = fs.readFileSync(path.join(dossier, 'camp.js'), 'utf8'), plan = JSON.parse(fs.readFileSync(path.join(dossier, 'images.json'), 'utf8'));
-  const couches = Object.entries(plan.couches), classes = Object.entries(plan.classes);
-  campement.POSTES.forEach(p => {
-    verifier(plan.zones[p.id]?.length === 4, `Campement : pas de gros plan pour ${p.nom}.`);
-    p.niveaux.forEach(({ niveau }) => verifier(plan.couches[`${p.id}${niveau}`], `Campement : ${p.nom}, niveau ${niveau}, n'a pas d'image.`));
+  const noms = base.PIECES.map(p => p.nom).join();
+  verifier(noms === 'Salle commune,Chambre,Stockage,Cuisine,Atelier', `Pièces de la base : ${noms}`);
+  const e = base.normaliser({ pieces: { commune: 9, cuisine: -1, chambre: 'deux', piscine: 1 } });
+  verifier(JSON.stringify(e.pieces) === '{"commune":0,"chambre":0,"stockage":0,"cuisine":0,"atelier":0}', 'Base : niveaux inconnus ou pas encore écrits écartés.');
+  base.decrire(e).postes.forEach((p, i) => {
+    const ecrits = base.PIECES[i].niveaux.length;
+    verifier(p.niveau === 0 && p.texte && ecrits <= base.NIVEAU_MAX + 1 && p.aVenir === (ecrits === 1) && p.suivant === (ecrits > 1 ? 1 : null), `Base : ${p.nom}, prochain stade.`);
   });
-  campement.CLASSES.forEach(a => verifier(plan.classes[a.id], `Campement : « ${a.nom} » n'a pas d'image.`));
-  [...couches, ...classes].forEach(([nom, c]) => verifier(c.boucles.length + c.effets.length, `Campement : ${nom} ne bouge pas.`));
-  // Chaque niveau gagné se construit objet par objet ; rien de ce qui pend au-dessus du feu ne passe derrière les flammes.
-  campement.POSTES.forEach(p => [1, 2, 3].forEach(n => verifier(plan.couches[`${p.id}${n}`].pieces?.n > 0, `Campement : ${p.nom}, niveau ${n}, ne se construit pas.`)));
-  [1, 2, 3].forEach(n => verifier(plan.couches[`feu${n}`].boucles.some(b => b.devant), `Feu, niveau ${n} : les flammes cachent la marmite.`));
+}
+console.log('PASS: base principale — cinq pièces, niveaux non écrits refusés');
+
+// --- Images du campement et de la base : chaque niveau a la sienne, et rien ne vient d'Internet --
+const fs = require('fs'), site = path.join(__dirname, '..', 'website'), code = fs.readFileSync(path.join(site, 'camp', 'camp.js'), 'utf8');
+function verifierImages(nomDossier, postes) {
+  const dossier = path.join(site, nomDossier), plan = JSON.parse(fs.readFileSync(path.join(dossier, 'images.json'), 'utf8'));
+  const tout = [...Object.entries(plan.couches), ...Object.entries(plan.classes)];
+  postes.forEach(p => {
+    verifier(plan.zones[p.id]?.length === 4, `${nomDossier} : pas de gros plan pour ${p.nom}.`);
+    p.niveaux.forEach(({ niveau }) => verifier(plan.couches[`${p.id}${niveau}`], `${nomDossier} : ${p.nom}, niveau ${niveau}, n'a pas d'image.`));
+    // Chaque niveau gagné se construit objet par objet.
+    p.niveaux.slice(1).forEach(({ niveau: n }) => verifier(plan.couches[`${p.id}${n}`].pieces?.n > 0, `${nomDossier} : ${p.nom}, niveau ${n}, ne se construit pas.`));
+  });
+  tout.forEach(([nom, c]) => verifier(c.boucles.length + c.effets.length, `${nomDossier} : ${nom} ne bouge pas.`));
   const connus = [...code.matchAll(/^ {4}(\w+)\(f, t\) \{/gm)].map(m => m[1]);
-  const inconnus = [...couches, ...classes].flatMap(([, c]) => c.effets.map(f => f.e)).filter(e => !connus.includes(e));
+  const inconnus = tout.flatMap(([, c]) => c.effets.map(f => f.e)).filter(e => !connus.includes(e));
   verifier(connus.length > 5 && !inconnus.length, `Effets inconnus : ${inconnus}`);
-  const utiles = new Set(['base', 'flammes', 'fond', ...[...couches, ...classes].flatMap(([nom, c]) => [nom, ...c.boucles.map(b => b.nom), ...(c.pieces ? [c.pieces.nom] : [])])].map(n => `${n}.webp`));
+  const utiles = new Set(['base', 'flammes', 'fond', ...tout.flatMap(([nom, c]) => [...(c.image === false ? [] : [nom]), ...c.boucles.map(b => b.nom), ...(c.pieces ? [c.pieces.nom] : [])])].map(n => `${n}.webp`));
   const presents = fs.readdirSync(path.join(dossier, 'images'));
   verifier([...utiles].every(f => presents.includes(f)), `Images absentes : ${[...utiles].filter(f => !presents.includes(f))}`);
   verifier(presents.every(f => utiles.has(f)), `Images inutilisées : ${presents.filter(f => !utiles.has(f))}`);
-  verifier(!/https?:\/\//.test(code), 'Le campement ne doit rien chercher sur Internet.');
+  return plan;
 }
-console.log('PASS: images du campement — une par niveau et par amélioration, toutes animées');
+{
+  const plan = verifierImages('camp', campement.POSTES);
+  campement.CLASSES.forEach(a => verifier(plan.classes[a.id], `Campement : « ${a.nom} » n'a pas d'image.`));
+  // Rien de ce qui pend au-dessus du feu ne passe derrière les flammes.
+  [1, 2, 3].forEach(n => verifier(plan.couches[`feu${n}`].boucles.some(b => b.devant), `Feu, niveau ${n} : les flammes cachent la marmite.`));
+  verifierImages('base', base.PIECES);
+  verifier(!/https?:\/\//.test(code), 'Le campement et la base ne doivent rien chercher sur Internet.');
+}
+console.log('PASS: images du campement et de la base — une par niveau, toutes animées');
 
 // --- Routes (serveur réel) -----------------------------------------------------------------
 const PORT = 3710 + Math.floor(Math.random() * 50);
@@ -161,6 +181,11 @@ async function appel(methode, route, corps, entetes = {}) {
     verifier((await appel('PUT', '/api/tele', { vue: 'cinema' }, MJ)).statut === 400, 'Vue inconnue refusée.');
     verifier((await appel('PUT', '/api/tele', { zone: 'forge' }, MJ)).statut === 400, 'Zone inconnue refusée.');
     verifier((await appel('PUT', '/api/tele', { zone: 'repos' }, MJ)).donnees.zone === 'repos' && (await appel('PUT', '/api/tele', { zone: null }, MJ)).donnees.zone === null, 'Le MJ montre une zone du campement, puis tout le campement.');
+    const surBase = await appel('PUT', '/api/tele', { vue: 'base', zone: 'cuisine' }, MJ);
+    verifier(surBase.donnees.vue === 'base' && surBase.donnees.zone === 'cuisine' && (await tele()).base.postes.length === 5, 'Le MJ montre une pièce de la base.');
+    verifier((await appel('PUT', '/api/tele', { zone: 'feu' }, MJ)).statut === 400, 'Le feu de camp n\'est pas une pièce de la base.');
+    verifier((await appel('PUT', '/api/base', { pieces: { cuisine: 0 } })).statut === 403, 'Seul le MJ change la base.');
+    verifier((await appel('PUT', '/api/base', { pieces: { cuisine: 1 } }, MJ)).donnees.pieces.cuisine === (base.PIECES[3].niveaux.length > 1 ? 1 : 0), 'Un niveau pas encore écrit ne se débloque pas.');
     await appel('PUT', '/api/tele', { vue: 'rideau', message: 'On mange' }, MJ);
     vue = await tele();
     verifier(vue.vue === 'rideau' && vue.message === 'On mange', 'La vue et le message sont enregistrés.');

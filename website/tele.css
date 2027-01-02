@@ -84,7 +84,9 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 /* Haut et bas assombris, pour lire sans encadrer l'image. */
 .camp-scene::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#0b0907e0, #0b090700 17rem), linear-gradient(#0b090700 calc(100% - 24rem), #0b0907d9 calc(100% - 9rem), #0b0907f2); }
 .plein-ecran .tele-tete { position: relative; z-index: 2; pointer-events: none; text-shadow: 0 .2rem 1.2rem #000; }
-.camp-annonce { position: absolute; z-index: 2; top: 15rem; left: 50%; padding: 1.6rem 4rem 1.8rem; transform: translateX(-50%); background: var(--reussite); color: var(--parchemin); font-size: 3rem; font-weight: 600; line-height: 1.2; text-align: center;
+#base-scene { background-image: url('base/images/fond.webp'); }
+#base-scene::after { background: linear-gradient(#0b0907e0, #0b090700 17rem), linear-gradient(#0b090700 calc(100% - 15rem), #0b0907c0); }
+.camp-annonce { position: fixed; z-index: 2; top: 15rem; left: 50%; padding: 1.6rem 4rem 1.8rem; transform: translateX(-50%); background: var(--reussite); color: var(--parchemin); font-size: 3rem; font-weight: 600; line-height: 1.2; text-align: center;
   box-shadow: 0 1rem 4rem #000a; animation: annonce .7s cubic-bezier(.2, .9, .3, 1); }
 .camp-annonce[hidden] { display: none; }
 .camp-annonce b { display: block; font: 700 4.4rem/1.15 var(--police-titre); }

@@ -36,6 +36,7 @@ app.get('/api/tele', (req, res) => {
     joueurs: presents.slice(0, JOUEURS_TELE).map(pourTele),
     stress: session.getStress(),
     campement: session.decrireCampement(),
+    base: session.decrireBase(),
     note: notes.length && !combat ? { titre: notes[0].title, texte: notes[0].content } : null
   });
 });
@@ -49,6 +50,11 @@ app.put('/api/tele', (req, res) => {
   io.emit('teleUpdated', session.getTele());
   res.json(session.getTele());
 });
+
+/** Un niveau gagné : la télé s'en approche puis revient d'elle-même à la vue d'ensemble. */
+function rendreLaVueDEnsemble(avant, apres) {
+  if (session.getTele().zone && Object.keys(apres).some(id => apres[id] > avant[id]) && session.setTele({ zone: null }).success) io.emit('teleUpdated');
+}
 
 // ------------------------------------------------------------------
 // Campement : lu par tous, tenu par le MJ.
@@ -65,10 +71,23 @@ app.put('/api/campement', (req, res) => {
   const resultat = session.setCampement(partiel);
   if (!resultat.success) return res.status(500).json({ message: resultat.message });
   io.emit('campementUpdated');
-  // Un poste amélioré : la télé s'en approche puis revient d'elle-même à tout le camp.
-  const apres = session.getCampement().postes;
-  if (session.getTele().zone && Object.keys(apres).some(id => apres[id] > avant[id]) && session.setTele({ zone: null }).success) io.emit('teleUpdated');
+  rendreLaVueDEnsemble(avant, session.getCampement().postes);
   res.json(session.decrireCampement());
+});
+
+// ------------------------------------------------------------------
+// Base principale : même principe, une pièce à la fois.
+// ------------------------------------------------------------------
+app.get('/api/base', (req, res) => res.json(session.decrireBase()));
+
+app.put('/api/base', (req, res) => {
+  if (refuserSiPasMj(req, res)) return;
+  const avant = session.getBase().pieces;
+  const resultat = session.setBase({ pieces: req.body?.pieces });
+  if (!resultat.success) return res.status(500).json({ message: resultat.message });
+  io.emit('baseUpdated');
+  rendreLaVueDEnsemble(avant, session.getBase().pieces);
+  res.json(session.decrireBase());
 });
 
 // ------------------------------------------------------------------

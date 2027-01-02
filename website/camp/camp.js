@@ -5,6 +5,7 @@
 // poser les unes sur les autres, donc une télé peu puissante suffit.
 //
 //   const camp = await ouvrir(conteneur, { marges, surVue, fixe });
+//       `dossier` : où sont les images ('camp', ou 'base' pour la base principale).
 //       `marges(zone)` : ce qui cache l'image de près ; `surVue()` : la vue a changé.
 //   camp.mettreAJour({ postes: { atelier: 1, repos: 2, … }, enPlace: ['forge'], classes: ['gemme', 'forge'] });
 //       `postes` : niveau de chaque poste ; `enPlace` : améliorations de classe
@@ -20,7 +21,7 @@
 // images.json : taille de l'image, cadre de chaque couche, boucles, lueurs.
 // ---------------------------------------------------------------------------
 const ICI = new URL('.', import.meta.url).href;
-const ORDRE = ['repos', 'atelier', 'feu', 'detente', 'securite'];      // du fond vers l'avant
+// Un niveau peut n'avoir que des effets, sans image à lui (`image: false`) : le décor de base le montre déjà.
 const TAU = Math.PI * 2;
 
 export const attendre = adresse => new Promise((bien, mal) => {
@@ -43,10 +44,11 @@ function halo(couleur) {
   return c;
 }
 
-export async function ouvrir(conteneur, { marges = () => ({}), surVue = () => {}, fixe = false } = {}) {
-  const plan = await (await fetch(`${ICI}images.json`)).json(), [L, H] = plan.taille, E = plan.echelle, K = plan.toile || E;      // pixels par point : E pour les images, K pour les toiles
+export async function ouvrir(conteneur, { marges = () => ({}), surVue = () => {}, fixe = false, dossier = 'camp' } = {}) {
+  const LA = new URL(`../${dossier}/`, ICI).href;
+  const plan = await (await fetch(`${LA}images.json`)).json(), [L, H] = plan.taille, E = plan.echelle, K = plan.toile || E;      // pixels par point : E pour les images, K pour les toiles
   const photos = new Map();
-  const photo = nom => { if (!photos.has(nom)) photos.set(nom, attendre(`${ICI}images/${nom}.webp`)); return photos.get(nom); };
+  const photo = nom => { if (!photos.has(nom)) photos.set(nom, attendre(`${LA}images/${nom}.webp`)); return photos.get(nom); };
   const lieu = document.createElement('div');
   lieu.className = 'camp-plan';
   lieu.style.width = `${L}px`;
@@ -54,7 +56,7 @@ export async function ouvrir(conteneur, { marges = () => ({}), surVue = () => {}
   const papier = (l, h) => { const c = document.createElement('canvas'); c.width = l; c.height = h; return c; };
   const toile = () => { const c = papier(Math.round(L * K), Math.round(H * K)), d = c.getContext('2d'); d.scale(K, K); lieu.append(c); return d; };
   const fond = toile(), vif = toile();
-  const [clairiere, flammes] = await Promise.all([photo('base'), photo('flammes')]);
+  const [clairiere, flammes] = await Promise.all([photo('base'), plan.flammes ? photo('flammes') : null]);
   fond.drawImage(clairiere, 0, 0, L, H);
   conteneur.prepend(lieu);
 
@@ -64,6 +66,8 @@ export async function ouvrir(conteneur, { marges = () => ({}), surVue = () => {}
 
   // --- Ce qui est en place -------------------------------------------------------------------
   const nomDe = (poste, niveau) => `${poste}${niveau}`;
+  // Un niveau écrit avant d'être dessiné garde l'image du précédent.
+  const dessinDe = (p, n) => { while (n >= 0 && !plan.couches[nomDe(p, n)]) n--; return n >= 0 && nomDe(p, n); };
   const placeDe = id => plan.places[Math.max(0, etat.classes.indexOf(id)) % plan.places.length];
   /** Les images à poser, du fond vers l'avant. */
   function liste() {
@@ -72,18 +76,18 @@ export async function ouvrir(conteneur, { marges = () => ({}), surVue = () => {}
       return { nom: id, cadre: [x - c.pied[0], y - c.pied[1], c.taille[0], c.taille[1]], fond: y, boucles: c.boucles || [], effets: c.effets || [] };
     });
     // Un poste peut avoir un second morceau ailleurs dans le camp (« securiteb » : l'autre côté).
-    const postes = ORDRE.flatMap(id => [id, `${id}b`].map(p => nomDe(p, etat.postes[id] || 0))).filter(nom => plan.couches[nom]).map(nom => ({ boucles: [], effets: [], ...plan.couches[nom], nom }));
+    const postes = Object.keys(etat.postes).flatMap(id => [id, `${id}b`].map(p => dessinDe(p, etat.postes[id] || 0))).filter(Boolean).map(nom => ({ boucles: [], effets: [], ...plan.couches[nom], nom }));
     return [...postes, ...classes].sort((a, b) => a.fond - b.fond);
   }
   async function composer(voulues = liste(), eclat = true) {
-    const images = await Promise.all(voulues.map(c => photo(c.nom)));
+    const images = await Promise.all(voulues.map(c => c.image === false ? null : photo(c.nom)));
     const tous = (await Promise.all(voulues.flatMap(c => c.boucles.map(async b => ({ ...b, x: c.cadre[0] + b.x, y: c.cadre[1] + b.y, image: await photo(b.nom), fond: c.fond }))))).sort((a, b) => a.fond - b.fond);
     // `devant` : la grille ou la marmite, reposée par-dessus les flammes.
     const boucs = tous.filter(b => !b.devant);
     const avant = new Set(couches);
     const nouvelles = voulues.filter(c => !avant.has(c.nom));
     fond.drawImage(clairiere, 0, 0, L, H);
-    voulues.forEach((c, i) => fond.drawImage(images[i], ...c.cadre));
+    voulues.forEach((c, i) => { if (images[i]) fond.drawImage(images[i], ...c.cadre); });
     boucs.forEach((b, i) => {          // le décor sous chaque boucle, gardé à part
       b.lp = Math.round(b.l * E); b.hp = Math.round(b.h * E); b.retard = i * 1.37;
       b.relais = papier(b.lp, b.hp);
@@ -200,11 +204,12 @@ export async function ouvrir(conteneur, { marges = () => ({}), surVue = () => {}
     /** Le feu : la lumière qu'il donne, et ses étincelles. Les flammes : voir bruler(). */
     feu(f, t) {
       const g = (f.h || 1) * .62, H2 = plan.flammes.taille[1] * g;
-      poser(teintes.braise, f.x, f.y - 10, 980, 600, .15 + .05 * vent(t * .8));      // la clairière s'éclaire et s'assombrit
-      poser(teintes.braise, f.x, f.y - 20, 300, 190, .2 + .05 * vent(t));
-      for (let n = 0; n < 12; n++) {
+      const q = f.halo || 1;      // dans un âtre, la lueur porte moins loin
+      poser(teintes.braise, f.x, f.y - 10, 980 * q, 600 * q, .15 + .05 * vent(t * .8));      // la clairière s'éclaire et s'assombrit
+      poser(teintes.braise, f.x, f.y - 20 * q, 300 * q, 190 * q, .2 + .05 * vent(t));
+      for (let n = 0; n < 12 * q; n++) {
         const p = (t * .32 + n * .618) % 1, a = n * 2.4;
-        poser(teintes.or, f.x + Math.sin(a + p * 7) * (8 + 34 * p), f.y - 40 - p * 210 * g, 9 - 5 * p, 9 - 5 * p, (1 - p) * .9);
+        poser(teintes.or, f.x + Math.sin(a + p * 7) * (8 + 34 * p) * q, f.y - 40 * q - p * 210 * g, 9 - 5 * p, 9 - 5 * p, (1 - p) * .9);
       }
       zoneDe(f.x - 490, f.y - 310, 980, 600);
       zoneDe(f.x - 170, f.y - H2 - 130, 340, H2 + 130);
@@ -227,6 +232,17 @@ export async function ouvrir(conteneur, { marges = () => ({}), surVue = () => {}
       for (let i = 0; i < 6; i++) { const p = (t * .5 + i / 6) % 1; poser(teintes[f.c || 'vert'], f.x + Math.sin(i * 7 + t * 2) * 5, f.y - p * (f.h || 46), 6 + 5 * p, 6 + 5 * p, Math.sin(p * Math.PI) * .9); }
       zoneDe(f.x - 20, f.y - 70, 40, 90);
     },
+    /** Poussière dans un rayon de lune : elle tombe sans se presser. */
+    poussiere(f, t) {
+      const nb = f.n || 22;
+      for (let i = 0; i < nb; i++) {
+        const p = (t * .035 + i * .618) % 1, a = i * 2.4, k = 1 - p;      // k : 1 en haut du rayon, 0 au sol
+        const x = f.x + f.dx * k + Math.cos(a) * f.r * .8 + Math.sin(t * .4 + i) * 9, y = f.y + f.dy * k + Math.sin(a) * f.r * .45;
+        poser(teintes.blanc, x, y, 5 + i % 3, 5 + i % 3, Math.sin(p * Math.PI) * (.35 + .35 * Math.sin(t * .9 + i * 5)));
+      }
+      const x = Math.min(f.x, f.x + f.dx) - f.r - 16, y = Math.min(f.y, f.y + f.dy) - f.r;
+      zoneDe(x, y, Math.abs(f.dx) + 2 * f.r + 32, Math.abs(f.dy) + 2 * f.r);
+    },
     goutte(f, t) {
       const p = (t % 2.6) / 2.6;
       if (p < .2) poser(teintes.blanc, f.x, f.y - 90 * (1 - (p / .2) ** 2), 5, 9, .8);
@@ -244,6 +260,7 @@ export async function ouvrir(conteneur, { marges = () => ({}), surVue = () => {}
   // Lucioles : toujours là, à la lisière.
   const lucioles = [...Array(16)].map((_, i) => ({ x: (i * 977) % L, y: H * (.12 + .8 * ((i * .618) % 1)), d: i * 1.7 }));
   function dessinerLucioles(t) {
+    if (plan.lucioles === false) return;
     lucioles.forEach(({ x, y, d }) => {
       const a = x + Math.sin(t * .23 + d) * 70 + Math.sin(t * .61 + d * 3) * 18, b = y + Math.cos(t * .31 + d * 2) * 34, f = Math.max(0, Math.sin(t * .9 + d * 5)) ** 2;
       poser(teintes.vert, a, b, 15, 15, .8 * f);

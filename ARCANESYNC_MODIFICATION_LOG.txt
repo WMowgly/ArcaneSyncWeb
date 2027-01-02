@@ -5815,6 +5815,19 @@ CAMPEMENT SUR LA TÉLÉ (website/camp, voir son LISEZMOI.txt)
     - Tout est servi par le site : aucun accès à Internet. tele.html?leger
       arrête les animations (télé peu puissante).
 
+BASE PRINCIPALE SUR LA TÉLÉ (website/base, voir son LISEZMOI.txt)
+    - Nouvel onglet à côté de Joueurs et Campement : une vieille maison en bois,
+      de nuit, vue isométrique, cinq pièces (salle commune, chambre, stockage,
+      cuisine, atelier). Même fonctionnement que le campement : étiquettes, gros
+      plan avec sa fiche, niveaux 0 à 3.
+    - Seul le niveau 0 existe : les améliorations ne sont pas encore écrites. Les
+      ajouter dans base-principale.js (PIECES) ; en attendant, la télé affiche
+      « Prochain stade à venir » et la page du MJ grise les niveaux 1 à 3.
+    - Page du MJ : chapitre « Base », bouton Base dans « Sur la télé ».
+    - Serveur : champ `base` de session.json (absent d'une ancienne partie :
+      tout au niveau 0), GET et PUT /api/base, vue `base` de /api/tele.
+    - camp.js dessine les deux lieux (option `dossier`).
+
 JETS DE DÉS RETIRÉS POUR LE MOMENT (fonctions.js)
     - Les dés se lancent à la table. Code conservé : JETS_DE_DES à true dans
       fonctions.js, ou ARCANESYNC_JETS=1 pour un seul lancement.
@@ -5825,7 +5838,7 @@ DONNÉES DE LA PARTIE (session.json)
 
 VALIDATION
 - npm test : 25 suites                                         : PASS
-- npm run test:e2e : 25 scénarios / 479 contrôles              : PASS
+- npm run test:e2e : 25 scénarios / 483 contrôles              : PASS
     Nouveaux : jets.test.js, table.test.js, e2e/jets, e2e/table.
 ======================================================================
 FIN VERSION V2.8

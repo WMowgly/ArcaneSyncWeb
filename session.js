@@ -8,6 +8,7 @@ const reposModele = require('./repos');
 const desModele = require('./des');
 const stressModele = require('./stress');
 const campementModele = require('./campement');
+const baseModele = require('./base-principale');
 const { bornerRessource, appliquerVariations, normaliserValeursPersonnage } = require('./etat-personnage');
 
 const cheminFichier = cheminDonnees('session.json');
@@ -353,16 +354,19 @@ let session = {
   // V2.8 : campement du groupe (campement.js), ce que montre la télé, et
   // personnages absents de la séance (ni télé, ni liste de combat).
   campement: campementModele.normaliser(null),
+  base: baseModele.normaliser(null),      // base principale (base-principale.js)
   tele: { vue: 'joueurs', zone: null, theme: 'nuit', message: '' },
   absents: []
 };
 
 const ZONES_CAMP = ['confiance', ...[...campementModele.POSTES, ...(campementModele.CLASSES_AU_CAMP ? campementModele.CLASSES : [])].map(z => z.id)];
-/** V2.8 — Réglages de la télé, choisis par le MJ. `zone` : partie du campement montrée de près. */
+const ZONES_BASE = baseModele.PIECES.map(p => p.id);
+/** V2.8 — Réglages de la télé, choisis par le MJ. `zone` : partie du campement, ou pièce de la base, montrée de près. */
 function normaliserTele(tele) {
+  const vue = ['joueurs', 'campement', 'base', 'rideau'].includes(tele?.vue) ? tele.vue : 'joueurs';
   return {
-    vue: ['joueurs', 'campement', 'rideau'].includes(tele?.vue) ? tele.vue : 'joueurs',
-    zone: ZONES_CAMP.includes(tele?.zone) ? tele.zone : null,
+    vue,
+    zone: (vue === 'base' ? ZONES_BASE : ZONES_CAMP).includes(tele?.zone) ? tele.zone : null,
     theme: tele?.theme ? normaliserThemeEcran(tele.theme) : 'nuit',
     message: normaliserMessageRideau(tele?.message)
   };
@@ -443,6 +447,7 @@ function lireSession() {
       jetons: desModele.normaliserJetons(donnees.jetons),
       stress: stressModele.normaliserNiveau(donnees.stress),
       campement: campementModele.normaliser(donnees.campement),
+      base: baseModele.normaliser(donnees.base),
       tele: normaliserTele(donnees.tele),
       absents: normaliserAbsents(donnees.absents)
     };
@@ -640,6 +645,7 @@ function importerSession(nouvelleSession) {
     jetons: desModele.normaliserJetons(nouvelleSession.jetons),
     stress: stressModele.normaliserNiveau(nouvelleSession.stress),
     campement: campementModele.normaliser(nouvelleSession.campement),
+    base: baseModele.normaliser(nouvelleSession.base),
     tele: normaliserTele(nouvelleSession.tele),
     absents: normaliserAbsents(nouvelleSession.absents)
   };
@@ -1377,11 +1383,17 @@ function setCampement(partiel = {}) {
   return enregistrerChamps({ campement: campementModele.normaliser({ ...avant, ...partiel, postes }) }, 'Impossible d\'enregistrer le campement.');
 }
 
+const getBase = () => baseModele.normaliser(session.base);
+const decrireBase = () => baseModele.decrire(session.base);
+function setBase({ pieces } = {}) {
+  return enregistrerChamps({ base: baseModele.normaliser({ pieces: { ...getBase().pieces, ...pieces } }) }, 'Impossible d\'enregistrer la base principale.');
+}
+
 const getTele = () => normaliserTele(session.tele);
 function setTele(partiel = {}) {
   const tele = normaliserTele({ ...getTele(), ...partiel });
   if (partiel.vue !== undefined && tele.vue !== partiel.vue) return { success: false, invalide: true, message: 'Vue de la télé inconnue.' };
-  if (partiel.zone !== undefined && tele.zone !== partiel.zone) return { success: false, invalide: true, message: 'Zone du campement inconnue.' };
+  if (partiel.zone !== undefined && tele.zone !== partiel.zone) return { success: false, invalide: true, message: 'Zone inconnue.' };
   if (partiel.theme !== undefined && tele.theme !== partiel.theme) return { success: false, invalide: true, message: 'Thème inconnu.' };
   return enregistrerChamps({ tele }, 'Impossible d\'enregistrer l\'affichage de la télé.');
 }
@@ -1518,6 +1530,9 @@ module.exports = {
   getCampement,
   decrireCampement,
   setCampement,
+  getBase,
+  decrireBase,
+  setBase,
   getTele,
   setTele,
   getAbsents,

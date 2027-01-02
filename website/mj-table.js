@@ -1,7 +1,7 @@
 // mj-table.js
 // ---------------------------------------------------------------------------
 // V2.8 — Page du MJ : onglets, ce que montre la télé, le combat sur un seul
-// écran et le campement. Les listes détaillées, le journal, l'ordre du tour et
+// écran, le campement et la base. Les listes détaillées, le journal, l'ordre du tour et
 // les notes restent dans mj.html.
 //
 // Le combat se joue sans ordre du tour : la liste (joueurs, adversaires), les
@@ -59,9 +59,9 @@ ouvrirPage(location.hash.slice(1));
 // ---------------------------------------------------------------------------
 // Télé : vue choisie ici, suivie aussitôt par la télé.
 // ---------------------------------------------------------------------------
-let teleZone = null;                     // zone du campement montrée de près
+let teleZone = null;                     // « campement:feu », « base:cuisine » : zone montrée de près
 function dessinerTele({ vue, message, zone }) {
-  teleZone = vue === 'campement' ? zone : null;
+  teleZone = zone && ['campement', 'base'].includes(vue) ? `${vue}:${zone}` : null;
   document.querySelectorAll('[data-montrer]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.montrer === teleZone)));
   $('tele-vues').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vue === vue)));
   $('tele-message-ligne').hidden = vue !== 'rideau';
@@ -334,26 +334,32 @@ $('presents-liste').addEventListener('change', event => essayer(async () => {
 }));
 
 // ---------------------------------------------------------------------------
-// Campement.
+// Campement, et base principale.
 // ---------------------------------------------------------------------------
 let camp = null;
+const boutonMontrer = (lieu, id, nom) => `<button type="button" data-montrer="${lieu}:${id}" aria-pressed="${teleZone === `${lieu}:${id}`}" aria-label="Montrer sur la télé : ${e(nom)}">Montrer sur la télé</button>`;
+/** Un poste du camp ou une pièce de la base : ses quatre niveaux à toucher, ce qu'il apporte, et la suite. */
+function posteOuPiece(lieu, p) {
+  const s = p.niveaux[p.suivant];
+  return `<div class="camp-poste"><b id="${lieu}-${p.id}">${e(p.nom)}</b>
+    <div class="segments" role="group" aria-labelledby="${lieu}-${p.id}">${[0, 1, 2, 3].map(n => `<button type="button" data-poste="${p.id}" data-rang="${n}" aria-pressed="${n === p.niveau}" aria-label="Niveau ${n}" ${p.niveaux[n] ? '' : 'disabled title="Pas encore écrit"'}>${n}</button>`).join('')}</div>
+    ${p.texte ? `<p>${e(p.texte)}</p>` : ''}${p.effet ? `<p class="camp-effet">${e(p.effet)}</p>` : ''}
+    ${s ? `<p class="camp-suite"><b>Niveau ${s.niveau}, ${s.achetable ? `${s.prix} PO` : 'non achetable'}</b> ${e([s.texte, s.effet].filter(Boolean).map(x => x.replace(/\.?$/, '.')).join(' '))}</p>` : p.aVenir ? '<p class="camp-suite">Améliorations à venir.</p>' : ''}
+    <div class="camp-actions">${s ? `<button type="button" class="principal" data-poste="${p.id}" data-rang="${s.niveau}">${s.achetable ? `Améliorer pour ${s.prix} PO` : `Débloquer le niveau ${s.niveau}`}</button>` : ''}${boutonMontrer(lieu, p.id, p.nom)}</div></div>`;
+}
+/** Un second appui rend la vue d'ensemble. */
+function montrerSurLaTele(cle) {
+  const [vue, zone] = cle.split(':');
+  essayer(async () => dessinerTele(await appel('PUT', '/api/tele', { vue, zone: teleZone === cle ? null : zone })));
+}
 function dessinerCampement(c) {
   camp = c;
-  const montrer = (id, nom) => `<button type="button" data-montrer="${id}" aria-pressed="${teleZone === id}" aria-label="Montrer sur la télé : ${e(nom)}">Montrer sur la télé</button>`;
+  const montrer = (id, nom) => boutonMontrer('campement', id, nom);
   const cases = (groupe, liste) => liste.map(a => `<div class="camp-achat"><label class="camp-case"><input type="checkbox" data-groupe="${groupe}" value="${a.id}" ${a.enPlace ? 'checked' : ''}>
     <span><b>${e(a.nom)}</b>${a.classe ? `${e(a.classe)} : ` : ''}${e(a.effet)}</span><span class="camp-prix">${a.prix} PO</span></label>${montrer(a.id, a.nom)}</div>`).join('');
-  // Un poste : ses quatre niveaux à toucher, ce qu'il apporte, et la suite.
-  const poste = p => {
-    const s = p.niveaux[p.suivant];
-    return `<div class="camp-poste"><b id="poste-${p.id}">${e(p.nom)}</b>
-      <div class="segments" role="group" aria-labelledby="poste-${p.id}">${p.niveaux.map(n => `<button type="button" data-poste="${p.id}" data-rang="${n.niveau}" aria-pressed="${n.niveau === p.niveau}" aria-label="Niveau ${n.niveau}">${n.niveau}</button>`).join('')}</div>
-      ${p.texte ? `<p>${e(p.texte)}</p>` : ''}${p.effet ? `<p class="camp-effet">${e(p.effet)}</p>` : ''}
-      ${s ? `<p class="camp-suite"><b>Niveau ${s.niveau}, ${s.achetable ? `${s.prix} PO` : 'non achetable'}</b> ${e([s.texte, s.effet].filter(Boolean).map(x => x.replace(/\.?$/, '.')).join(' '))}</p>` : ''}
-      <div class="camp-actions">${s ? `<button type="button" class="principal" data-poste="${p.id}" data-rang="${s.niveau}">${s.achetable ? `Améliorer pour ${s.prix} PO` : `Débloquer le niveau ${s.niveau}`}</button>` : ''}${montrer(p.id, p.nom)}</div></div>`;
-  };
   const suivant = c.niveaux[c.confiance], precedent = c.niveaux[c.confiance - 2];
   $('camp-contenu').innerHTML = `
-    <div><h3>Campement</h3>${c.postes.map(poste).join('')}
+    <div><h3>Campement</h3>${c.postes.map(p => posteOuPiece('campement', p)).join('')}
       ${c.ameliorations.classes.length ? `<h3>Améliorations de classe</h3>${cases('classes', c.ameliorations.classes)}` : ''}</div>
     <div><h3>Confiance du groupe</h3><div class="camp-actions">${montrer('confiance', 'Confiance du groupe')}</div>${c.niveaux.map(n => `<div class="camp-rang${n.atteint ? '' : ' a-venir'}${n.actuel ? ' actuel' : ''}"><b class="camp-chiffre">${n.chiffre}</b><div><b>${e(n.nom)}</b>
         ${n.choix.length ? `<div class="camp-choix">${n.choix.map(x => `<button type="button" data-niveau="${n.niveau}" data-choix="${x.id}" aria-pressed="${x.pris}" ${n.atteint ? '' : 'disabled'}>${e(x.nom)}<small>${e(x.effet)}</small></button>`).join('')}</div>`
@@ -373,13 +379,20 @@ $('camp-contenu').addEventListener('change', event => {
 });
 $('camp-contenu').addEventListener('click', event => {
   const { confiance, choix, niveau, poste, rang, montrer } = event.target.dataset;
-  // Un second appui rend la vue d'ensemble.
-  if (montrer) essayer(async () => dessinerTele(await appel('PUT', '/api/tele', { vue: 'campement', zone: teleZone === montrer ? null : montrer })));
+  if (montrer) montrerSurLaTele(montrer);
   if (poste) regler({ postes: { [poste]: Number(rang) } });
   if (confiance) regler({ confiance: Number(confiance) });
   if (choix) regler({ choix: { ...camp.choix, [niveau]: camp.choix[niveau] === choix ? null : choix } });
 });
 const chargerCampement = async () => dessinerCampement(await appel('GET', '/api/campement'));
+
+const dessinerBase = b => { $('base-contenu').innerHTML = b.postes.map(p => posteOuPiece('base', p)).join(''); };
+$('base-contenu').addEventListener('click', event => {
+  const { poste, rang, montrer } = event.target.dataset;
+  if (montrer) montrerSurLaTele(montrer);
+  if (poste) essayer(async () => dessinerBase(await appel('PUT', '/api/base', { pieces: { [poste]: Number(rang) } })));
+});
+const chargerBase = async () => dessinerBase(await appel('GET', '/api/base'));
 
 // ---------------------------------------------------------------------------
 // Chargement : une lecture par rafale d'évènements ; la dernière gagne.
@@ -397,5 +410,6 @@ async function charger() {
 const planifier = () => { clearTimeout(minuterie); minuterie = setTimeout(() => charger().catch(() => {}), 120); };
 ['connect', 'mobUpdated', 'sessionUpdated', 'sessionPlayerUpdate', 'playerUpdate', 'initiativeUpdated', 'stressUpdated', 'presentsUpdated'].forEach(nom => socket.on(nom, planifier));
 ['connect', 'campementUpdated', 'playerUpdate'].forEach(nom => socket.on(nom, () => chargerCampement().catch(() => {})));
+['connect', 'baseUpdated'].forEach(nom => socket.on(nom, () => chargerBase().catch(() => {})));
 ['connect', 'teleUpdated'].forEach(nom => socket.on(nom, () => chargerTele().catch(() => {})));
-essayer(() => Promise.all([charger(), chargerCampement(), chargerTele()]));
+essayer(() => Promise.all([charger(), chargerCampement(), chargerBase(), chargerTele()]));

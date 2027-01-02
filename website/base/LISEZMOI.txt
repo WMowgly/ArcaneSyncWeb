@@ -1,0 +1,25 @@
+Base principale de la télé (tele.html, vue Base principale).
+
+  images.json   gros plans, étiquettes, lueurs, feux, poussière (en points : 3072 x 1728)
+  images/       base.webp : la maison, toutes pièces au niveau 0 ; fond.webp : la même, floue
+                flammes.webp : la boucle du feu (celle du campement)
+
+La page est dessinée par website/camp/camp.js, avec dossier: 'base'. Les couches
+<pièce>0 n'ont pas d'image (image: false) : tout le niveau 0 est déjà dans base.webp,
+elles ne portent que les animations.
+
+Ajouter une amélioration, par exemple cuisine 1 :
+  1. base-principale.js, PIECES : une ligne de plus dans niveaux de la cuisine
+     (description, effet, prix ; sans prix, le MJ la débloque) ;
+  2. images/cuisine1.webp : la pièce refaite, posée par-dessus la maison, et
+     images/cuisine1-p.webp : ses objets numérotés, pour la construction ;
+  3. images.json, couches : cuisine1, sur le modèle de celles de website/camp.
+npm test signale ce qui manque.
+
+Image calculée avec Blender (Cycles) à partir de modèles et de photos de Poly Haven
+(https://polyhaven.com, licence CC0) et d'objets modelés pour ce jeu. Les scripts sont
+dans les fichiers du projet, dossier arcanesyncweb-v2.8/blender (maison.py : la maison ;
+sortir_base.py : ces fichiers).
+
+Tout est servi par le site : rien ne vient d'Internet pendant la partie.
+tele.html?leger arrête les animations (télé peu puissante).

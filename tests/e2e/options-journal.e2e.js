@@ -52,7 +52,7 @@ module.exports = {
 
     // --- Page MJ : sommaire et sections repliables ----------------------------------------------
     await page.ouvrir('mj.html');
-    verifier(await page.attendre("document.querySelectorAll('.mj-sommaire a').length === 8", 20), 'page MJ : huit onglets');
+    verifier(await page.attendre("document.querySelectorAll('.mj-sommaire a').length === 9", 20), 'page MJ : neuf onglets');
     await page.largeur(390);
     const enBas = s => page.evaluer(`(() => { const r = document.querySelector('${s}').getBoundingClientRect(); return r.width > 0 && r.height >= 44 && r.bottom <= innerHeight && r.top > innerHeight - 140; })()`);
     verifier(await enBas('.mj-sommaire a[href="#combat-management"]') && await enBas('#mj-plus') && !await enBas('.mj-sommaire a[href="#journal-management"]')

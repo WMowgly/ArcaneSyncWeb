@@ -89,26 +89,43 @@ module.exports = {
       'télé : une étiquette par poste, la confiance résumée, plus de « prochain réveil »');
     await page.capture('table-campement.png');
     // L'image du campement suit les achats en direct.
-    const enPlace = async () => page.evaluer("scene.then(s => s ? s.etat().couches.sort().join() : 'sans image')");
+    const enPlace = async () => page.evaluer("lieux.campement.scene.then(s => s ? s.etat().couches.sort().join() : 'sans image')");
     const attendu = async liste => { for (let i = 0; i < 40; i++) { const vu = await enPlace(); if (vu === liste) return true; await page.attendre('false', 3); } return false; };
     await api('PUT', '/api/campement', { confiance: 2, postes: { atelier: 0, repos: 0, feu: 0, securite: 0, detente: 0 }, classes: [] }, mj);
     verifier(await attendu('atelier0,detente0,feu0,repos0,securite0'), 'télé : au départ, chaque poste montre son niveau 0');
     await api('PUT', '/api/tele', { zone: 'feu' }, mj);
-    verifier(await page.attendre("scene.then(s => s.etat().zone === 'feu')", 20), 'télé : gros plan choisi par le MJ');
+    verifier(await page.attendre("lieux.campement.scene.then(s => s.etat().zone === 'feu')", 20), 'télé : gros plan choisi par le MJ');
     await api('PUT', '/api/campement', { postes: { repos: 2 } }, mj);
-    verifier(await page.attendre("scene.then(s => s.etat().zone === 'repos' && s.etat().chantier)", 60), 'télé : un niveau gagné se construit en gros plan');
+    verifier(await page.attendre("lieux.campement.scene.then(s => s.etat().zone === 'repos' && s.etat().chantier)", 60), 'télé : un niveau gagné se construit en gros plan');
     verifier(await page.attendre("!document.getElementById('camp-annonce').hidden && document.getElementById('camp-annonce').textContent.includes('Niveau 2 atteint')", 80)
       && await attendu('atelier0,detente0,feu0,repos2,securite0'), 'télé : un niveau gagné est annoncé et apparaît dans l\'image');
     const fiche = "document.querySelector('#camp-fiche')?.textContent || ''";
     verifier(await page.attendre(`(t => t.includes('Chacun a une tente') && t.includes('+4 PV bonus') && t.includes('Prochain stade') && t.includes('+7 PV bonus'))(${fiche})`, 20), 'télé : la vue s\'approche de la zone, avec son bonus et le prochain stade');
-    verifier(await page.evaluer("scene.then(s => s.etat().zone)") === 'repos' && await page.attendre("scene.then(s => !s.etat().zone && !document.querySelector('#camp-fiche'))", 60), 'télé : trois secondes après la construction, retour à tout le campement');
+    verifier(await page.evaluer("lieux.campement.scene.then(s => s.etat().zone)") === 'repos' && await page.attendre("lieux.campement.scene.then(s => !s.etat().zone && !document.querySelector('#camp-fiche'))", 60), 'télé : trois secondes après la construction, retour à tout le campement');
     verifier((await api('GET', '/api/tele', undefined, mj)).donnees?.zone === null, 'télé : le MJ ne garde pas un gros plan qui n\'est plus affiché');
     await api('PUT', '/api/tele', { zone: 'feu' }, mj);
-    verifier(await page.attendre(`(t => t.includes('Feu de camp') && t.includes('10 PO'))(${fiche})`, 20) && await page.evaluer("scene.then(s => s.etat().zone)") === 'feu', 'télé : le MJ montre une zone, avec le prix du prochain stade');
+    verifier(await page.attendre(`(t => t.includes('Feu de camp') && t.includes('10 PO'))(${fiche})`, 20) && await page.evaluer("lieux.campement.scene.then(s => s.etat().zone)") === 'feu', 'télé : le MJ montre une zone, avec le prix du prochain stade');
     await clic('[data-ensemble]');
     verifier(await page.attendre("document.querySelectorAll('.camp-etiquette').length === 5 && document.getElementById('camp-bilan').textContent.includes('+4 PV')", 20), 'télé : retour à tout le campement, bonus résumés en bas');
     await api('PUT', '/api/tele', { zone: 'confiance' }, mj);
     verifier(await page.attendre("/relancer le jet de perception/.test(document.getElementById('camp-confiance')?.textContent)", 20), 'télé : le MJ montre la confiance et ses avantages');
+
+    // --- Base principale : une vieille maison, pièce par pièce ------------------------------------------
+    await api('PUT', '/api/tele', { vue: 'base', zone: null }, mj);
+    verifier(await page.attendre("lieux.base.scene && lieux.base.scene.then(s => s && !document.getElementById('base-scene').hidden && document.getElementById('camp-scene').hidden)", 60)
+      && await page.evaluer("[...document.querySelectorAll('.camp-etiquette strong')].map(x => x.textContent).join()") === 'Salle commune,Chambre,Stockage,Cuisine,Atelier', 'télé : la base principale montre ses cinq pièces');
+    await page.attendre('false', 8);
+    await page.capture('table-base.png');
+    await clic('[data-voir="cuisine"]');
+    verifier(await page.attendre(`(t => t.includes('Cuisine') && t.includes('Niveau 0') && t.includes('Prochain stade à venir'))(${fiche})`, 20) && await page.evaluer("lieux.base.scene.then(s => s.etat().zone)") === 'cuisine', 'télé : gros plan sur une pièce, prochain stade à venir');
+    await page.ouvrir('mj.html#base-management');
+    verifier(await page.attendre("document.querySelectorAll('#base-contenu .camp-poste').length === 5 && document.querySelector('#tele-vues [data-vue=\"base\"]').getAttribute('aria-pressed') === 'true'", 30)
+      && await page.evaluer("[...document.querySelectorAll('#base-contenu [data-rang]')].every(b => b.disabled === (b.dataset.rang !== '0'))"), 'MJ : cinq pièces, niveaux pas encore écrits grisés');
+    await clic('#base-contenu [data-montrer="base:atelier"]');
+    verifier(await page.attendre("document.querySelector('[data-montrer=\"base:atelier\"]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-montrer=\"campement:atelier\"]').getAttribute('aria-pressed') === 'false'", 20)
+      && (await api('GET', '/api/tele', undefined, mj)).donnees.zone === 'atelier', 'MJ : l\'atelier de la base, pas celui du campement, part sur la télé');
+    await page.ouvrir('tele.html');
+
     await api('PUT', '/api/tele', { vue: 'rideau', message: 'On reprend dans dix minutes' }, mj);
     verifier(await page.attendre("!document.getElementById('tele-rideau').hidden && document.getElementById('tele-message').textContent.includes('dix minutes')", 20), 'télé : rideau et message');
 
