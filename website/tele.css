@@ -90,20 +90,20 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 
 .tele-campement { position: absolute; inset: 12.4rem 0 0; font-size: 2.35rem; line-height: 1.16; pointer-events: none; }
 .tele-campement section { position: absolute; background: color-mix(in srgb, var(--parchemin) 93%, transparent); pointer-events: auto; }
-.tele-campement h2 { display: flex; align-items: center; gap: 1rem; margin: 0 0 .8rem; font-size: 3rem; }
-#camp-achats { top: 0; right: 0; bottom: 0; width: 50rem; padding: 2rem 2.4rem; overflow: hidden; }
+.tele-campement h2 { display: flex; align-items: center; gap: 1rem; margin: 0 0 1.4rem; font-size: 3rem; }
+#camp-achats { top: 0; right: 0; bottom: 0; width: 50rem; padding: 2.4rem 2.8rem; overflow: hidden; }
 #camp-confiance { left: 0; right: 50rem; bottom: 0; padding: 1.4rem 2.4rem 1.6rem 3rem; border-right: 1px solid var(--bord-clair); }
-.camp-niveaux { display: flex; gap: 2rem; }
+.camp-niveaux { display: flex; gap: 3.2rem; }
 .camp-niveau { flex: 1 1 0; min-width: 0; padding-top: .7rem; border-top: .5rem solid var(--bord-clair); }
 .camp-niveau.pris { flex-grow: 1.55; } .camp-niveau.detail { flex-grow: 2.5; }
 .camp-niveau h3 { margin: 0 0 .3rem; font-size: 2.5rem; line-height: 1.15; }
 .camp-niveau h3 b { font-family: var(--police-titre); }
-.camp-niveau p { margin: 0; } .camp-niveau p + p { margin-top: .5rem; }
+.camp-niveau p { margin: 0; } .camp-niveau p + p { margin-top: .9rem; }
 .camp-niveau em { display: block; color: var(--moyen); font-weight: 600; font-style: normal; }
 .camp-niveau.atteint { border-color: var(--reussite); } .camp-niveau.atteint p b { color: var(--reussite); }
 .camp-niveau.a-venir { color: var(--encre-douce); } .camp-niveau.a-venir h3 { color: inherit; }
 .camp-niveau.actuel { border-color: var(--tour); }
-.camp-poste { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .2rem 1.4rem; width: 100%; margin: 0 0 .7rem; padding: .7rem 1.2rem; border: 0; border-left: .6rem solid var(--bord-clair); border-radius: 0;
+.camp-poste { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .2rem 1.4rem; width: 100%; margin: 0 0 1.9rem; padding: 1.1rem 1.6rem 1.2rem; border: 0; border-left: .6rem solid var(--bord-clair); border-radius: 0;
   background: none; color: var(--encre); font: inherit; text-align: left; cursor: pointer; }
 .camp-poste.en-place { border-color: var(--reussite); background: var(--reussite-fond); }
 .camp-poste strong { font-size: 2.65rem; line-height: 1.15; } .camp-poste.en-place strong { color: var(--reussite); }
