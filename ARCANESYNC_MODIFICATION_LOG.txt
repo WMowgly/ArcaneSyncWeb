@@ -5798,8 +5798,9 @@ CAMPEMENT SUR LA TÉLÉ (website/camp, voir son LISEZMOI.txt)
       quand un niveau est gagné, avant de revenir à la vue choisie.
     - Page du MJ : « Améliorer pour … PO » sur chaque poste. L'or n'est pas retiré
       des sacs, à faire à la table.
-    - Un seul lieu : les améliorations de classe sont toujours au campement et
-      toujours actives (plus de « camp principal »).
+    - Améliorations de classe retirées du campement (télé, page du MJ, réveil),
+      sans perdre le code, les images ni les achats notés : CLASSES_AU_CAMP à
+      true dans campement.js les remet.
     - Confiance : avantages choisis, choix à faire et prochain palier détaillés.
     - Tout est servi par le site : aucun accès à Internet. tele.html?leger
       arrête les animations (télé peu puissante).

@@ -357,7 +357,7 @@ let session = {
   absents: []
 };
 
-const ZONES_CAMP = [...campementModele.POSTES, ...campementModele.CLASSES].map(z => z.id);
+const ZONES_CAMP = [...campementModele.POSTES, ...(campementModele.CLASSES_AU_CAMP ? campementModele.CLASSES : [])].map(z => z.id);
 /** V2.8 — Réglages de la télé, choisis par le MJ. `zone` : partie du campement montrée de près. */
 function normaliserTele(tele) {
   return {

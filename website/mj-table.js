@@ -354,7 +354,7 @@ function dessinerCampement(c) {
   const suivant = c.niveaux[c.confiance], precedent = c.niveaux[c.confiance - 2];
   $('camp-contenu').innerHTML = `
     <div><h3>Campement</h3>${c.postes.map(poste).join('')}
-      <h3>Améliorations de classe</h3>${cases('classes', c.ameliorations.classes) || '<p class="combat-vide">Aucune pour les classes du groupe.</p>'}</div>
+      ${c.ameliorations.classes.length ? `<h3>Améliorations de classe</h3>${cases('classes', c.ameliorations.classes)}` : ''}</div>
     <div><h3>Confiance du groupe</h3>${c.niveaux.map(n => `<div class="camp-rang${n.atteint ? '' : ' a-venir'}${n.actuel ? ' actuel' : ''}"><b class="camp-chiffre">${n.chiffre}</b><div><b>${e(n.nom)}</b>
         ${n.choix.length ? `<div class="camp-choix">${n.choix.map(x => `<button type="button" data-niveau="${n.niveau}" data-choix="${x.id}" aria-pressed="${x.pris}" ${n.atteint ? '' : 'disabled'}>${e(x.nom)}<small>${e(x.effet)}</small></button>`).join('')}</div>`
           : '<span class="doux">Pas encore d\'amélioration de groupe</span>'}</div></div>`).join('')}

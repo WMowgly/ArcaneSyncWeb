@@ -7,8 +7,10 @@
 //
 // Module PUR : la persistance est faite par session.js (champ `campement`).
 //   { confiance, choix: { 2: 'vigilance' }, postes: { atelier: 0…3, … }, classes: [], reposCourts }
-// Lucas (2027-01-01) : pas de base séparée. Un seul lieu, le campement : les
-// améliorations de classe y sont toujours actives, pour les classes présentes.
+// Lucas (2027-01-01) : pas de base séparée. Un seul lieu, le campement.
+// Lucas (2027-01-02) : « Les améliorations de classe sont pas dans le campement ».
+// Retirées sans supprimer ni code, ni images, ni achats notés : passer
+// CLASSES_AU_CAMP à true les remet partout (télé, page du MJ, réveil).
 // ---------------------------------------------------------------------------
 const CONFIANCE = Object.freeze([
   { niveau: 1, chiffre: 'I', nom: 'Compagnon d\'infortune', effet: 'Les améliorations de groupe ne sont pas encore utilisables.', choix: [] },
@@ -70,6 +72,7 @@ const CLASSES = Object.freeze([
   { id: 'preparation', classe: 'Ranger', nom: 'Atelier de préparation', effet: 'Supprime un désavantage au réveil', prix: 100, reveil: 'Un désavantage en moins' },
   { id: 'nature', classe: 'Druide', nom: 'Effigie de la nature', effet: '+5 en PER, soins en nature +2', prix: 100, reveil: '+5 en PER' }
 ]);
+const CLASSES_AU_CAMP = false;
 const REPOS_COURTS_MAX = 2;
 
 const entier = (valeur, min, max, defaut) => {
@@ -100,12 +103,13 @@ function normaliser(etat) {
 }
 
 const memeClasse = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
-/** Améliorations actives cette nuit, pour les classes présentes dans le groupe. */
+const classesAuCamp = classesDuGroupe => !CLASSES_AU_CAMP ? [] : CLASSES.filter(a => classesDuGroupe.some(c => memeClasse(c, a.classe)));
+/** Ce qui agit cette nuit. */
 function actives(etat, classesDuGroupe) {
   const e = normaliser(etat);
   return [
     ...POSTES.map(p => ({ nom: p.nom, ...p.niveaux[e.postes[p.id]] })),
-    ...CLASSES.filter(a => e.classes.includes(a.id) && classesDuGroupe.some(c => memeClasse(c, a.classe)))
+    ...classesAuCamp(classesDuGroupe).filter(a => e.classes.includes(a.id))
   ];
 }
 
@@ -139,7 +143,7 @@ function decrire(etat, classesDuGroupe = []) {
     niveauxPostes: e.postes,
     postes: POSTES.map(p => decrirePoste(p, e.postes[p.id])),
     ameliorations: {
-      classes: CLASSES.filter(a => classesDuGroupe.some(c => memeClasse(c, a.classe))).map(a => ({ ...a, enPlace: e.classes.includes(a.id) }))
+      classes: classesAuCamp(classesDuGroupe).map(a => ({ ...a, enPlace: e.classes.includes(a.id) }))
     },
     reveil: [
       { texte: 'Tous les PV et le mana', source: 'Repos long' },
@@ -149,4 +153,4 @@ function decrire(etat, classesDuGroupe = []) {
   };
 }
 
-module.exports = { CONFIANCE, POSTES, CLASSES, REPOS_COURTS_MAX, normaliser, decrire, vieBonusAuReveil };
+module.exports = { CONFIANCE, POSTES, CLASSES, CLASSES_AU_CAMP, REPOS_COURTS_MAX, normaliser, decrire, vieBonusAuReveil };

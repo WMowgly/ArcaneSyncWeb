@@ -49,8 +49,8 @@ console.log('PASS: armures — coups comptés jusqu\'au premier dommage, puis st
 {
   const e = campement.normaliser({ confiance: 9, choix: { 2: 'vigilance', 3: 'inconnu' }, postes: { repos: 2, feu: 9, piscine: 1 }, classes: ['recueil'], reposCourts: 7 });
   verifier(e.confiance === 1 && e.choix[2] === 'vigilance' && !e.choix[3] && JSON.stringify(e.postes) === '{"atelier":0,"repos":2,"feu":0,"securite":0,"detente":0}' && e.reposCourts === 0, 'Valeurs inconnues écartées.');
-  verifier(campement.vieBonusAuReveil(e, ['Clerc']) === 10 && campement.vieBonusAuReveil(e, ['Mage']) === 4, 'Zone de repos et améliorations de classe au réveil, pour les classes présentes.');
-  verifier(campement.decrire(e, ['Druide']).ameliorations.classes.map(a => a.classe).join() === 'Druide', 'Seules les classes du groupe sont proposées.');
+  verifier(campement.vieBonusAuReveil(e, ['Clerc']) === 4, 'Au réveil, seule la zone de repos donne des PV bonus.');
+  verifier(!campement.CLASSES_AU_CAMP && !campement.decrire(e, ['Druide', 'Clerc']).ameliorations.classes.length && e.classes.join() === 'recueil', 'Les améliorations de classe ne sont plus au campement, mais les achats notés sont gardés.');
   const vie = [0, 1, 2, 3].map(repos => campement.vieBonusAuReveil({ postes: { repos } })).join();
   const prix = campement.POSTES.map(p => p.niveaux.slice(1).map(n => n.prix).join('/')).join(' ');
   verifier(vie === '0,2,4,7' && prix === '10/20/ 10/15/ 10/15/ 5/10/ 10/20/', `Réveil et prix des postes (${vie} ; ${prix}).`);
@@ -156,8 +156,8 @@ async function appel(methode, route, corps, entetes = {}) {
     verifier(!(await tele()).joueurs.some(j => j.id === premier.id), 'Un absent quitte la télé.');
     await appel('PUT', `/api/presents/${premier.id}`, { present: true }, MJ);
     verifier((await appel('PUT', '/api/tele', { vue: 'cinema' }, MJ)).statut === 400, 'Vue inconnue refusée.');
-    verifier((await appel('PUT', '/api/tele', { zone: 'cave' }, MJ)).statut === 400, 'Zone inconnue refusée.');
-    verifier((await appel('PUT', '/api/tele', { zone: 'forge' }, MJ)).donnees.zone === 'forge' && (await appel('PUT', '/api/tele', { zone: null }, MJ)).donnees.zone === null, 'Le MJ montre une zone du campement, puis tout le campement.');
+    verifier((await appel('PUT', '/api/tele', { zone: 'forge' }, MJ)).statut === 400, 'Zone inconnue refusée.');
+    verifier((await appel('PUT', '/api/tele', { zone: 'repos' }, MJ)).donnees.zone === 'repos' && (await appel('PUT', '/api/tele', { zone: null }, MJ)).donnees.zone === null, 'Le MJ montre une zone du campement, puis tout le campement.');
     await appel('PUT', '/api/tele', { vue: 'rideau', message: 'On mange' }, MJ);
     vue = await tele();
     verifier(vue.vue === 'rideau' && vue.message === 'On mange', 'La vue et le message sont enregistrés.');

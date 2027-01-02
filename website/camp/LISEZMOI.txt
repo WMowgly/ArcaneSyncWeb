@@ -4,7 +4,7 @@ Campement de la télé (tele.html, vue Campement).
   images.json   place de chaque image, gros plans, lueurs, durées (en points : 2560 x 1280)
   images/       base.webp : la clairière vide, de nuit ; fond.webp : la même, floue
                 <poste><niveau>.webp : ce qu'on voit à ce niveau (campement.js, POSTES)
-                <amélioration>.webp : améliorations de classe (campement.js, CLASSES) ; cheval : base mobile
+                <amélioration>.webp : améliorations de classe (campement.js, CLASSES ; masquées tant que CLASSES_AU_CAMP est à false) ; cheval : base mobile
                 <nom>-<n>.webp : les images d'une boucle, côte à côte
                 flammes.webp : la boucle du feu
 
