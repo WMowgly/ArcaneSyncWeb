@@ -353,14 +353,16 @@ let session = {
   // V2.8 : campement du groupe (campement.js), ce que montre la télé, et
   // personnages absents de la séance (ni télé, ni liste de combat).
   campement: campementModele.normaliser(null),
-  tele: { vue: 'joueurs', theme: 'nuit', message: '' },
+  tele: { vue: 'joueurs', zone: null, theme: 'nuit', message: '' },
   absents: []
 };
 
-/** V2.8 — Réglages de la télé, choisis par le MJ. */
+const ZONES_CAMP = [...campementModele.POSTES, ...campementModele.CLASSES].map(z => z.id);
+/** V2.8 — Réglages de la télé, choisis par le MJ. `zone` : partie du campement montrée de près. */
 function normaliserTele(tele) {
   return {
     vue: ['joueurs', 'campement', 'rideau'].includes(tele?.vue) ? tele.vue : 'joueurs',
+    zone: ZONES_CAMP.includes(tele?.zone) ? tele.zone : null,
     theme: tele?.theme ? normaliserThemeEcran(tele.theme) : 'nuit',
     message: normaliserMessageRideau(tele?.message)
   };
@@ -1379,6 +1381,7 @@ const getTele = () => normaliserTele(session.tele);
 function setTele(partiel = {}) {
   const tele = normaliserTele({ ...getTele(), ...partiel });
   if (partiel.vue !== undefined && tele.vue !== partiel.vue) return { success: false, invalide: true, message: 'Vue de la télé inconnue.' };
+  if (partiel.zone !== undefined && tele.zone !== partiel.zone) return { success: false, invalide: true, message: 'Zone du campement inconnue.' };
   if (partiel.theme !== undefined && tele.theme !== partiel.theme) return { success: false, invalide: true, message: 'Thème inconnu.' };
   return enregistrerChamps({ tele }, 'Impossible d\'enregistrer l\'affichage de la télé.');
 }

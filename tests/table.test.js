@@ -61,25 +61,27 @@ console.log('PASS: armures — coups comptés jusqu\'au premier dommage, puis st
 }
 console.log('PASS: campement — confiance, cinq postes, améliorations, réveil');
 
-// --- Campement en 3D : tout achat a son décor, et rien ne vient d'Internet ------------
+// --- Images du campement : chaque achat a la sienne, et rien ne vient d'Internet ------------
 {
-  const fs = require('fs'), dossier = path.join(__dirname, '..', 'website', 'camp3d');
-  const lire = nom => fs.readFileSync(path.join(dossier, nom), 'utf8');
-  const code = ['scene.js', 'ameliorations.js', 'postes.js', 'vie.js', 'outils.js'].map(lire).join('\n');
-  const bati = lire('ameliorations.js').match(/export const BATIR = \{([^}]*)\}/)[1].split(',').map(x => x.trim());
-  const couches = [...lire('postes.js').matchAll(/\w+: \['(\w+)', (\d), (\d), \w+/g)].map(([, poste, min, max]) => [poste, +min, +max]);
-  campement.POSTES.forEach(p => p.niveaux.forEach(({ niveau }) => verifier((p.id === 'securite' && !niveau) || couches.some(([poste, min]) => poste === p.id && min === niveau), `Campement 3D : ${p.nom}, niveau ${niveau}, n'a rien de nouveau à montrer.`)));
-  campement.CLASSES.forEach(a => verifier(bati.includes(a.id), `Campement 3D : « ${a.nom} » n'a pas de décor.`));
-  const manque = (noms, chemin) => noms.filter(nom => !fs.existsSync(path.join(dossier, chemin(nom))));
-  const modeles = [...new Set([...code.matchAll(/(?:modele|maillesDe)\('([\w]+)'/g), ...code.matchAll(/\? '([a-z]+_\d+)' : '/g), ...code.matchAll(/' : '([a-z]+_[a-z]+)', \{ piece/g), ...code.matchAll(/\['([a-z_0-9]+)', \{ x/g)].map(m => m[1]))];
-  const matieres = [...new Set([...code.matchAll(/matiere\('(\w+)'/g)].map(m => m[1]))];
-  verifier(modeles.length > 20 && !manque(modeles, n => `modeles/${n}.glb`).length, `Modèles absents : ${manque(modeles, n => `modeles/${n}.glb`)}`);
-  verifier(!manque(matieres.flatMap(n => ['c', 'n', 'r'].map(s => `${n}-${s}`)), n => `photos/${n}.webp`).length, 'Photos absentes.');
-  const inutiles = fs.readdirSync(path.join(dossier, 'modeles')).filter(f => !modeles.includes(f.replace('.glb', '')));
-  verifier(!inutiles.length, `Modèles inutilisés : ${inutiles}`);
-  verifier(!/https?:\/\//.test(code), 'Le campement 3D ne doit rien chercher sur Internet.');
+  const fs = require('fs'), dossier = path.join(__dirname, '..', 'website', 'camp');
+  const code = fs.readFileSync(path.join(dossier, 'camp.js'), 'utf8'), plan = JSON.parse(fs.readFileSync(path.join(dossier, 'images.json'), 'utf8'));
+  const couches = Object.entries(plan.couches), classes = Object.entries(plan.classes);
+  campement.POSTES.forEach(p => {
+    verifier(plan.zones[p.id]?.length === 4, `Campement : pas de gros plan pour ${p.nom}.`);
+    p.niveaux.forEach(({ niveau }) => verifier(plan.couches[`${p.id}${niveau}`], `Campement : ${p.nom}, niveau ${niveau}, n'a pas d'image.`));
+  });
+  campement.CLASSES.forEach(a => verifier(plan.classes[a.id], `Campement : « ${a.nom} » n'a pas d'image.`));
+  [...couches, ...classes].forEach(([nom, c]) => verifier(c.boucles.length + c.effets.length, `Campement : ${nom} ne bouge pas.`));
+  const connus = [...code.matchAll(/^ {4}(\w+)\(f, t\) \{/gm)].map(m => m[1]);
+  const inconnus = [...couches, ...classes].flatMap(([, c]) => c.effets.map(f => f.e)).filter(e => !connus.includes(e));
+  verifier(connus.length > 5 && !inconnus.length, `Effets inconnus : ${inconnus}`);
+  const utiles = new Set(['base', 'flammes', 'fond', ...[...couches, ...classes].flatMap(([nom, c]) => [nom, ...c.boucles.map(b => b.nom)])].map(n => `${n}.webp`));
+  const presents = fs.readdirSync(path.join(dossier, 'images'));
+  verifier([...utiles].every(f => presents.includes(f)), `Images absentes : ${[...utiles].filter(f => !presents.includes(f))}`);
+  verifier(presents.every(f => utiles.has(f)), `Images inutilisées : ${presents.filter(f => !utiles.has(f))}`);
+  verifier(!/https?:\/\//.test(code), 'Le campement ne doit rien chercher sur Internet.');
 }
-console.log('PASS: campement 3D — un décor par amélioration, fichiers présents');
+console.log('PASS: images du campement — une par niveau et par amélioration, toutes animées');
 
 // --- Routes (serveur réel) -----------------------------------------------------------------
 const PORT = 3710 + Math.floor(Math.random() * 50);
@@ -154,6 +156,8 @@ async function appel(methode, route, corps, entetes = {}) {
     verifier(!(await tele()).joueurs.some(j => j.id === premier.id), 'Un absent quitte la télé.');
     await appel('PUT', `/api/presents/${premier.id}`, { present: true }, MJ);
     verifier((await appel('PUT', '/api/tele', { vue: 'cinema' }, MJ)).statut === 400, 'Vue inconnue refusée.');
+    verifier((await appel('PUT', '/api/tele', { zone: 'cave' }, MJ)).statut === 400, 'Zone inconnue refusée.');
+    verifier((await appel('PUT', '/api/tele', { zone: 'forge' }, MJ)).donnees.zone === 'forge' && (await appel('PUT', '/api/tele', { zone: null }, MJ)).donnees.zone === null, 'Le MJ montre une zone du campement, puis tout le campement.');
     await appel('PUT', '/api/tele', { vue: 'rideau', message: 'On mange' }, MJ);
     vue = await tele();
     verifier(vue.vue === 'rideau' && vue.message === 'On mange', 'La vue et le message sont enregistrés.');

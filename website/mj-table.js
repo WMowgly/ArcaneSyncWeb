@@ -59,7 +59,10 @@ ouvrirPage(location.hash.slice(1));
 // ---------------------------------------------------------------------------
 // Télé : vue choisie ici, suivie aussitôt par la télé.
 // ---------------------------------------------------------------------------
-function dessinerTele({ vue, message }) {
+let teleZone = null;                     // zone du campement montrée de près
+function dessinerTele({ vue, message, zone }) {
+  teleZone = vue === 'campement' ? zone : null;
+  document.querySelectorAll('[data-montrer]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.montrer === teleZone)));
   $('tele-vues').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vue === vue)));
   $('tele-message-ligne').hidden = vue !== 'rideau';
   if (document.activeElement !== $('tele-message')) $('tele-message').value = message || '';
@@ -67,7 +70,7 @@ function dessinerTele({ vue, message }) {
 const chargerTele = async () => dessinerTele(await appel('GET', '/api/tele'));
 $('tele-vues').addEventListener('click', event => {
   const { vue } = event.target.dataset;
-  if (vue) essayer(async () => dessinerTele(await appel('PUT', '/api/tele', { vue })));
+  if (vue) essayer(async () => dessinerTele(await appel('PUT', '/api/tele', { vue, zone: null })));
 });
 $('tele-message').addEventListener('change', event => essayer(() => appel('PUT', '/api/tele', { message: event.target.value })));
 
@@ -336,15 +339,17 @@ $('presents-liste').addEventListener('change', event => essayer(async () => {
 let camp = null;
 function dessinerCampement(c) {
   camp = c;
-  const cases = (groupe, liste) => liste.map(a => `<label class="camp-case"><input type="checkbox" data-groupe="${groupe}" value="${a.id}" ${a.enPlace ? 'checked' : ''}>
-    <span><b>${e(a.nom)}</b>${a.classe ? `${e(a.classe)} : ` : ''}${e(a.effet)}</span><span class="camp-prix">${a.prix} PO</span></label>`).join('');
+  const montrer = (id, nom) => `<button type="button" data-montrer="${id}" aria-pressed="${teleZone === id}" aria-label="Montrer sur la télé : ${e(nom)}">Montrer sur la télé</button>`;
+  const cases = (groupe, liste) => liste.map(a => `<div class="camp-achat"><label class="camp-case"><input type="checkbox" data-groupe="${groupe}" value="${a.id}" ${a.enPlace ? 'checked' : ''}>
+    <span><b>${e(a.nom)}</b>${a.classe ? `${e(a.classe)} : ` : ''}${e(a.effet)}</span><span class="camp-prix">${a.prix} PO</span></label>${montrer(a.id, a.nom)}</div>`).join('');
   // Un poste : ses quatre niveaux à toucher, ce qu'il apporte, et la suite.
   const poste = p => {
     const s = p.niveaux[p.suivant];
     return `<div class="camp-poste"><b id="poste-${p.id}">${e(p.nom)}</b>
       <div class="segments" role="group" aria-labelledby="poste-${p.id}">${p.niveaux.map(n => `<button type="button" data-poste="${p.id}" data-rang="${n.niveau}" aria-pressed="${n.niveau === p.niveau}" aria-label="Niveau ${n.niveau}">${n.niveau}</button>`).join('')}</div>
       ${p.texte ? `<p>${e(p.texte)}</p>` : ''}${p.effet ? `<p class="camp-effet">${e(p.effet)}</p>` : ''}
-      ${s ? `<p class="camp-suite"><b>Niveau ${s.niveau}, ${s.achetable ? `${s.prix} PO` : 'non achetable'}</b> ${e([s.texte, s.effet].filter(Boolean).map(x => x.replace(/\.?$/, '.')).join(' '))}</p>` : ''}</div>`;
+      ${s ? `<p class="camp-suite"><b>Niveau ${s.niveau}, ${s.achetable ? `${s.prix} PO` : 'non achetable'}</b> ${e([s.texte, s.effet].filter(Boolean).map(x => x.replace(/\.?$/, '.')).join(' '))}</p>` : ''}
+      <div class="camp-actions">${s ? `<button type="button" class="principal" data-poste="${p.id}" data-rang="${s.niveau}">${s.achetable ? `Améliorer pour ${s.prix} PO` : `Débloquer le niveau ${s.niveau}`}</button>` : ''}${montrer(p.id, p.nom)}</div></div>`;
   };
   const suivant = c.niveaux[c.confiance], precedent = c.niveaux[c.confiance - 2];
   $('camp-contenu').innerHTML = `
@@ -367,7 +372,9 @@ $('camp-contenu').addEventListener('change', event => {
   regler({ [groupe]: event.target.checked ? [...autres, event.target.value] : autres });
 });
 $('camp-contenu').addEventListener('click', event => {
-  const { confiance, choix, niveau, poste, rang } = event.target.dataset;
+  const { confiance, choix, niveau, poste, rang, montrer } = event.target.dataset;
+  // Un second appui rend la vue d'ensemble.
+  if (montrer) essayer(async () => dessinerTele(await appel('PUT', '/api/tele', { vue: 'campement', zone: teleZone === montrer ? null : montrer })));
   if (poste) regler({ postes: { [poste]: Number(rang) } });
   if (confiance) regler({ confiance: Number(confiance) });
   if (choix) regler({ choix: { ...camp.choix, [niveau]: camp.choix[niveau] === choix ? null : choix } });

@@ -43,7 +43,7 @@ app.get('/api/tele', (req, res) => {
 app.put('/api/tele', (req, res) => {
   if (refuserSiPasMj(req, res)) return;
   const partiel = {};
-  ['vue', 'theme', 'message'].forEach(cle => { if (req.body?.[cle] !== undefined) partiel[cle] = req.body[cle]; });
+  ['vue', 'zone', 'theme', 'message'].forEach(cle => { if (req.body?.[cle] !== undefined) partiel[cle] = req.body[cle]; });
   const resultat = session.setTele(partiel);
   if (!resultat.success) return res.status(resultat.invalide ? 400 : 500).json({ message: resultat.message });
   io.emit('teleUpdated', session.getTele());

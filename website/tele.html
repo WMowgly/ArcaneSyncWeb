@@ -21,8 +21,8 @@
       <div class="tele-vues"><span id="vue-joueurs" data-picto="groupe">Joueurs</span><span id="vue-campement" data-picto="camp">Campement</span></div>
       <div class="tele-stress" id="tele-stress"></div>
     </header>
-    <!-- Campement : la scène 3D reste en place, les panneaux passent devant. -->
-    <div class="camp-scene" id="camp-scene" hidden><p class="camp-annonce" id="camp-annonce" hidden></p></div>
+    <!-- Campement : l'image reste en place, les panneaux passent devant. -->
+    <div class="camp-scene" id="camp-scene" hidden><p class="camp-annonce" id="camp-annonce" role="status" hidden></p></div>
     <div id="tele-corps"></div>
   </main>
   <div class="tele-rideau" id="tele-rideau" hidden><b>Pause</b><p id="tele-message"></p></div>
@@ -83,45 +83,45 @@
         + (avecNote ? `<section class="tele-note"><h2>${e(t.note.titre)}</h2>${e(t.note.texte)}</section>` : '');
     }
 
-    // --- Campement : ce qui est acheté apparaît dans la scène 3D (camp3d/scene.js) -------------
-    let scene = null, campVu = null, campDit = null;       // scene : promesse ; campVu : niveaux affichés ; campDit : campement décrit
-    const leger = new URLSearchParams(location.search).has('leger');
+    // --- Campement : ce qui est acheté apparaît dans la scène (camp/camp.js) --------------------
+    // `zoneMj` : zone choisie par le MJ ; `zone` : celle qu'on voit (un clic ici, ou un niveau gagné, la change).
+    let scene = null, campVu = null, campDit = null, zoneMj = null, zone = null;
     function ouvrirScene() {
       const marges = () => {
         const boite = id => document.getElementById(id)?.getBoundingClientRect();
         const s = $('camp-scene').getBoundingClientRect();
         return { droite: s.right - (boite('camp-achats')?.left ?? s.right), bas: s.bottom - (boite('camp-confiance')?.top ?? s.bottom) };
       };
-      let palier = leger ? 3 : 0;
-      try { palier = Math.max(palier, Number(sessionStorage.getItem('arcanesync-camp-palier')) || 0); } catch (_) { /* stockage indisponible */ }
-      // Écran trop lent : la scène devient une image, et le reste (surFixe).
-      const surFixe = () => { try { sessionStorage.setItem('arcanesync-camp-palier', '3'); } catch (_) { /* idem */ } };
-      return import('./camp3d/scene.js').then(m => m.ouvrir($('camp-scene'), { marges, palier, surFixe }))
-        .catch(erreur => { console.warn('Campement sans 3D :', erreur); $('camp-scene').classList.add('sans-3d'); return null; });
+      const fixe = new URLSearchParams(location.search).has('leger') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      return import('./camp/camp.js').then(m => m.ouvrir($('camp-scene'), { marges, fixe }))
+        .catch(erreur => { console.error('Campement sans image :', erreur); return null; });
     }
-    function annoncer(a) {
-      const annonce = $('camp-annonce');
-      annonce.innerHTML = `<span><b>${e(a.nom)}</b>${[a.texte, a.effet].filter(Boolean).map(x => `<span>${e(x)}</span>`).join('')}</span>`;
+    function annoncer(id) {
+      const z = zoneDe(id), annonce = $('camp-annonce');
+      annonce.innerHTML = `<b>${e(z.nom)}</b><span>${z.niveau ? `Niveau ${z.niveau} atteint` : 'Installé au campement'}</span>`;
       annonce.hidden = false;
       clearTimeout(annoncer.fin);
-      annoncer.fin = setTimeout(() => { annonce.hidden = true; }, 9000);
+      annoncer.fin = setTimeout(() => { annonce.hidden = true; }, 7000);
+    }
+    const zoneDe = id => campDit?.postes.find(x => x.id === id) || campDit?.ameliorations.classes.find(a => a.id === id);
+    function voir(id) {
+      clearTimeout(voir.retour);
+      zone = id && zoneDe(id) ? id : null;
+      dessinerPanneaux();
+      scene?.then(s => s?.voir(zone));
     }
 
-    const nommer = id => {
-      const p = campDit.postes.find(x => x.id === id);
-      return p ? { ...p, nom: `${p.nom}, niveau ${p.niveau}` } : campDit.ameliorations.classes.find(a => a.id === id);
-    };
-
-    function dessinerCampement({ campement: c, joueurs }) {
-      const corps = $('tele-corps'), { classes } = c.ameliorations;
+    const pips = n => `<span class="camp-pips" role="img" aria-label="Niveau ${n} sur 3">${[1, 2, 3].map(i => `<i${i <= n ? ' class="plein"' : ''}></i>`).join('')}</span>`;
+    /** Vue d'ensemble : les zones à droite, la confiance en bas. */
+    function panneauxEnsemble(c) {
+      const { classes } = c.ameliorations;
       const poste = p => {
         const s = p.niveaux[p.suivant];
-        return `<button type="button" class="camp-poste${p.niveau ? ' en-place' : ''}" data-voir="${p.id}"><strong>${e(p.nom)}</strong>
-          <span class="camp-pips" role="img" aria-label="Niveau ${p.niveau} sur 3">${[1, 2, 3].map(n => `<i${n <= p.niveau ? ' class="plein"' : ''}></i>`).join('')}</span>
+        return `<button type="button" class="camp-poste${p.niveau ? ' en-place' : ''}" data-voir="${p.id}"><strong>${e(p.nom)}</strong>${pips(p.niveau)}
           ${p.effet ? `<span class="camp-effet">${e(p.effet)}</span>` : ''}
           ${s ? `<span class="camp-suite">Niveau ${s.niveau} : ${s.achetable ? `${s.prix} PO` : 'non achetable'}</span>` : ''}</button>`;
       };
-      const achat = a => `<button type="button" class="camp-amelioration${a.enPlace ? ' en-place' : ''}" data-voir="${a.id}"${a.enPlace ? '' : ' disabled'}><span><strong>${e(a.nom)}</strong>${e(a.effet)}</span>
+      const achat = a => `<button type="button" class="camp-amelioration${a.enPlace ? ' en-place' : ''}" data-voir="${a.id}"><span><strong>${e(a.nom)}</strong>${e(a.effet)}</span>
           <b>${a.enPlace ? '<i aria-label="Acheté">✓</i>' : `${a.prix} PO`}</b></button>`;
       const option = x => `<p><b>${e(x.nom)}</b> ${e(x.effet)}</p>`;
       const suivant = c.niveaux.find(n => !n.atteint);       // ses avantages sont détaillés aussi
@@ -129,28 +129,58 @@
         const pris = n.choix.find(x => x.pris);
         const texte = !n.choix.length ? (n.actuel ? `<p>${e(n.effet)}</p>` : '') : !n.atteint ? (n === suivant ? n.choix.map(option).join('') : `<p>${n.choix.map(x => e(x.nom)).join(' ou ')}</p>`)
           : pris ? option(pris) : `<em>Choix à faire</em>${n.choix.map(option).join('')}`;
-        return `<div class="camp-niveau ${n.atteint ? 'atteint' : 'a-venir'}${n.actuel ? ' actuel' : ''}${n.choix.length && (n === suivant || (n.atteint && !pris)) ? ' detail' : ''}"><h3><b>${n.chiffre}</b> ${e(n.nom)}</h3>${texte}</div>`;
+        return `<div class="camp-niveau ${n.atteint ? 'atteint' : 'a-venir'}${n.actuel ? ' actuel' : ''}${pris && n.atteint ? ' pris' : ''}${n.choix.length && (n === suivant || (n.atteint && !pris)) ? ' detail' : ''}"><h3><b>${n.chiffre}</b> ${e(n.nom)}</h3>${texte}</div>`;
       };
-      corps.className = 'tele-campement';
-      corps.innerHTML = `<section id="camp-confiance"><h2>${picto('confiance')} Confiance du groupe</h2><div class="camp-niveaux">${c.niveaux.map(niveau).join('')}</div></section>
+      return `<section id="camp-confiance"><h2>${picto('confiance')} Confiance du groupe</h2><div class="camp-niveaux">${c.niveaux.map(niveau).join('')}</div></section>
         <section id="camp-achats"${classes.length > 2 ? ' class="serre"' : ''}><h2>Campement</h2>${c.postes.map(poste).join('')}
           ${classes.length ? `<h2>Améliorations de classe</h2>${classes.map(achat).join('')}` : ''}</section>`;
-      // Un niveau gagné ou une amélioration achetée est annoncé une fois.
-      const enPlace = classes.filter(a => a.enPlace).map(a => a.id), avant = campVu;
+    }
+    /** Une zone de près : ce qu'elle apporte, puis le prochain stade et son prix. */
+    function panneauZone(z) {
+      const s = z.niveaux?.[z.suivant], prix = n => `<span class="zone-prix">${n ? `<b>${n}</b> PO` : 'Non achetable'}</span>`;
+      const bonus = x => x ? `<p class="zone-bonus">${e(x)}</p>` : '';
+      const corps = z.niveaux ? `<div class="zone-stade${z.niveau ? ' atteint' : ''}"><h3>Niveau ${z.niveau} ${pips(z.niveau)}</h3>${z.texte ? `<p>${e(z.texte)}</p>` : ''}${bonus(z.effet) || '<p class="doux">Aucun bonus pour le moment.</p>'}</div>
+        ${s ? `<div class="zone-stade"><h3>Prochain stade ${prix(s.prix)}</h3>${s.texte ? `<p>${e(s.texte)}</p>` : ''}${bonus(s.effet)}</div>` : '<div class="zone-stade"><h3>Dernier stade atteint</h3></div>'}`
+        : `<div class="zone-stade${z.enPlace ? ' atteint' : ''}"><h3>${z.enPlace ? 'Installé au campement' : `À installer ${prix(z.prix)}`}</h3><p>Amélioration de classe : ${e(z.classe)}</p>${bonus(z.effet)}</div>`;
+      return `<section id="camp-achats" class="zone"><h2>${e(z.nom)}</h2>${corps}<button type="button" class="zone-retour" data-ensemble>Tout le campement</button></section>`;
+    }
+    function dessinerPanneaux() {
+      const corps = $('tele-corps');
+      corps.className = 'tele-campement';
+      corps.innerHTML = zone ? panneauZone(zoneDe(zone)) : panneauxEnsemble(campDit);
+      // Textes longs : un peu plus petits plutôt que coupés.
+      const fiche = zone && $('camp-achats');
+      for (let t = 2.9; fiche && t > 2.2 && fiche.scrollHeight > fiche.clientHeight; t -= .1) fiche.style.fontSize = `${t}rem`;
+    }
+
+    function dessinerCampement({ campement: c, zone: choisie }) {
+      const classes = c.ameliorations.classes, enPlace = classes.filter(a => a.enPlace).map(a => a.id), avant = campVu;
       campVu = { ...c.niveauxPostes, ...Object.fromEntries(enPlace.map(id => [id, 1])) };
       campDit = c;
-      const nouveau = avant && Object.keys(campVu).filter(id => campVu[id] > (avant[id] || 0)).pop();
-      if (nouveau) annoncer(nommer(nouveau));
+      const change = choisie !== zoneMj;
+      zoneMj = choisie;
       scene ||= ouvrirScene();
-      const mobile = c.niveaux.some(n => n.atteint && n.choix.some(x => x.id === 'base' && x.pris));      // il faut un cheval
-      scene.then(s => s?.mettreAJour({ postes: c.niveauxPostes, enPlace: mobile ? [...enPlace, 'cheval'] : enPlace, classes: classes.map(a => a.id), personnages: joueurs.map(j => j.classe) }));
+      const mobile = c.niveaux.some(n => n.atteint && n.choix.some(x => x.id === 'base' && x.pris));      // la charrette
+      scene.then(s => s?.mettreAJour({ postes: c.niveauxPostes, enPlace: mobile ? [...enPlace, 'cheval'] : enPlace, classes: classes.map(a => a.id) }));
+      // Un niveau gagné ou une amélioration achetée : la vue s'en approche, l'annonce, puis revient.
+      const nouveau = avant && Object.keys(campVu).filter(id => campVu[id] > (avant[id] || 0)).pop();
+      if (nouveau) annoncer(nouveau);
+      if (change) voir(zoneMj);
+      else if (nouveau) { voir(nouveau); voir.retour = setTimeout(() => voir(zoneMj), 16000); }
+      else if (zone && !zoneDe(zone)) voir(null);
+      else dessinerPanneaux();
     }
     $('tele-corps').addEventListener('click', event => {
       const ligne = event.target.closest('[data-voir]');
-      if (!ligne) return;
-      annoncer(nommer(ligne.dataset.voir));
-      scene?.then(s => s?.voir(ligne.dataset.voir));
+      if (ligne) voir(ligne.dataset.voir);
+      else if (event.target.closest('[data-ensemble]')) voir(null);
     });
+    // Toucher l'image : la zone touchée, ou la vue d'ensemble si on est déjà de près.
+    $('camp-scene').addEventListener('click', async event => {
+      const s = await scene;
+      if (s) voir(zone ? null : s.sous(event.clientX, event.clientY));
+    });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && zone) voir(null); });
 
     function dessiner(t) {
       ArcaneOutils.appliquerTheme(t.theme);
