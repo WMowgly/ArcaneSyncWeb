@@ -47,20 +47,29 @@ console.log('PASS: armures — coups comptés jusqu\'au premier dommage, puis st
 
 // --- Campement ------------------------------------------------------------------------
 {
-  const e = campement.normaliser({ confiance: 9, choix: { 2: 'vigilance', 3: 'inconnu' }, communes: ['tentes', 'piscine'], classes: ['recueil'], reposCourts: 7 });
-  verifier(e.confiance === 1 && e.choix[2] === 'vigilance' && !e.choix[3] && e.communes.join() === 'tentes' && e.reposCourts === 0, 'Valeurs inconnues écartées.');
-  verifier(campement.vieBonusAuReveil(e, ['Clerc']) === 10 && campement.vieBonusAuReveil(e, ['Mage']) === 4, 'Améliorations communes et de classe au réveil, pour les classes présentes.');
+  const e = campement.normaliser({ confiance: 9, choix: { 2: 'vigilance', 3: 'inconnu' }, postes: { repos: 2, feu: 9, piscine: 1 }, classes: ['recueil'], reposCourts: 7 });
+  verifier(e.confiance === 1 && e.choix[2] === 'vigilance' && !e.choix[3] && JSON.stringify(e.postes) === '{"atelier":0,"repos":2,"feu":0,"securite":0,"detente":0}' && e.reposCourts === 0, 'Valeurs inconnues écartées.');
+  verifier(campement.vieBonusAuReveil(e, ['Clerc']) === 10 && campement.vieBonusAuReveil(e, ['Mage']) === 4, 'Zone de repos et améliorations de classe au réveil, pour les classes présentes.');
   verifier(campement.decrire(e, ['Druide']).ameliorations.classes.map(a => a.classe).join() === 'Druide', 'Seules les classes du groupe sont proposées.');
+  const vie = [0, 1, 2, 3].map(repos => campement.vieBonusAuReveil({ postes: { repos } })).join();
+  const prix = campement.POSTES.map(p => p.niveaux.slice(1).map(n => n.prix).join('/')).join(' ');
+  verifier(vie === '0,2,4,7' && prix === '10/20/ 10/15/ 10/15/ 5/10/ 10/20/', `Réveil et prix des postes (${vie} ; ${prix}).`);
+  const ancien = campement.normaliser({ communes: ['tentes', 'piege', 'cantine', 'atelier'] }).postes;
+  verifier(Object.values(ancien).join() === '2,2,2,1,0' && campement.normaliser({ postes: { repos: 0 }, communes: ['tentes'] }).postes.repos === 0, 'Les achats d\'avant les postes sont repris, une seule fois.');
+  const atelier = campement.decrire({ postes: { atelier: 3 } }).postes[0];
+  verifier(/réparer de 2 .*, de préparer des potions basiques et de réparer ou préparer/.test(atelier.effet) && !atelier.niveaux[3].achetable && atelier.suivant === null, 'L\'atelier garde les effets de ses niveaux ; le dernier ne s\'achète pas.');
 }
-console.log('PASS: campement — confiance, améliorations, réveil');
+console.log('PASS: campement — confiance, cinq postes, améliorations, réveil');
 
 // --- Campement en 3D : tout achat a son décor, et rien ne vient d'Internet ------------
 {
   const fs = require('fs'), dossier = path.join(__dirname, '..', 'website', 'camp3d');
   const lire = nom => fs.readFileSync(path.join(dossier, nom), 'utf8');
-  const code = ['scene.js', 'ameliorations.js', 'vie.js', 'outils.js'].map(lire).join('\n');
+  const code = ['scene.js', 'ameliorations.js', 'postes.js', 'vie.js', 'outils.js'].map(lire).join('\n');
   const bati = lire('ameliorations.js').match(/export const BATIR = \{([^}]*)\}/)[1].split(',').map(x => x.trim());
-  [...campement.COMMUNES, ...campement.CLASSES].forEach(a => verifier(bati.includes(a.id), `Campement 3D : « ${a.nom} » n'a pas de décor.`));
+  const couches = [...lire('postes.js').matchAll(/\w+: \['(\w+)', (\d), (\d), \w+/g)].map(([, poste, min, max]) => [poste, +min, +max]);
+  campement.POSTES.forEach(p => p.niveaux.forEach(({ niveau }) => verifier((p.id === 'securite' && !niveau) || couches.some(([poste, min]) => poste === p.id && min === niveau), `Campement 3D : ${p.nom}, niveau ${niveau}, n'a rien de nouveau à montrer.`)));
+  campement.CLASSES.forEach(a => verifier(bati.includes(a.id), `Campement 3D : « ${a.nom} » n'a pas de décor.`));
   const manque = (noms, chemin) => noms.filter(nom => !fs.existsSync(path.join(dossier, chemin(nom))));
   const modeles = [...new Set([...code.matchAll(/(?:modele|maillesDe)\('([\w]+)'/g), ...code.matchAll(/\? '([a-z]+_\d+)' : '/g), ...code.matchAll(/' : '([a-z]+_[a-z]+)', \{ piece/g), ...code.matchAll(/\['([a-z_0-9]+)', \{ x/g)].map(m => m[1]))];
   const matieres = [...new Set([...code.matchAll(/matiere\('(\w+)'/g)].map(m => m[1]))];
@@ -157,14 +166,14 @@ async function appel(methode, route, corps, entetes = {}) {
     verifier((await appel('POST', `/api/session/player/${second.id}/armure`, { action: 'coup' }, MJ)).statut === 409, 'Cinquième coup : sans effet.');
 
     // Campement et repos
-    await appel('PUT', '/api/campement', { confiance: 3, communes: ['tentes'], choix: { 2: 'vigilance' } }, MJ);
+    await appel('PUT', '/api/campement', { confiance: 3, postes: { repos: 2 }, choix: { 2: 'vigilance' } }, MJ);
     await appel('POST', '/api/session/player', { id: second.id, nouvellesDonnees: { intox: 5, hp: { current: 3 }, bonus_vie: 0 } }, MJ);
     await appel('POST', '/api/session/repos/court', {}, MJ);
     verifier((await tele()).campement.reposCourts === 1, 'Repos court compté.');
     await appel('POST', '/api/session/repos/long', {}, MJ);
     etat = (await appel('GET', `/api/session/player/${second.id}`)).donnees;
     verifier(etat.intox === 0 && etat.bonus_vie === 4 && etat.hp.current === etat.hp.max && (await tele()).campement.reposCourts === 0,
-      `Repos long : intoxication à 0, +4 PV bonus des tentes (${etat.intox}, ${etat.bonus_vie}).`);
+      `Repos long : intoxication à 0, +4 PV bonus de la zone de repos (${etat.intox}, ${etat.bonus_vie}).`);
 
     // Sort lancé avec de vrais dés
     await appel('POST', '/api/session/player', { id: second.id, nouvellesDonnees: { mana: { max: 50, current: 50 }, spells: [{ nom: 'Essai', niveau: '2' }] } }, MJ);

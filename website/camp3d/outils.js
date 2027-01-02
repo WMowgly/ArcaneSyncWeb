@@ -7,6 +7,7 @@
 // ---------------------------------------------------------------------------
 import * as T from './three/three.module.min.js';
 import { GLTFLoader } from './three/GLTFLoader.js';
+import { mergeGeometries } from './three/BufferGeometryUtils.js';
 
 const ICI = new URL('.', import.meta.url).href;
 const images = new T.TextureLoader().setPath(`${ICI}photos/`);
@@ -49,8 +50,8 @@ export const unie = (couleur, options = {}) => une(`unie ${couleur} ${JSON.strin
   () => new T.MeshStandardMaterial({ color: couleur, roughness: .7, ...options }));
 export const METAL = {
   fer: () => unie('#3a3a3d', { metalness: .9, roughness: .45 }),
-  laiton: () => unie('#b98a3c', { metalness: 1, roughness: .32 }),
-  cuivre: () => unie('#a8562f', { metalness: 1, roughness: .34 }),
+  laiton: () => unie('#d6ab58', { metalness: .85, roughness: .36 }),
+  cuivre: () => unie('#c07a4c', { metalness: .85, roughness: .36 }),
   acier: () => unie('#9a9da3', { metalness: 1, roughness: .3 })
 };
 
@@ -106,6 +107,36 @@ export function toile(point, mat, motif = [3, 3], n = 18) {
 /** Forme tournée : profil [[rayon, hauteur], …]. */
 export const tourne = (profil, mat, place, cotes = 28) => maille(new T.LatheGeometry(profil.map(([x, y]) => new T.Vector2(x, y)), cotes), mat, place);
 export const groupe = (...enfants) => { const g = new T.Group(); g.add(...enfants.flat().filter(Boolean)); return g; };
+
+/** Réunit les formes immobiles de même matière : beaucoup moins d'appels à la carte graphique. */
+export function regrouper(objet) {
+  const lots = new Map();
+  objet.updateMatrixWorld(true);
+  const voir = o => {
+    const u = o.userData;
+    if (u.vie || u.tourne || u.flotte || u.vivant || o.name) return;
+    if (o.isMesh && !o.isInstancedMesh && !o.children.length && o.material.isMeshStandardMaterial && !o.material.transparent && o.frustumCulled && o.geometry.attributes.position.array instanceof Float32Array) {
+      const cle = o.material.uuid;
+      if (!lots.has(cle)) lots.set(cle, []);
+      lots.get(cle).push(o);
+    } else o.children.forEach(voir);
+  };
+  objet.children.forEach(voir);
+  const inverse = objet.matrixWorld.clone().invert();
+  lots.forEach(l => {
+    if (l.length < 2) return;
+    const formes = l.map(o => {
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      Object.keys(g.attributes).forEach(a => { if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a); });
+      return g.applyMatrix4(inverse.clone().multiply(o.matrixWorld));
+    });
+    const une = mergeGeometries(formes);
+    if (!une) return;
+    l.forEach(o => o.removeFromParent());
+    objet.add(maille(une, l[0].material));
+  });
+  return objet;
+}
 
 // --- Modèles ------------------------------------------------------------------------
 const charger = nom => une(`modele ${nom}`, () => gltf.loadAsync(`${nom}.glb`).then(({ scene }) => {
@@ -224,5 +255,54 @@ export function etincelles(nombre, { couleur = '#ffb057', taille = .05, rayon = 
   m.frustumCulled = false;
   m.userData.vivant = true;
   return m;
+}
+/** Tache au sol (cendre, flaque, trou) : un contour irrégulier, au bord fondu ou net. */
+export function tache(x, z, r, couleur, { y = .015, opacite = .8, net = false, graine = 1, ...options } = {}) {
+  const dessin = peinte(`tache ${net} ${graine % 4}`, 128, 128, (c, l) => {
+    const a = hasard(graine % 4 * 13 + 3), pts = [...Array(11)].map((_, i) => { const t = i / 11 * Math.PI * 2, d = l * a(.27, .4); return [l / 2 + Math.cos(t) * d, l / 2 + Math.sin(t) * d]; });
+    c.filter = `blur(${net ? 1.5 : 9}px)`; c.fillStyle = '#fff'; c.beginPath();
+    pts.forEach((p, i) => { const q = pts[(i + 1) % 11], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (i) c.quadraticCurveTo(...p, ...m); else c.moveTo(...m); });
+    c.quadraticCurveTo(...pts[0], (pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2); c.fill();
+  });
+  const m = new T.Mesh(new T.PlaneGeometry(r * 2.6, r * 2.6), unie(couleur, { map: dessin, transparent: true, opacity: opacite, depthWrite: false, roughness: 1, ...options }));
+  m.receiveShadow = true;
+  return pose(m, { x, y, z, rx: -Math.PI / 2, rz: graine });
+}
+/** Vapeur ou fumée : `n` bouffées qui montent et s'étalent. */
+export function vapeur(n, { taille = .6, haut = 1.5, force = .3, couleur = '#8d8984' } = {}) {
+  const g = new T.Group();
+  for (let i = 0; i < n; i++) { const s = lueur(couleur, .1, 0); s.material.blending = T.NormalBlending; g.add(s); }
+  g.userData.vie = t => g.children.forEach((s, i) => {
+    const p = (t * .32 / Math.sqrt(haut) + i / n) % 1, a = i * 9 + t * .7;
+    s.position.set(Math.sin(a) * .09 * (1 + p * haut) + p * p * haut * .22, p * haut, Math.cos(a * .8) * .06 * (1 + p));
+    s.scale.setScalar(taille * (.35 + p * .9));
+    s.material.opacity = force * Math.sin(p * Math.PI) * (1 - p * .45);
+  });
+  return g;
+}
+/** La même matière, qui ondule au vent (calculé par la carte graphique). */
+export function auVent(mat, force = .04) {
+  return une(`vent ${mat.uuid} ${force}`, () => {
+    const m = mat.clone();
+    m.onBeforeCompile = s => {
+      s.uniforms.t = temps; s.uniforms.vent = { value: force };
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+        uniform float t, vent; float souffle(vec3 p){ return sin(p.x * 2.1 + t * 1.9 + p.z) * .6 + sin(p.x * 4.7 - p.z * 3.1 + t * 2.9) * .3 + sin(p.y * 5. + t * 2.3) * .2; }`)
+        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+        float s0 = souffle(position); vec3 pente = vec3(souffle(position + vec3(.05, 0, 0)), souffle(position + vec3(0, .05, 0)), souffle(position + vec3(0, 0, .05))) - s0;
+        objectNormal = normalize(objectNormal - pente * vent * 20.);`)
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normal * s0 * vent;');
+    };
+    m.customProgramCacheKey = () => 'vent';
+    return m;
+  });
+}
+/** Ciel et sous-bois photographiés (128 × 64, demi-flottants) : lumière et reflets. */
+export async function ciel(rendu) {
+  const t = new T.DataTexture(new Uint16Array(await (await fetch(`${ICI}ciel.bin`)).arrayBuffer()), 128, 64, T.RGBAFormat, T.HalfFloatType);
+  Object.assign(t, { mapping: T.EquirectangularReflectionMapping, magFilter: T.LinearFilter, minFilter: T.LinearFilter, needsUpdate: true });
+  const pm = new T.PMREMGenerator(rendu), image = pm.fromEquirectangular(t).texture;
+  pm.dispose(); t.dispose();
+  return image;
 }
 export { T };

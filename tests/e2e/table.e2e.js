@@ -85,17 +85,17 @@ module.exports = {
     await page.ouvrir('tele.html');
     verifier(await page.attendre("document.getElementById('tele-corps').classList.contains('tele-campement')", 20), 'télé : vue Campement');
     const camp = await page.evaluer("document.getElementById('tele-corps').textContent");
-    verifier(/relancer le jet de perception/.test(camp) && /Petit atelier alchimique/.test(camp) && !/prochain réveil/i.test(camp),
-      'télé : avantages de la confiance, améliorations du campement, plus de « prochain réveil »');
+    verifier(/relancer le jet de perception/.test(camp) && /Coin détente et lecture/.test(camp) && !/prochain réveil/i.test(camp),
+      'télé : avantages de la confiance, postes du campement, plus de « prochain réveil »');
     await page.capture('table-campement.png');
     // La scène 3D suit les achats en direct ; sans 3D, une image la remplace.
     const enPlace = async () => page.evaluer("scene.then(s => s ? s.etat().enPlace.join() : 'sans-3d')");
     const attendu = async liste => { for (let i = 0; i < 40; i++) { const vu = await enPlace(); if (vu === liste || vu === 'sans-3d') return true; await page.attendre('false', 3); } return false; };
-    await api('PUT', '/api/campement', { confiance: 2, communes: [], classes: [] }, mj);
-    verifier(await attendu(''), 'télé : au départ, seulement le feu de camp');
-    await api('PUT', '/api/campement', { confiance: 2, communes: ['tentes'], classes: [] }, mj);
-    verifier(await page.attendre("!document.getElementById('camp-annonce').hidden && document.getElementById('camp-annonce').textContent.includes('Tentes')", 20)
-      && await attendu('tentes') && await page.evaluer("document.querySelectorAll('.camp-amelioration.en-place').length") === 1, 'télé : un achat est annoncé et apparaît dans la scène');
+    await api('PUT', '/api/campement', { confiance: 2, postes: { atelier: 0, repos: 0, feu: 0, securite: 0, detente: 0 }, classes: [] }, mj);
+    verifier(await attendu('atelier0,repos0,feu0,detente0'), 'télé : au départ, chaque poste montre son niveau 0');
+    await api('PUT', '/api/campement', { postes: { repos: 2 } }, mj);
+    verifier(await page.attendre("!document.getElementById('camp-annonce').hidden && document.getElementById('camp-annonce').textContent.includes('Chacun a une tente')", 20)
+      && await attendu('atelier0,repos2,feu0,detente0') && await page.evaluer("document.querySelectorAll('.camp-poste.en-place').length") === 1, 'télé : un niveau gagné est annoncé et apparaît dans la scène');
     verifier(await page.evaluer("scene.then(s => !s || (s.etat().personnages.length > 0 && s.etat().personnages.length <= 4 && s.etat().vivants > 20))"), 'télé : les personnages présents sont autour du feu, la scène bouge');
     await api('PUT', '/api/tele', { vue: 'rideau', message: 'On reprend dans dix minutes' }, mj);
     verifier(await page.attendre("!document.getElementById('tele-rideau').hidden && document.getElementById('tele-message').textContent.includes('dix minutes')", 20), 'télé : rideau et message');

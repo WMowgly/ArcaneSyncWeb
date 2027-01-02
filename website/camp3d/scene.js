@@ -1,23 +1,25 @@
 // camp3d/scene.js
 // ---------------------------------------------------------------------------
 // V2.8 — La télé en 3D isométrique : le campement du groupe, sa clairière au
-// soleil couchant, le feu, les personnages présents (vie.js) et ce que le
-// groupe a acheté (ameliorations.js). Chaque achat arrive sous les yeux des
+// soleil couchant, les personnages présents (vie.js), les cinq postes selon
+// leur niveau (postes.js) et les améliorations de classe (ameliorations.js). Chaque achat arrive sous les yeux des
 // joueurs ; la caméra va le voir, puis revient. Son angle ne change jamais.
 //
 //   const camp = await ouvrir(conteneur, { marges, surFixe });
-//   camp.mettreAJour({ enPlace: ['tentes', 'forge'], classes: ['gemme', 'forge'], personnages: ['Mage', 'Guerrier'] });
+//   camp.mettreAJour({ postes: { atelier: 1, repos: 2, feu: 0, securite: 0, detente: 0 }, enPlace: ['forge'], classes: ['gemme', 'forge'], personnages: ['Mage', 'Guerrier'] });
+//       `postes` : niveau de chacun (postes.js) ; `enPlace` : améliorations achetées.
 //       `classes` : améliorations de classe possibles, dans un ordre stable :
 //       chacune garde sa place. `personnages` : classes des présents.
-//   camp.voir('forge')     la caméra s'en approche quelques secondes
+//   camp.voir('forge')     (ou un poste : 'repos') la caméra s'en approche quelques secondes
 //   camp.animer(oui)       arrêt quand la vue n'est pas affichée
 //
 // Écran trop lent : la qualité baisse par paliers, et au dernier la scène
 // devient une image, refaite seulement quand le camp change.
 // ---------------------------------------------------------------------------
-import { T, temps, hasard, photo, matiere, pose, maille, poteau, groupe, modele, maillesDe, lueur, flamme, etincelles } from './outils.js';
+import { T, temps, hasard, photo, pose, groupe, modele, maillesDe, lueur, ciel, regrouper } from './outils.js';
 import { BATIR } from './ameliorations.js';
-import { personnage, ruisseau, lit, fleurs, papillons, oiseaux } from './vie.js';
+import { COUCHES, couchesDe } from './postes.js';
+import { personnage, ruisseau, lit, papillons, oiseaux } from './vie.js';
 
 const PI = Math.PI;
 // Les axes du lieu, a et b, descendent à droite et à gauche de l'écran (vue
@@ -25,12 +27,13 @@ const PI = Math.PI;
 const auSol = (a, b) => [(a - b) * Math.SQRT1_2, (a + b) * Math.SQRT1_2];
 const versSol = (x, z) => [(z + x) * Math.SQRT1_2, (z - x) * Math.SQRT1_2];
 const TOURNE = { a: PI / 4, b: -PI / 4 };
-const LIEUX = { tentes: [-4.2, .5, 'a'], atelier: [.5, -4.2, 'b'], cantine: [3.7, -.3, 'b'], cheval: [2, 5, 'b'] };
+const LIEUX = { feu: [0, 0], repos: [-4.2, .5, 'a'], atelier: [.1, -4.3, 'b'], detente: [4.4, -.4, 'b'], feu3: [.9, 3.7, 'b'], securite: [0, 0], cheval: [2.6, 5.2, 'b'] };
 const PLACES = [[-4.9, -4.9, 'b'], [5, -4.4, 'b'], [-4, 5.3, 'a'], [5, 3.1, 'b']];      // améliorations de classe
 const CORDE = [[6.3, 4.4], [6.3, -6.3], [-6.3, -6.3], [-6.3, 6.3], [4.4, 6.3]];
 const SIEGES = [[-.62, -2.02], [2.02, -.72], [-1.95, 1.3], [.5, -2.08]];               // x, z, sur les troncs
+const GARDE = [[-.6, 5.2], [5.9, .2]];                                                  // qui monte la garde, et ce qu'il surveille
 const VUE = { demi: 7.9, large: 10 }, BORD = 7;                                     // `large` : avec des améliorations de classe
-const GROS_PLAN = { effigie: 3.6, nature: 3.6, piege: 1.6 };      // 2 sinon
+const GROS_PLAN = { effigie: 3.6, nature: 3.6, securite: 1.35, feu: 2.5, detente: 2.3, atelier: 2.1 };      // 2 sinon
 const PALIERS = [{ finesse: 1, ombres: 2048 }, { finesse: .75, ombres: 1024 }, { finesse: .5, ombres: 1024 }, { finesse: 1, ombres: 2048, fixe: true }];
 const LENT = 1 / 22;             // au-delà, on baisse d'un palier
 
@@ -50,8 +53,8 @@ function sol() {
       .replace('#include <map_fragment>', `vec3 terre = texture2D(map, vSol.xz * .22).rgb, loin = texture2D(map, vSol.zx * .083 + .37).rgb;
         vec3 vert = texture2D(herbe, vSol.xz * .24).rgb * vec3(.72, .8, .6), tache = texture2D(herbe, vSol.zx * .05).rgb;
         float d = length(vSol.xz), k = smoothstep(2.4, 5.6, d + (tache.g - .45) * 6. + (loin.r - .3) * 3.);
-        terre = mix(terre, vec3(dot(terre, vec3(.3, .55, .15))), .7) * (.8 + loin.r * 1.2) * vec3(1.5, 1.08, .66);
-        diffuseColor.rgb *= mix(terre, mix(vert, vec3(dot(vert, vec3(.33))) * vec3(1.15, 1.9, .42), .72) * (.55 + tache.g * 1.1), k) * mix(.34, 1., smoothstep(.55, 1.5, d));`)
+        terre = mix(terre, vec3(dot(terre, vec3(.3, .55, .15))), .7) * (.8 + loin.r * 1.2) * vec3(1.32, 1.08, .78);
+        diffuseColor.rgb *= mix(terre, mix(vert, vec3(dot(vert, vec3(.33))) * vec3(1.2, 1.5, .5), .6) * (.27 + tache.g * 1.05), k) * mix(.34, 1., smoothstep(.55, 1.5, d));`)
       .replaceAll('vNormalMapUv', '(vSol.xz * .22)').replaceAll('vRoughnessMapUv', '(vSol.xz * .22)');
   };
   const sol = new T.Mesh(g, m);
@@ -62,7 +65,7 @@ function sol() {
 const mouille = (x, z) => { const [a, b] = versSol(x, z); return Math.abs(b - lit(a)) < 1.35; };
 
 /** Herbe, fougères, pierres : répétées par la carte graphique, hors des allées. */
-async function vegetation() {
+async function vegetation(libre) {
   const r = hasard(4), g = new T.Group();
   const semer = (mailles, nombre, place, eclat = 1, teintes = null) => mailles.forEach((m, k) => {
     const n = Math.ceil(nombre / mailles.length), i = new T.InstancedMesh(m.geometry, Object.assign(m.material.clone(), { color: new T.Color(eclat, eclat * 1.04, eclat * .85) }), n), o = new T.Object3D();
@@ -84,6 +87,12 @@ async function vegetation() {
   semer(await maillesDe('grass_medium_01'), 1100, o => (r() < .6 ? loin(o, 1.5, 3) : pres(o, .8, 1.5)), 2.4, [[1, 1.5, .5], [1.3, 1.6, .5], [.8, 1.5, .6], [1.6, 1.4, .5]]);
   semer(await maillesDe('fern_02'), 70, o => loin(o, .8, 1.6), 1.5);
   semer(await maillesDe('shrub_02'), 44, o => loin(o, .7, 1.3), 1.6, [[1.1, 1.5, .6], [2.2, 1, .4], [2.4, 1.5, .4], [1.9, .8, 1.1]]);
+  // Des fleurs des bois, par taches, là où rien ne se construit.
+  const taches = [...Array(34)].map(() => { let x, z; do { const a = r(0, 6.283), d = r(4.4, 15); x = Math.cos(a) * d; z = Math.sin(a) * d; } while (!libre(x, z)); return [x, z]; });
+  const fleur = (debut, e1, e2) => o => { const [x, z] = taches[debut + Math.floor(r(0, 11))], u = x + r(-.9, .9) * r(), w = z + r(-.9, .9) * r(), ici = libre(u, w); o.position.set(u, ici ? relief(u, w) - .01 : -9, w); o.rotation.set(0, r(0, 6.283), 0); o.scale.setScalar(r(e1, e2)); };
+  semer(await maillesDe('celandine_01'), 70, fleur(0, 1.6, 2.5), 1.5);
+  semer(await maillesDe('dandelion_01'), 50, fleur(11, 1.3, 1.9), 1.5);
+  semer(await maillesDe('periwinkle_plant'), 60, fleur(22, 1.6, 2.4), 1.6);
   semer((await maillesDe('rock_moss_set_01')).slice(0, 4), 16, o => { loin(o, .4, .85); o.position.y -= .3; }, 1.4);
   return g;
 }
@@ -108,16 +117,8 @@ function foret() {
   return g;
 }
 
-async function foyer() {
-  const ecorce = matiere('ecorce', { teinte: '#6a5444' }), braise = new T.MeshStandardMaterial({ color: '#120907', emissive: '#ff4a10', emissiveIntensity: 1.7, emissiveMap: photo('ecorce-c', true), map: photo('ecorce-c', true), roughness: 1 });
-  const buches = [0, 1, 2, 3, 4, 5].map(i => { const a = i * PI / 3 + .25; return poteau([Math.cos(a) * .47, .1, Math.sin(a) * .47], [Math.cos(a) * -.05, .56, Math.sin(a) * -.05], .062, i % 2 ? ecorce : braise, .8); });
-  const lit = maille(new T.SphereGeometry(.45, 20, 8, 0, PI * 2, 0, PI / 2), braise, { y: .06, e: [1, .26, 1] });
-  const assises = await Promise.all([['dead_tree_trunk', { x: -1.95, z: 1.35, ry: .95, e: [.62, 1.15, 1.15] }], ['dead_tree_trunk', { x: -.15, z: -2.05, ry: .08, e: [.6, 1.2, 1.2] }], ['dead_tree_trunk', { x: 2.05, z: -.75, ry: -1.25, e: [.5, 1.1, 1.1] }]].map(([n, p]) => modele(n, p)));
-  // La caméra passe d'un côté à l'autre : plusieurs flammes donnent du volume.
-  return groupe(await modele('stone_fire_pit'), buches, lit, assises,
-    flamme(1.05, 1.5, { y: .12 }, { graine: 1, langues: 1.2 }), flamme(.72, 1.05, { x: .14, y: .1, z: .16 }, { graine: 5, langues: 1.5, force: .8 }), flamme(.7, .95, { x: -.17, y: .1, z: .12 }, { graine: 9, langues: 1.5, force: .8 }),
-    lueur('#ff7a2a', 5.4, .42, { y: .75 }), pose(etincelles(70, { couleur: '#ff9a3c', taille: .05, rayon: .4, haut: 4.6, vitesse: .95, errance: .42 }), { y: .35 }));
-}
+/** Les troncs autour du feu. */
+const assises = () => Promise.all([{ x: -1.95, z: 1.35, ry: .95, e: [.62, 1.15, 1.15] }, { x: -.15, z: -2.05, ry: .08, e: [.6, 1.2, 1.2] }, { x: 2.05, z: -.75, ry: -1.25, e: [.5, 1.1, 1.1] }].map(p => modele('dead_tree_trunk', p)));
 
 /** Fumée : quelques bouffées étirées, éclairées par le bas. */
 function fumee() {
@@ -127,33 +128,22 @@ function fumee() {
   return g;
 }
 
-/** Reflets des métaux et du verre : ciel du soir, feu orange (aucune image). */
-function reflets(rendu) {
-  const s = new T.Scene(), pm = new T.PMREMGenerator(rendu);
-  s.background = new T.Color('#5d83b5');
-  const boule = (c, f, r, x, y, z) => { const m = new T.Mesh(new T.SphereGeometry(r, 12, 8), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(f) })); m.position.set(x, y, z); s.add(m); };
-  boule('#ff8a3a', 9, 1.1, 0, -.6, 4); boule('#ff8a3a', 5, .9, 3, -.4, 2.5); boule('#9db8e8', 2.5, 1.5, -3, 5, -2); boule('#1a1410', 1, 6, 0, -8.5, 0);
-  const t = pm.fromScene(s, .05).texture;
-  pm.dispose();
-  return t;
-}
-
 const doux = k => k * k * (3 - 2 * k);
 const rebond = k => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
 
 export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 }), surFixe = () => {}, palier = 0 } = {}) {
   const rendu = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  rendu.toneMapping = T.NeutralToneMapping;      // garde les couleurs vives
-  rendu.toneMappingExposure = 1;
+  rendu.toneMapping = T.ACESFilmicToneMapping;
+  rendu.toneMappingExposure = 1.22;
   rendu.shadowMap.enabled = true;
   rendu.shadowMap.type = T.PCFSoftShadowMap;
   rendu.shadowMap.autoUpdate = false;
   conteneur.append(rendu.domElement);
 
   const scene = new T.Scene(), camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 110);
-  scene.environment = reflets(rendu);
-  scene.environmentIntensity = .5;
-  scene.add(new T.HemisphereLight('#a8c8ff', '#9a8258', 2.3));
+  scene.environment = await ciel(rendu);
+  scene.environmentIntensity = .9;
+  scene.add(new T.HemisphereLight('#a8c0e8', '#6f5f42', .9));
   const lune = new T.DirectionalLight('#ffd9a0', 5);
   lune.position.set(-12, 13, 7);
   lune.castShadow = true;
@@ -169,44 +159,49 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
 
   const souffle = fumee();
   // Les fleurs laissent leur place aux achats.
-  const occupe = [...Object.values(LIEUX), ...PLACES].map(([a, b]) => auSol(a, b));
+  const occupe = [...Object.values(LIEUX), [-4.2, 2.6], [-4.2, -1.6], [-2.4, -4.3], [2.6, -4.3], ...PLACES].map(([a, b]) => auSol(a, b));
   const libre = (x, z) => Math.hypot(x, z) > 4 && !mouille(x, z) && occupe.every(([u, w]) => Math.hypot(x - u, z - w) > 2.5);
   const nature = foret();
-  scene.add(sol(), souffle, nature, papillons(), oiseaux(), fleurs(libre, relief), ...await Promise.all([foyer(), vegetation(), ruisseau(auSol)]));
+  scene.add(sol(), souffle, nature, papillons(), oiseaux(), ...(await Promise.all([assises(), vegetation(libre), ruisseau(auSol)])).flat());
 
   // --- Ce qui est en place --------------------------------------------------------
   const places = new Map();          // id -> { objet, ancre, lumiere, depuis }
   const batis = new Map();           // déjà construits, gardés pour un nouvel achat
   const assis = new Map();           // siège -> { classe, objet }
-  let premier = true, vivants = [], voulu = { enPlace: [], classes: [] }, file = Promise.resolve(), vise = null, ombres = true, enChantier = false;
+  let flamme = 1;                    // un feu improvisé éclaire moins
+  let premier = true, vivants = [], voulu = { couches: [], enPlace: [], classes: [] }, file = Promise.resolve(), vise = null, ombres = true, enChantier = false;
 
-  const placeDe = id => LIEUX[id] || PLACES[Math.max(0, voulu.classes.indexOf(id)) % PLACES.length];
+  const placeDe = id => LIEUX[id] || LIEUX[COUCHES[id]?.[0]] || PLACES[Math.max(0, voulu.classes.indexOf(id)) % PLACES.length];
   async function batir(id) {
     if (!batis.has(id)) {
-      const objet = id === 'piege' ? BATIR.piege(CORDE.map(([a, b]) => auSol(a, b))) : await BATIR[id]();
+      const objet = await (COUCHES[id] ? COUCHES[id][3] : BATIR[id])(CORDE.map(([a, b]) => auSol(a, b)));
+      regrouper(objet);
       objet.userData.parties = objet.children.map(o => [o, o.position.y, o.scale.clone()]);
       batis.set(id, objet);
     }
     return batis.get(id);
   }
-  async function asseoir(classes) {
+  /** Chacun à sa place ; sans rien pour garder le camp, le dernier monte la garde. */
+  async function asseoir(classes, garde) {
     for (let i = 0; i < SIEGES.length; i++) {
-      const classe = classes[i], [x, z] = SIEGES[i], la = assis.get(i);
-      if (la?.classe === classe) continue;
+      const classe = classes[i], debout = garde && i === classes.length - 1, la = assis.get(i);
+      if (la && la.classe === classe && la.debout === debout) continue;
       if (la) scene.remove(la.objet);
       assis.delete(i);
       if (classe === undefined) continue;
-      const objet = pose(await personnage(classe, i), { x, y: .05, z, ry: Math.atan2(-x, -z), e: .88 });
-      assis.set(i, { classe, objet });
+      const [x, z] = debout ? auSol(...GARDE[0]) : SIEGES[i], [u, w] = debout ? auSol(-2, 12) : [0, 0];
+      const objet = pose(await personnage(classe, i, debout), { x, y: .05, z, ry: Math.atan2(u - x, w - z), e: .95 });
+      assis.set(i, { classe, debout, objet });
       scene.add(objet);
     }
   }
   function installer(id, objet, anime) {
-    const [a, b, axe] = placeDe(id), [x, z] = auSol(a, b), ry = TOURNE[axe];
+    const [a, b, axe] = placeDe(id), [x, z] = auSol(a, b), ry = TOURNE[axe] || 0, ecart = COUCHES[id]?.[4] || {};
     const ancre = new T.Vector3(x, .9, z), cle = `${a} ${b}`;
-    if (id === 'cantine') pose(objet.getObjectByName('table'), { x, z, ry });      // la marmite sur le feu, la table à côté
-    else if (id === 'piege') ancre.set(auSol(...CORDE[1])[0] * .6, .5, 4.5);
-    else pose(objet, { x, z, ry });
+    // Une couche décalée dans son poste : l'écart suit l'orientation du lieu.
+    const dx = ecart.x || 0, dz = ecart.z || 0;
+    pose(objet, { x: x + dx * Math.cos(ry) + dz * Math.sin(ry), z: z - dx * Math.sin(ry) + dz * Math.cos(ry), ry: ry + (ecart.ry || 0) });
+    if (COUCHES[id]?.[0] === 'securite') ancre.set(0, .5, 0); else ancre.set(objet.position.x, .9, objet.position.z);
     const ligne = { objet, ancre, cle, depuis: anime ? temps.value : -99, parties: objet.userData.parties };
     const info = objet.userData.lumiere;
     if (info) {
@@ -250,13 +245,15 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
   function mettreAJour(etat) {
     file = file.then(async () => {
       const anime = !premier && !fixe();
-      voulu = { enPlace: etat.enPlace.filter(id => BATIR[id]), classes: etat.classes };
-      places.forEach((ligne, id) => { if (!voulu.enPlace.includes(id) || ligne.cle !== placeDe(id).slice(0, 2).join(' ')) retirer(id); });
-      const nouveaux = voulu.enPlace.filter(id => !places.has(id));
+      voulu = { couches: couchesDe(etat.postes), enPlace: etat.enPlace.filter(id => BATIR[id]), classes: etat.classes };
+      const tout = [...voulu.couches, ...voulu.enPlace], garde = !(etat.postes?.securite > 0);
+      places.forEach((ligne, id) => { if (!tout.includes(id) || ligne.cle !== placeDe(id).slice(0, 2).join(' ')) retirer(id); });
+      const nouveaux = tout.filter(id => !places.has(id));
       enChantier = true;
-      const [objets] = await Promise.all([Promise.all(nouveaux.map(batir)), asseoir((etat.personnages || []).slice(0, 4))]).finally(() => { enChantier = false; });
+      const [objets] = await Promise.all([Promise.all(nouveaux.map(batir)), asseoir((etat.personnages || []).slice(0, 4), garde)]).finally(() => { enChantier = false; });
       reposer();
       nouveaux.forEach((id, i) => { installer(id, objets[i], anime); if (anime) voir(id, 9); });
+      flamme = voulu.couches.includes('feu0') ? .6 : 1;
       taille();
       vivants = []; scene.traverse(o => { if (o.userData.vie) vivants.push(o); });
       if (premier) recadrer = true;
@@ -274,9 +271,11 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
   const charge = () => voulu.enPlace.some(id => voulu.classes.includes(id));
   let recadrer = true;
   function voir(id, duree = 8) {
-    const ligne = places.get(id);
-    if (!ligne) return;
-    vise = { ancre: ligne.ancre, zoom: GROS_PLAN[id] || 2, fin: temps.value + duree };
+    // Un poste : sa couche la plus récente.
+    const poste = COUCHES[id]?.[0] || id, ligne = places.get(id) || places.get(voulu.couches.filter(c => COUCHES[c][0] === id).pop());
+    const garde = !ligne && id === 'securite' && [...assis.values()].find(a => a.debout);
+    if (!ligne && !garde) return;
+    vise = { ancre: ligne ? ligne.ancre : garde.objet.position, zoom: garde ? 2.6 : GROS_PLAN[poste] || 2, fin: temps.value + duree };
     if (fixe()) figer();
   }
   function cadrer(dt) {
@@ -317,7 +316,7 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
     places.forEach(ligne => { if (!ligne.fini) bouge = evoluer(ligne) || bouge; });
     if (bouge) ombres = true;
     const v = Math.sin(t * 9.1) * .05 + Math.sin(t * 13.7 + 1) * .05 + Math.sin(t * 23.3) * .03 + Math.sin(t * 3.1) * .06;
-    feu.intensity = 48 * (1 + v);
+    feu.intensity = 48 * flamme * (1 + v);
     feu.position.set(Math.sin(t * 7.3) * .025, 1.15 + v * .2, .05 + Math.cos(t * 6.1) * .025);
     appoints.forEach((l, i) => { l.intensity = l.userData.id ? l.userData.force * (l.userData.allume ?? 1) * (1 + Math.sin(t * (5 + i) + i) * .05) : 0; });
     places.forEach(({ objet, fini }) => objet.children.forEach(o => {
@@ -378,5 +377,5 @@ export async function ouvrir(conteneur, { marges = () => ({ droite: 0, bas: 0 })
     essai();                                   // celui-ci prépare les matières
     if (Math.min(essai(), essai()) > .11) baisser(PALIERS.length - 1);
   }
-  return { mettreAJour, voir, animer, image: () => { dessiner(null); return rendu.domElement; }, etat: () => ({ niveau, vivants: vivants.length, personnages: [...assis.values()].map(a => a.classe), enPlace: [...places.keys()], moyenne, triangles: rendu.info.render.triangles, appels: rendu.info.render.calls }), temps };
+  return { mettreAJour, voir, animer, image: () => { dessiner(null); return rendu.domElement; }, etat: () => ({ niveau, vivants: vivants.length, personnages: [...assis.values()].map(a => a.classe), enPlace: [...voulu.couches, ...voulu.enPlace].filter(id => places.has(id)), moyenne, triangles: rendu.info.render.triangles, appels: rendu.info.render.calls }), temps };
 }

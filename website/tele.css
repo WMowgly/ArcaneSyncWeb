@@ -84,6 +84,7 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 .camp-annonce { position: absolute; z-index: 1; top: 4rem; left: 69rem; display: flex; align-items: center; gap: 2.4rem; max-width: 92rem; padding: 1.8rem 3.4rem 1.8rem 2.8rem; transform: translateX(-50%);
   border-top: .6rem solid var(--reussite); background: var(--parchemin); color: var(--encre); font-size: 3.2rem; line-height: 1.2; box-shadow: 0 1rem 4rem #0009; animation: annonce .7s cubic-bezier(.2, .9, .3, 1); }
 .camp-annonce[hidden] { display: none; }
+.camp-annonce span span { display: block; } .camp-annonce span span + span { margin-top: .6rem; color: var(--reussite); font-weight: 600; }
 .camp-annonce b { display: block; font: 700 4.4rem/1.15 var(--police-titre); color: var(--titre); }
 @keyframes annonce { from { opacity: 0; transform: translate(-50%, -3rem); } }
 
@@ -102,13 +103,21 @@ h2 { font: 700 3.6rem/1.15 var(--police-titre); }
 .camp-niveau.atteint { border-color: var(--reussite); } .camp-niveau.atteint p b { color: var(--reussite); }
 .camp-niveau.a-venir { color: var(--encre-douce); } .camp-niveau.a-venir h3 { color: inherit; }
 .camp-niveau.actuel { border-color: var(--tour); }
+.camp-poste { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .2rem 1.4rem; width: 100%; margin: 0 0 .7rem; padding: .7rem 1.2rem; border: 0; border-left: .6rem solid var(--bord-clair); border-radius: 0;
+  background: none; color: var(--encre); font: inherit; text-align: left; cursor: pointer; }
+.camp-poste.en-place { border-color: var(--reussite); background: var(--reussite-fond); }
+.camp-poste strong { font-size: 2.65rem; line-height: 1.15; } .camp-poste.en-place strong { color: var(--reussite); }
+.camp-poste .camp-effet, .camp-poste .camp-suite { grid-column: 1 / -1; } .camp-poste .camp-suite { color: var(--encre-douce); }
+.camp-pips { display: flex; gap: .6rem; } .camp-pips i { width: 1.7rem; height: 1.7rem; transform: rotate(45deg); border: .25rem solid var(--encre-douce); } .camp-pips .plein { border-color: var(--reussite); background: var(--reussite); }
+#camp-achats.serre { padding-top: 1.4rem; font-size: 2.1rem; line-height: 1.1; } #camp-achats.serre strong { font-size: 2.35rem; } #camp-achats.serre h2 { margin-block: .9rem .5rem; font-size: 2.6rem; }
+#camp-achats.serre button { margin-bottom: .45rem; padding-block: .45rem; }
 .camp-amelioration { display: flex; align-items: center; gap: 1.4rem; width: 100%; margin: 0 0 .6rem; padding: .75rem 1.2rem; border: 0; border-left: .6rem solid var(--bord-clair); border-radius: 0; background: none;
   color: var(--encre-douce); font: inherit; text-align: left; }
 .camp-amelioration > span { flex: 1; min-width: 0; } .camp-amelioration strong { display: block; font-size: 2.55rem; line-height: 1.15; }
 .camp-amelioration > b { white-space: nowrap; } .camp-amelioration i { font-size: 3.4rem; font-style: normal; }
 .camp-amelioration.en-place { border-color: var(--reussite); background: var(--reussite-fond); color: var(--encre); cursor: pointer; }
 .camp-amelioration.en-place strong, .camp-amelioration.en-place > b { color: var(--reussite); }
-.camp-amelioration + h2 { margin-top: 1.8rem; }
+.camp-poste + h2 { margin-top: 1.8rem; }
 
 /* --- Rideau ------------------------------------------------------------------------- */
 .tele-rideau { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3rem; padding: 0 12rem; text-align: center;

@@ -112,6 +112,10 @@ body:has(.mj-page) .navbar-container { margin-bottom: 0; }
 .camp-colonnes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr) minmax(0, .74fr); align-items: start; gap: 30px 44px; margin-top: 20px; }
 .camp-colonnes > div > h3:not(:first-child) { margin-top: 30px; }
 .camp-colonnes > div > p.doux { margin: 8px 0; }
+.camp-poste { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 12px 0 14px; border-bottom: 1px solid var(--bord-clair); }
+.camp-poste > b { font-size: 18px; } .camp-poste p { grid-column: 1 / -1; margin: 0; color: var(--encre-douce); line-height: 1.35; }
+.camp-poste .camp-effet { color: var(--reussite); font-weight: 600; } .camp-poste .camp-suite { font-size: 15px; } .camp-suite b { color: var(--encre); }
+.camp-poste .segments button { min-width: 44px; }
 .camp-case { display: flex; align-items: center; gap: 16px; min-height: 62px; border-bottom: 1px solid var(--bord-clair); font-weight: 400; cursor: pointer; }
 .camp-case input { flex: none; width: 22px; height: 22px; } .camp-case input:checked + span b { color: var(--reussite); }
 .camp-case span { flex: 1; color: var(--encre-douce); line-height: 1.3; } .camp-case span b { display: block; color: var(--encre); font-size: 18px; }

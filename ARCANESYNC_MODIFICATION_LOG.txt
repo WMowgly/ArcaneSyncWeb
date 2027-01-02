@@ -5781,18 +5781,26 @@ RETOURS SUR TOUTES LES PAGES
       dans les données. La fenêtre du MJ reprend les cases de la fiche.
 
 CAMPEMENT EN 3D SUR LA TÉLÉ (website/camp3d, voir son LISEZMOI.txt)
-    - Une clairière et un feu ; chaque amélioration achetée y prend sa
-      place, en direct : la caméra s'en approche, puis revient. Une ligne
-      achetée se touche ou se clique pour aller la voir.
-    - Vue isométrique, au soleil couchant : ruisseau, fleurs, arbres d'automne,
-      papillons, oiseaux. Les personnages présents sont assis autour du feu, à la
-      couleur de leur classe (vie.js).
+    - Cinq postes, de niveau 0 à 3 (campement.js, POSTES) : atelier de
+      fabrication, zone de repos, feu de camp et cuisine, sécurité, coin détente
+      et lecture. Ils remplacent les améliorations communes du livre. Le niveau 3
+      ne s'achète pas : le MJ le débloque. La zone de repos donne 2, 4 ou 7 PV
+      bonus au repos long ; les autres effets sont affichés, à appliquer à la
+      table. L'atelier garde les effets des niveaux précédents.
+    - Parties d'avant les postes : tentes = repos 2, piège sonore = sécurité 1,
+      cantine = feu 2, atelier alchimique = atelier 2.
+    - Chaque niveau a son décor et sa petite animation, niveau 0 compris
+      (postes.js). Un niveau gagné est annoncé, la caméra s'en approche, puis
+      revient. Toucher un poste montre sa description et va le voir.
+    - Vue isométrique, lumière d'un sous-bois photographié : ruisseau, fleurs des
+      bois, arbres d'automne. Les personnages présents sont autour du feu, à la
+      couleur de leur classe ; sans sécurité, l'un d'eux monte la garde (vie.js).
     - Un seul lieu : les améliorations de classe sont toujours au campement et
       toujours actives (plus de « camp principal »).
     - Confiance : avantages choisis, choix à faire et prochain palier détaillés.
     - three.js, modèles et photos servis par le site : aucun accès à Internet.
       La qualité baisse si l'écran est lent ; au dernier palier, la scène
-      devient une image refaite à chaque achat (tele.html?leger la force).
+      devient une image refaite à chaque changement (tele.html?leger la force).
 
 JETS DE DÉS RETIRÉS POUR LE MOMENT (fonctions.js)
     - Les dés se lancent à la table. Code conservé : JETS_DE_DES à true dans

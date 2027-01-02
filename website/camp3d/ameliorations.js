@@ -8,123 +8,19 @@
 import { T, hasard, matiere, unie, METAL, pose, maille, boite, cylindre, poteau, corde, toile, tourne, groupe, modele, peinte, lueur, flamme, bougie, etincelles } from './outils.js';
 
 const PI = Math.PI;
-const bois = (teinte = '#c9b09a') => matiere('planches', { teinte });
-const ecorce = (teinte = '#b8a08c') => matiere('ecorce', { teinte });
-const avecLumiere = (objet, lumiere) => { objet.userData.lumiere = lumiere; return objet; };
-
-// --- Campement : ce qui se transporte ---------------------------------------------------------------
-function tente(teinte, graine) {
-  const r = hasard(graine), L = 2.5, H = 1.55, l = 1.15;
-  const drap = matiere('toile', { teinte, side: T.DoubleSide, relief: .8 });
-  const pan = cote => toile((u, v) => {
-    const z = (u - .5) * L, creux = Math.sin(u * PI) * Math.sin(v * PI) * .11 + Math.sin(u * 19 + graine) * .012 * v;
-    const faite = H - Math.sin(u * PI) * .07;
-    return [cote * (v * l - creux * .55), faite * (1 - v) + .02 - creux * .25 + (v > .97 ? 0 : 0), z];
-  }, drap, [4, 3], 22);
-  // Entrée : deux rabats, l'un tiré sur le côté.
-  const rabat = (cote, ouvert) => toile((u, v) => {
-    const bas = cote * l * (1 - u * (ouvert ? .42 : .9)), haut = cote * .02;
-    return [haut + (bas - haut) * v, H * (1 - v) + .02, L / 2 + .02 + Math.sin(u * 9 + v * 3) * .035 * v + (ouvert ? u * v * .22 : 0)];
-  }, drap, [1.6, 2], 12);
-  const fond = toile((u, v) => [(u - .5) * 2 * l * v, H * (1 - v) + .02, -L / 2], drap, [3, 2], 6);
-  const mat = ecorce(), g = groupe(pan(1), pan(-1), rabat(1, false), rabat(-1, true), fond,
-    poteau([0, 0, L / 2 + .05], [0, H + .18, L / 2 + .05], .035, mat), poteau([0, 0, -L / 2], [0, H + .12, -L / 2], .035, mat));
-  [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([x, z]) => {
-    const p = [x * (l + .55 + r(0, .15)), .04, z * (L / 2 + .25)];
-    g.add(corde([x * .5, H * .58, z * L / 2], p, .02, .009), poteau([p[0], -.08, p[2]], [p[0] + x * .07, .2, p[2]], .022, mat));
-  });
-  g.add(corde([0, H + .1, L / 2], [0, .05, L / 2 + 1.25], .02, .009), poteau([0, -.08, L / 2 + 1.25], [0, .2, L / 2 + 1.33], .022, mat));
-  return g;
-}
-function couchage(teinte) {
-  const drap = matiere('toile', { teinte, relief: 1.2 });
-  return groupe(
-    toile((u, v) => [(u - .5) * .72, .09 + Math.sin(u * PI) * .07 + Math.sin(v * 31 + u * 4) * .012, (v - .5) * 1.75], drap, [2, 5], 16),
-    boite(.74, .09, 1.78, drap, { y: .05 }),
-    pose(cylindre(.14, .14, .62, matiere('toile', { teinte: '#e6dcc6' })), { y: .19, z: -.72, rz: PI / 2, e: [.8, 1, 1.1] }));
-}
-/** Guirlande de fanions de couleur, au vent. */
-function fanions(de, a) {
-  const teintes = ['#ffcf33', '#ff4f6d', '#37b3ff', '#6fd04a', '#b06bff', '#ff8a2a'], n = 9, g = groupe(corde(de, a, .16, .012, unie('#f2e7cf')));
-  for (let i = 0; i < n; i++) {
-    const k = (i + .5) / n, f = new T.Shape(); f.moveTo(-.13, 0); f.lineTo(.13, 0); f.lineTo(0, -.34);
-    const m = maille(new T.ShapeGeometry(f), unie(teintes[i % 6], { side: T.DoubleSide, roughness: .9 }), { x: de[0] + (a[0] - de[0]) * k, y: de[1] + (a[1] - de[1]) * k - Math.sin(k * PI) * .16, z: de[2] + (a[2] - de[2]) * k, ry: Math.atan2(-(a[2] - de[2]), a[0] - de[0]) });
-    m.userData.vie = t => { m.rotation.x = .25 + Math.sin(t * 2.6 + i * .9 + de[0]) * .32; };
-    g.add(m);
-  }
-  return g;
-}
-async function tentes() {
-  const lanterne = await modele('wooden_lantern_01', { h: .42, x: 1.75, z: 1.55, ry: .5 });
-  return avecLumiere(groupe(
-    pose(tente('#ff6a4d', 3), { x: 1.15, ry: -.12 }), pose(tente('#3fb6b0', 8), { x: -1.9, z: .55, ry: .34 }),
-    pose(couchage('#e0a02c'), { x: 1.15, z: .75, ry: -.1 }), pose(couchage('#8a5fd0'), { x: -1.65, z: 1.25, ry: .34 }),
-    fanions([2.5, 2.35, 1.45], [-.55, 2.1, 1.75]), fanions([-.55, 2.1, 1.75], [-3.35, 2.3, 1.1]), [[2.5, 1.45, 2.35], [-.55, 1.75, 2.1], [-3.35, 1.1, 2.3]].map(([x, z, h]) => poteau([x, 0, z], [x, h + .1, z], .04, ecorce())),
-    lanterne, bougie(1.75, .13, 1.55, 1.6)), { couleur: '#ffb066', force: 5, x: 1.1, y: .85, z: .5 });
-}
-
-/** Corde tendue autour du lieu, clochettes et boîtes qui s'entrechoquent ; `tour` : sommets [x, z]. */
-function piege(tour) {
-  const g = new T.Group(), r = hasard(21), mat = ecorce(), points = [];
-  tour.slice(1).forEach(([x, z], k) => {
-    const [a, c] = tour[k], n = Math.round(Math.hypot(x - a, z - c) / 2.3);
-    for (let i = k ? 1 : 0; i <= n; i++) points.push([a + (x - a) * i / n + r(-.1, .1), .62 + r(-.05, .06), c + (z - c) * i / n + r(-.1, .1)]);
-  });
-  points.forEach(([x, y, z], i) => {
-    g.add(poteau([x, -.1, z], [x + r(-.06, .06), y + .14, z + r(-.06, .06)], .045, mat));
-    if (!i) return;
-    const a = points[i - 1];
-    g.add(corde(a, [x, y, z], .09, .018));
-    [.3, .52, .74].forEach((k, n) => {
-      const cloche = (i + n) % 3 ? tourne([[.005, .1], [.03, .095], [.042, .05], [.062, .004], [.055, 0]], METAL.laiton()) : cylindre(.045, .045, .11, METAL.fer());
-      pose(cloche, { x: a[0] + (x - a[0]) * k, y: a[1] + (y - a[1]) * k - .25 - Math.sin(k * PI) * .085, z: a[2] + (z - a[2]) * k, rz: r(-.25, .25), e: 2 });
-      g.add(cloche);
-    });
-  });
-  return g;
-}
-
-const peintureNappe = () => new T.MeshStandardMaterial({ roughness: 1, side: T.DoubleSide, map: peinte('nappe', 128, 128, c => { c.fillStyle = '#fff4e0'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#e2382faa'; c.fillRect(0, 0, 64, 128); c.fillRect(0, 0, 128, 64); }) });
-/** Trépied et marmite sur le feu ; la table est posée à part (voir scene.js). */
-async function cantine() {
-  const sommet = [0, 2.05, 0], pieds = [0, 1, 2].map(i => i * PI * 2 / 3 + .5), mat = ecorce('#9a8370');
-  const trepied = groupe(pieds.map(a => poteau([Math.cos(a) * 1.08, 0, Math.sin(a) * 1.08], [Math.cos(a) * -.1, 2.2, Math.sin(a) * -.1], .036, mat)),
-    corde(sommet, [0, 1.5, 0], 0, .012, METAL.fer()), await modele('brass_pot_01', { h: .4, y: 1.06 }),
-    maille(new T.TorusGeometry(.19, .009, 6, 20, PI), METAL.fer(), { y: 1.33, e: [1, 1, 1] }));
-  const table = await modele('wooden_table_02', { h: .78, e: [1.35, 1, 1.05] });
-  const dessus = .785, nappe = toile((u, v) => { const z = (v - .5) * 1.3, b = Math.max(0, Math.abs(z) - .4); return [(u - .5) * 1.15, .795 - b, Math.sign(z) * Math.min(Math.abs(z), .41) + Math.sin(u * 15) * .012 * (b > 0)]; }, peintureNappe(), [3, 3], 24), t = groupe(table, nappe,
-    await modele('wooden_bowl_01', { e: .85, x: -.5, y: dessus, z: .16 }), await modele('wooden_bowl_01', { e: .7, x: -.16, y: dessus, z: -.14, ry: 2 }),
-    await modele('brass_goblets', { e: .9, x: .22, y: dessus, z: .1 }), await modele('wicker_basket_01', { x: .58, y: dessus, z: -.1, ry: .4 }),
-    await modele('food_apple_01', { x: .52, y: dessus + .05, z: -.1 }), await modele('food_apple_01', { x: .62, y: dessus + .05, z: -.06, ry: 2 }), await modele('food_apple_01', { x: .58, y: dessus + .1, z: -.11, ry: 1 }),
-    await modele('wine_barrel_01', { x: -1.35, z: -.3, ry: 2.4 }), await modele('wooden_bucket_01', { x: 1.15, z: .15, ry: 1 }),
-    await modele('wooden_stool_01', { mat: bois('#9a7a60'), x: -.35, z: .8, ry: .6 }), await modele('wooden_stool_01', { mat: bois('#9a7a60'), x: .55, z: .85, ry: 2 }));
-  trepied.name = 'feu'; t.name = 'table';
-  return groupe(trepied, t);
-}
+export const bois = (teinte = '#c9b09a') => matiere('planches', { teinte });
+export const ecorce = (teinte = '#b8a08c') => matiere('ecorce', { teinte });
+export const avecLumiere = (objet, lumiere) => { objet.userData.lumiere = lumiere; return objet; };
 
 // --- Verrerie de l'alchimiste ---
-const verre = () => unie('#cfe3df', { transparent: true, opacity: .28, roughness: .05, metalness: .1, depthWrite: false, side: T.DoubleSide });
-function fiole(couleur, place, rond = true) {
+const verre = () => unie('#cfe3df', { transparent: true, opacity: .15, roughness: .05, metalness: .1, depthWrite: false, side: T.DoubleSide });
+export function fiole(couleur, place, rond = true) {
   const p = rond ? [[.001, 0], [.055, .004], [.088, .05], [.085, .095], [.045, .14], [.022, .165], [.022, .25], [.032, .26]] : [[.001, 0], [.05, .002], [.052, .01], [.05, .17], [.024, .2], [.024, .25], [.032, .26]];
   const liquide = p.slice(0, rond ? 4 : 4).map(([x, y]) => [x * .9, y * (rond ? .95 : .7) + .004]);
   liquide.push([.001, liquide[3][1]]);
-  const g = groupe(tourne(liquide, unie(couleur, { emissive: couleur, emissiveIntensity: .55, roughness: .2 }), null, 18), tourne(p, verre(), null, 18),
+  const g = groupe(tourne(liquide, unie(couleur, { emissive: couleur, emissiveIntensity: .3, roughness: .35 }), null, 18), tourne(p, verre(), null, 18),
     cylindre(.02, .017, .045, unie('#8d6a44'), { y: .27 }), lueur(couleur, .4, .22, { y: .07 }));
   return pose(g, place);
-}
-async function atelier() {
-  const y = .8, cuivre = METAL.cuivre();
-  const alambic = groupe(tourne([[.001, 0], [.13, .01], [.17, .1], [.13, .22], [.05, .29], [.05, .33], [.085, .37], [.07, .43], [.001, .46]], cuivre),
-    maille(new T.TubeGeometry(new T.CatmullRomCurve3([[0, .42, 0], [.16, .47, 0], [.32, .36, 0], [.42, .2, 0], [.44, .1, 0]].map(p => new T.Vector3(...p))), 20, .014, 8), cuivre),
-    flamme(.1, .12, { y: -.1 }, { graine: 4 }));
-  return avecLumiere(groupe(
-    await modele('wooden_table_02', { h: y - .005, e: [1.5, 1, 1.1] }),
-    pose(alambic, { x: -.42, y: y + .09 }), maille(new T.TorusGeometry(.13, .012, 6, 20), METAL.fer(), { x: -.42, y: y + .08, rx: PI / 2 }),
-    ...[0, 2.1, 4.2].map(a => poteau([-.42 + Math.cos(a) * .14, y, Math.sin(a) * .14], [-.42 + Math.cos(a) * .13, y + .09, Math.sin(a) * .13], .008, METAL.fer())),
-    fiole('#3fd07a', { x: .03, y, z: .16, e: 1.15 }), fiole('#a64fe0', { x: .22, y, z: -.1, e: 1.3 }, false), fiole('#ff8a2a', { x: .38, y, z: .18 }), fiole('#3aa7e8', { x: .5, y, z: -.14, e: 1.2 }),
-    await modele('book_encyclopedia_set_01', { piece: 0, x: .7, y, z: .08, rx: -PI / 2, e: 1 }), await modele('wooden_candlestick', { h: .24, x: -.72, y, z: -.16 }), bougie(-.72, y + .24, -.16),
-    await modele('wooden_crate_02', { x: 1.25, z: -.1, ry: .25, h: .42 }), await modele('wooden_bowl_01', { x: .75, y, z: -.18, e: .5 }),
-    await modele('wooden_stool_01', { mat: bois('#9a7a60'), x: -.15, z: .75 }), await modele('jug_01', { x: 1.25, y: .42, z: -.3, mat: unie('#8a5a3c', { roughness: .8 }) })), { couleur: '#7fe0a0', force: 3, x: .2, y: 1.3, z: .5 });
 }
 
 // --- Améliorations de classe -----------------------------------------------------------
@@ -311,4 +207,4 @@ async function cheval() {
     await modele('wooden_crate_02', { x: 1.3, z: .2, ry: .3, h: .5 }), await modele('wicker_basket_01', { x: 1.2, z: .85, e: 1.2 }));
 }
 
-export const BATIR = { tentes, piege, cantine, atelier, gemme, commerce, recueil, autel, effigie, ecuries, forge, preparation, nature, cheval };
+export const BATIR = { gemme, commerce, recueil, autel, effigie, ecuries, forge, preparation, nature, cheval };

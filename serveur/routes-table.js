@@ -58,7 +58,7 @@ app.get('/api/campement', (req, res) => res.json(session.decrireCampement()));
 app.put('/api/campement', (req, res) => {
   if (refuserSiPasMj(req, res)) return;
   const partiel = {};
-  ['confiance', 'choix', 'communes', 'classes', 'reposCourts'].forEach(cle => {
+  ['confiance', 'choix', 'postes', 'classes', 'reposCourts'].forEach(cle => {
     if (req.body?.[cle] !== undefined) partiel[cle] = req.body[cle];
   });
   const resultat = session.setCampement(partiel);

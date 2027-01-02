@@ -338,9 +338,17 @@ function dessinerCampement(c) {
   camp = c;
   const cases = (groupe, liste) => liste.map(a => `<label class="camp-case"><input type="checkbox" data-groupe="${groupe}" value="${a.id}" ${a.enPlace ? 'checked' : ''}>
     <span><b>${e(a.nom)}</b>${a.classe ? `${e(a.classe)} : ` : ''}${e(a.effet)}</span><span class="camp-prix">${a.prix} PO</span></label>`).join('');
+  // Un poste : ses quatre niveaux à toucher, ce qu'il apporte, et la suite.
+  const poste = p => {
+    const s = p.niveaux[p.suivant];
+    return `<div class="camp-poste"><b id="poste-${p.id}">${e(p.nom)}</b>
+      <div class="segments" role="group" aria-labelledby="poste-${p.id}">${p.niveaux.map(n => `<button type="button" data-poste="${p.id}" data-rang="${n.niveau}" aria-pressed="${n.niveau === p.niveau}" aria-label="Niveau ${n.niveau}">${n.niveau}</button>`).join('')}</div>
+      ${p.texte ? `<p>${e(p.texte)}</p>` : ''}${p.effet ? `<p class="camp-effet">${e(p.effet)}</p>` : ''}
+      ${s ? `<p class="camp-suite"><b>Niveau ${s.niveau}, ${s.achetable ? `${s.prix} PO` : 'non achetable'}</b> ${e([s.texte, s.effet].filter(Boolean).map(x => x.replace(/\.?$/, '.')).join(' '))}</p>` : ''}</div>`;
+  };
   const suivant = c.niveaux[c.confiance], precedent = c.niveaux[c.confiance - 2];
   $('camp-contenu').innerHTML = `
-    <div><h3>Campement</h3>${cases('communes', c.ameliorations.communes)}
+    <div><h3>Campement</h3>${c.postes.map(poste).join('')}
       <h3>Améliorations de classe</h3>${cases('classes', c.ameliorations.classes) || '<p class="combat-vide">Aucune pour les classes du groupe.</p>'}</div>
     <div><h3>Confiance du groupe</h3>${c.niveaux.map(n => `<div class="camp-rang${n.atteint ? '' : ' a-venir'}${n.actuel ? ' actuel' : ''}"><b class="camp-chiffre">${n.chiffre}</b><div><b>${e(n.nom)}</b>
         ${n.choix.length ? `<div class="camp-choix">${n.choix.map(x => `<button type="button" data-niveau="${n.niveau}" data-choix="${x.id}" aria-pressed="${x.pris}" ${n.atteint ? '' : 'disabled'}>${e(x.nom)}<small>${e(x.effet)}</small></button>`).join('')}</div>`
@@ -359,7 +367,8 @@ $('camp-contenu').addEventListener('change', event => {
   regler({ [groupe]: event.target.checked ? [...autres, event.target.value] : autres });
 });
 $('camp-contenu').addEventListener('click', event => {
-  const { confiance, choix, niveau } = event.target.dataset;
+  const { confiance, choix, niveau, poste, rang } = event.target.dataset;
+  if (poste) regler({ postes: { [poste]: Number(rang) } });
   if (confiance) regler({ confiance: Number(confiance) });
   if (choix) regler({ choix: { ...camp.choix, [niveau]: camp.choix[niveau] === choix ? null : choix } });
 });

@@ -1371,7 +1371,8 @@ function classesDuGroupe() {
 const getCampement = () => campementModele.normaliser(session.campement);
 const decrireCampement = () => campementModele.decrire(session.campement, classesDuGroupe());
 function setCampement(partiel = {}) {
-  return enregistrerChamps({ campement: campementModele.normaliser({ ...getCampement(), ...partiel }) }, 'Impossible d\'enregistrer le campement.');
+  const avant = getCampement(), postes = { ...avant.postes, ...partiel.postes };
+  return enregistrerChamps({ campement: campementModele.normaliser({ ...avant, ...partiel, postes }) }, 'Impossible d\'enregistrer le campement.');
 }
 
 const getTele = () => normaliserTele(session.tele);
